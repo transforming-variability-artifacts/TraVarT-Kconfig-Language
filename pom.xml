@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>de.kit.kastel</groupId>
-	<version>0.0.2</version>
+	<version>0.1.0-SNAPSHOT</version>
 	<artifactId>TraVarT-kconfig</artifactId>
 	<name>Kconfig plugin for TraVarT</name>
 	<description>Plugin based on Kfeature for TraVarT, work-in-progress</description>
@@ -13,7 +13,7 @@
 		<maven.compiler.target>21</maven.compiler.target>
 		<plugin.id>travart-kconfig-plugin</plugin.id>
 		<plugin.class>de.kit.kastel.travart.kconfig.plugin.KconfigPlugin</plugin.class>
-		<plugin.version>0.0.2</plugin.version>
+		<plugin.version>${project.version}</plugin.version>
 		<plugin.provider>KASTEL</plugin.provider>
 		<plugin.dependencies />
 		<javadoc.disabled>true</javadoc.disabled>

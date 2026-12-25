@@ -63,7 +63,7 @@ public class KconfigPluginImpl implements IPlugin<KconfigModel> {
 
 	@Override
 	public String getVersion() {
-		return "0.0.2";
+		return "0.1.0-SNAPSHOT";
 	}
 
 	@Override
