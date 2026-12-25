@@ -50,7 +50,7 @@
 		<dependency>
 			<groupId>at.jku.cps</groupId>
 			<artifactId>travart-core</artifactId>
-			<version>2.0.0</version>
+			<version>0.1.0-SNAPSHOT</version>
 			<scope>provided</scope>
 		</dependency>
 		<dependency>
@@ -60,8 +60,8 @@
 		</dependency>
 		<dependency>
 			<groupId>io.github.universal-variability-language</groupId>
-			<artifactId>uvl-metamodel</artifactId>
-			<version>1.0</version>
+			<artifactId>fm-metamodel</artifactId>
+			<version>1.1.1</version>
 			<scope>provided</scope>
 		</dependency>
 		<dependency>

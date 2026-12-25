@@ -106,7 +106,7 @@ public class KconfigModelOneWayGraphTransformer {
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
-		LOGGER.debug("Source model size: " + FeatureModelStatistics.getInstance().getVariabilityElementsCount(model));
+		LOGGER.debug("Source model size: " + new FeatureModelStatistics().getVariabilityElementsCount(model));
 		processFeature(root, null, kmodel.getInnerGraph());
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
 		// Attempt best-effort transformation for feature model constraints
