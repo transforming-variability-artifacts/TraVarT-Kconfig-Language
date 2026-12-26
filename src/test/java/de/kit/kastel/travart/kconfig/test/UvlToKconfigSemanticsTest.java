@@ -15,6 +15,7 @@ package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import java.util.Set;
@@ -25,12 +26,17 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
+import de.kit.kastel.travart.kconfig.io.KconfigFormat;
+import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
+import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.vill.model.FeatureModel;
 
@@ -425,6 +431,33 @@ class UvlToKconfigSemanticsTest {
 					B => E
 					C => !D & E
 				""".formatted(group));
+	}
+
+	/** The way back gives the same constraint again. */
+	@ParameterizedTest
+	@CsvSource({ "A <=> B, y if B, A <=> B", "A <=> B | C, y if B || C, A <=> B | C", "B & C <=> A, y if B && C, A <=> B & C",
+			"A <=> !B, y if !B, A <=> !B", "A => B; B => A, y if B, A <=> B" })
+	void featureThatFollowsOthers(String constraints, String defaultValue, String constraintAfterWayBack) throws Exception {
+		String uvl = OPTIONAL_FEATURES.formatted(constraints.replace("; ", "\n\t"));
+		assertSameConfigurations(uvl);
+		String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer()
+				.transform(new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT)));
+		KconfigModel model = new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
+		assertNull(model.get("A").getPrompt());
+		assertEquals(List.of(defaultValue), model.get("A").getDefaults());
+
+		FeatureModel back = new KconfigModelOneWayTransformer().transform(model);
+		// The released UVL library writes !(A) instead of !A
+		assertEquals(List.of(constraintAfterWayBack), TraVarTUtils.getOwnConstraints(back).stream()
+				.map(c -> c.toString().replaceAll("!\\((\\w+)\\)", "!$1")).toList());
+	}
+
+	/** Not possible in a choice or with other conditions, but the configurations are still the same. */
+	@ParameterizedTest
+	@ValueSource(strings = { "X1 <=> P", "P <=> X1", "X1 <=> Y1", "P11 <=> Q", "M <=> N", "P <=> Q; Q <=> X", "P <=> Q | X; Q => !X",
+			"P <=> Q; P1 <=> X1; Y1 <=> P11", "P1 <=> !X", "P <=> M", "Y1 <=> !Y2" })
+	void equivalencesWithGroups(String constraints) throws Exception {
+		assertSameConfigurations(FEATURES_WITH_GROUPS.formatted(constraints.replace("; ", "\n\t")));
 	}
 
 	@Test

@@ -173,7 +173,7 @@ The rules for the transformation are the following. For models that come from Kc
 
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
-> Then the symbol of $a$ gets the line `depends on Y`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.6 describe all other cases.\
+> Then the symbol of $a$ gets the line `depends on Y`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.7 describe all other cases.\
 > E.g., the feature model:
 > ```uvl
 > features
@@ -361,6 +361,41 @@ The rules for the transformation are the following. For models that come from Kc
 >
 > A choice with `optional` (cardinality `[0..1]`) can always be left empty by the user. When a constraint needs one of its features, the group is written without a choice, and its features exclude each other with `depends on`.
 
+> ## Rule 1.2.7: Feature that Follows Others
+> Sometimes the constraints leave no choice for a feature $a$: it is always switched on when it is not forbidden. The typical case is an equivalence $a <=> Y$.\
+> Then the symbol of $a$ has no prompt, and gets the line `default y if Y`. The user cannot change it. On the way back, rule 2.2.6 creates the constraint $a <=> Y$ again.\
+> When both sides of the equivalence are single features, the left one follows the right one. If $a$ is part of an alternative group, rule 1.2.6 is used instead.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         optional
+>             A
+>             B
+>             C
+> constraints
+>     A <=> B | C
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config A
+>     bool
+>     default y if B || C
+>     depends on Root
+>
+> config B
+>     bool "B"
+>     depends on Root
+>
+> config C
+>     bool "C"
+>     depends on Root
+> ```
+
 ## Not working
 Lost with a warning in the log:
 - Constraints with Boolean attributes (e.g., `A.active => B`)
@@ -376,5 +411,5 @@ Stops with an error:
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit
 - A model without any valid configuration still has configurations in Kconfig. A warning is logged
-- The prompt of the root and of mandatory features is lost
+- The prompt of the root, of mandatory features and of features that follow others is lost
 - Feature names with characters such as `+` or `-` are not valid in Kconfig

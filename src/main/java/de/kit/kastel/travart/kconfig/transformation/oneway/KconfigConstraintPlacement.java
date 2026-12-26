@@ -36,10 +36,12 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.logicng.formulas.Equivalence;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Literal;
+import org.logicng.formulas.Variable;
 import org.logicng.transformations.cnf.CNFFactorization;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
@@ -115,6 +117,7 @@ final class KconfigConstraintPlacement {
 
 		List<Set<Literal>> open = new ArrayList<>(constraints.stream().flatMap(c -> split(c).stream()).toList());
 		createUnits();
+		constraints.forEach(this::placeAfterOtherSide);
 		orderUnits(open);
 		open.forEach(this::add);
 	}
@@ -185,6 +188,22 @@ final class KconfigConstraintPlacement {
 
 	private Unit parentOf(String name) {
 		return units.get(decisions.decidingFeature(decisions.feature(name).getParentFeature().getFeatureName()));
+	}
+
+	/** <code>A &lt;=&gt; Y</code>: A should follow Y, then it needs only a default value. */
+	private void placeAfterOtherSide(Formula constraint) {
+		if (constraint instanceof Equivalence e) {
+			Stream.of(List.of(e.left(), e.right()), List.of(e.right(), e.left()))
+					.filter(sides -> sides.getFirst() instanceof Variable a && units.containsKey(a.name())
+							&& !units.get(a.name()).isChoice)
+					.filter(sides -> placeAfter(units.get(((Variable) sides.getFirst()).name()), unitsOf(sides.getLast())))
+					.findFirst();
+		}
+	}
+
+	private Set<Unit> unitsOf(Formula formula) {
+		return formula.variables().stream().map(v -> units.get(decisions.decidingFeature(v.name()))).filter(Objects::nonNull)
+				.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	/**
@@ -380,11 +399,18 @@ final class KconfigConstraintPlacement {
 		for (Set<Literal> clause : own) {
 			(clause.contains(selected) ? switchedOnUnless : conditions).add(withoutSymbols(clause, List.of(name)));
 		}
-		conditions.forEach(c -> addDependsOn(name, c));
-		if (!switchedOnUnless.isEmpty()) {
-			switchOn(graph.nodes().get(name), f.or(switchedOnUnless.stream().map(c -> f.or(c).negate()).toList()));
-			parentCondition(name).ifPresent(conditions::add);
+		Formula switchedOn = f.or(switchedOnUnless.stream().map(c -> f.or(c).negate()).toList());
+		var parent = parentCondition(name);
+		if (!conditions.isEmpty() && !switchedOnUnless.isEmpty() && combinations < MAX_COMBINATIONS
+				&& isDecidedByOthers(own, name, parent.orElse(List.of()))) {
+			follow(graph.nodes().get(name), switchedOn);
+		} else {
+			conditions.forEach(c -> addDependsOn(name, c));
+			if (!switchedOnUnless.isEmpty()) {
+				switchOn(graph.nodes().get(name), switchedOn);
+			}
 		}
+		parent.ifPresent(conditions::add);
 		for (List<Literal> unless : switchedOnUnless) {
 			for (List<Literal> condition : conditions) {
 				if (combinations < MAX_COMBINATIONS) {
@@ -392,6 +418,13 @@ final class KconfigConstraintPlacement {
 				}
 			}
 		}
+	}
+
+	/** Whether the user can never choose: the symbol is either switched on, or its conditions are not met. */
+	private boolean isDecidedByOthers(Set<Set<Literal>> own, String name, List<Literal> parent) {
+		decisions.assume(clauses.values().stream().flatMap(Set::stream).toList());
+		own.forEach(c -> decisions.assumeAlso(new LinkedHashSet<>(withoutSymbols(c, List.of(name)))));
+		return decisions.isImplied(parent.stream().map(Literal::negate).toList());
 	}
 
 	private void writeChoice(Unit choice, Set<Set<Literal>> own) {
@@ -463,6 +496,13 @@ final class KconfigConstraintPlacement {
 		node.setPrompt(null);
 		node.setPromptCondition(null);
 		node.setDefaults(List.of("y"));
+	}
+
+	/** The symbol is selected exactly if the condition is met, the user cannot change it. */
+	private static void follow(KconfigNode symbol, Formula when) {
+		symbol.setPrompt(null);
+		symbol.setPromptCondition(null);
+		symbol.setDefaults(List.of("y if " + KconfigExpressions.write(when.nnf())));
 	}
 
 	/** The user can only change the symbol if the condition is not met. Otherwise it is selected. */

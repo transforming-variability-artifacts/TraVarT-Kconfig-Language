@@ -45,6 +45,7 @@ In short:
 |Mandatory feature|`default y` without a prompt|
 |Constraint `A => B`|`depends on B` or `select B` at `A`|
 |Constraint `A \| B`|`B` is switched on if `A` is not selected|
+|Constraint `A <=> B`|`A` has no prompt and follows `B` with `default y if B`|
 
 ### How Constraints are Written to Kconfig
 In UVL, a constraint forbids configurations. Kconfig cannot do this: a symbol can only react to other symbols, with `depends on` or a default value. In addition, two symbols must not depend on each other. Therefore, the transformation writes the constraints in a fixed order:
@@ -63,7 +64,7 @@ For example, with the constraints `A | B` and `B => C`:
 
 So the Kconfig file allows **exactly the same configurations** as the feature model, and the same number of them. The tests check this with random models. The method is known as variable elimination (Davis and Putnam, 1960).
 
-Some symbols therefore have conditions that are not written in the feature model. They follow from its constraints. The details are described in the rules 1.2.1 to 1.2.6 of [UVL to Kconfig](docs/UVLToKconfig.md).
+Some symbols therefore have conditions that are not written in the feature model. They follow from its constraints. The details are described in the rules 1.2.1 to 1.2.7 of [UVL to Kconfig](docs/UVLToKconfig.md).
 
 ### Limits
 Not everything can be transformed yet. With very many constraints between the same features, the number of new conditions is limited. Then some wrong configurations are possible, and a warning is logged. Both documents have a section "Not working".
