@@ -157,8 +157,70 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K2: the symbol becomes a mandatory child")
-	void k2DependsOnKeepsTheSymbolOptional() throws Exception {
+	void dependsOnChain() throws Exception {
+		assertSameConfigurations("""
+				config C
+					bool "C"
+					depends on B
+
+				config B
+					bool "B"
+					depends on A
+
+				config A
+					bool "A"
+
+				""");
+	}
+
+	@Test
+	void symbolAndChoiceDependOnTheSameSymbol() throws Exception {
+		assertSameConfigurations("""
+				config P
+					bool "P"
+
+				config A
+					bool "A"
+					depends on P
+
+				choice CH
+					bool "CH"
+					depends on P
+
+					config X
+						bool "X"
+
+					config Y
+						bool "Y"
+
+				endchoice
+
+				""");
+	}
+
+	@Test
+	void symbolAndMenuDependOnTheSameSymbol() throws Exception {
+		assertSameConfigurations("""
+				config P
+					bool "P"
+
+				config A
+					bool "A"
+					depends on P
+
+				menu "M"
+					depends on P
+
+				config B
+					bool "B"
+
+				endmenu
+
+				""");
+	}
+
+	@Test
+	void dependsOn() throws Exception {
 		assertSameConfigurations("""
 				config B
 					bool "B"

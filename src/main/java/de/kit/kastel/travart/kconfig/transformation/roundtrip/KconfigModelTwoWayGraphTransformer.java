@@ -49,6 +49,7 @@ import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
+import de.vill.model.Group;
 import de.vill.model.Group.GroupType;
 import de.vill.model.constraint.Constraint;
 import de.vill.model.constraint.ImplicationConstraint;
@@ -305,7 +306,7 @@ public class KconfigModelTwoWayGraphTransformer {
 							factory.createLiteralConstraint(targetFeature.getFeatureName()));
 					return List.of(dependencyRuleExpression);
 				}
-				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, GroupType.MANDATORY);
+				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source));
 				// Emit no cross-tree constraints
 				return List.of();
 			}
@@ -334,7 +335,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		// return null;
 		if (target instanceof KconfigBooleanNode) { // TODO Do not ignore menuconfig nodes
 			if (source.getEnclosingNode() == null || sourceFeature.getParentFeature().equals(fm.getRootFeature())) {
-				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, GroupType.MANDATORY);
+				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source));
 				// Emit no cross-tree constraints
 				return List.of();
 			}
@@ -358,6 +359,14 @@ public class KconfigModelTwoWayGraphTransformer {
 		} else {
 			throw new UnsupportedOperationException("Cannot process constraint: Unknown node type (right-hand side), check " + target.getName());
 		}
+	}
+
+	/**
+	 * A symbol can be left out although its dependency is met. A menu or choice is
+	 * always there then, because the user does not select it.
+	 */
+	private static GroupType groupForDependency(KconfigNode source) {
+		return source instanceof KconfigMenuNode ? GroupType.MANDATORY : GroupType.OPTIONAL;
 	}
 
 	public static KconfigModel processToGraph(FeatureModel model) {
@@ -423,40 +432,25 @@ public class KconfigModelTwoWayGraphTransformer {
 				((KconfigTristateChoice) node).contents
 						.add((KconfigTristateNode) processFeature(feat, (KconfigTristateChoice) node, graph));
 			}
-		} else if (TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
-			if (TraVarTUtils.isAbstract(current)) {
-				node = new KconfigMenuNode(current.getFeatureName(), enclosing);
-			} else {
-				node = new KconfigBooleanNode(current.getFeatureName(), enclosing);
-			}
+		} else if (TraVarTUtils.isAbstract(current) && TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
+			node = new KconfigMenuNode(current.getFeatureName(), enclosing);
 			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.OPTIONAL, 0).getFeatures()) {
-				// Add B -> A forward dependency for each group member
-				KconfigNode child;
-				if (TraVarTUtils.isAbstract(current)) {
-					// FIXME Very type-unsafe!
-					child = processFeature(feat, (KconfigMenuNode) node, graph);
-					((KconfigMenuNode) node).contents.add(child);
-				} else {
-					child = processFeature(feat, enclosing, graph);
-					graph.dependencies().put(child, MutablePair.of(f.variable(node.getName()), false));
+				// FIXME Very type-unsafe!
+				((KconfigMenuNode) node).contents.add(processFeature(feat, (KconfigMenuNode) node, graph));
+			}
+		} else {
+			node = TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)
+					? new KconfigTristateNode(current.getFeatureName(), enclosing)
+					: new KconfigBooleanNode(current.getFeatureName(), enclosing);
+			// Symbols are in the optional group, choices and menus in the mandatory group
+			for (Group group : current.getChildren()) {
+				for (Feature feat : group.getFeatures()) {
+					// Add B -> A forward dependency for each group member. It is not part of the menu or
+					// choice of the current symbol: only nodes outside of them are moved below a symbol.
+					graph.dependencies().put(processFeature(feat, null, graph),
+							MutablePair.of(f.variable(node.getName()), false));
 				}
 			}
-		} else if (TraVarTUtils.hasGroup(current, GroupType.MANDATORY)) {
-			if (TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)) {
-				node = new KconfigTristateChoice(current.getFeatureName(), enclosing);
-			} else {
-				node = new KconfigBooleanNode(current.getFeatureName(), enclosing);
-			}
-			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.MANDATORY, 0).getFeatures()) {
-				// Add B -> A forward dependency for each group member
-				graph.dependencies().put(processFeature(feat, enclosing, graph),
-						MutablePair.of(f.variable(node.getName()), false));
-			}
-		} else // Current feature has no children!
-		if (TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)) {
-			node = new KconfigTristateNode(current.getFeatureName(), enclosing);
-		} else {
-			node = new KconfigBooleanNode(current.getFeatureName(), enclosing);
 		}
 		if (KconfigPrompts.canHavePrompt(node)) {
 			node.setPrompt(KconfigPrompts.fromFeature(current));

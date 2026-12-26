@@ -140,7 +140,10 @@ The rules for the transformation are the following:
 > ## Rule 2.2.1: Dependency on one Bool Symbol
 > Let $s$ be a symbol, choice or menu that is not inside of a menu or choice.\
 > Let $s$ have the line `depends on t`, where $t$ is a bool symbol.\
-> Then $s$ is moved into a mandatory group below $t$.\
+> Then $s$ is moved below $t$:
+> - a symbol into an optional group, because it can be left out
+> - a choice or menu into a mandatory group, because it is always there when $t$ is selected
+>
 > E.g., the Kconfig file:
 > ```kconfig
 > config B
@@ -156,10 +159,9 @@ The rules for the transformation are the following:
 >     Kconfig
 >         optional
 >             B {prompt 'B'}
->                 mandatory
+>                 optional
 >                     A {prompt 'A'}
 > ```
-> This is a known defect: `A` can be left out in Kconfig when `B` is selected, so the group has to be optional.
 
 > ## Rule 2.2.2: Other Dependencies
 > Let $s$ have the line `depends on Y`, and let rule 2.2.1 not apply.\
@@ -234,6 +236,7 @@ The rules for the transformation are the following:
 > |with an alternative group|bool choice|
 > |with an or group|tristate choice|
 > |`abstract` with an optional group|menu|
+> |below a bool symbol $t$|symbol, choice or menu with `depends on t`|
 > |with the attribute `active`|tristate symbol|
 > |any other feature|bool symbol|
 > |`hidden` without `prompt`|symbol without a prompt|

@@ -4,6 +4,7 @@
 |--------|-------|
 |`KconfigSyntaxTest`|Reading and writing Kconfig syntax|
 |`KconfigPromptTest`|Prompts and `select` on the way to UVL and back, also through a UVL file|
+|`KconfigDependsOnTest`|Where `depends on` places a feature in UVL, and that nothing is lost on the way back|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
 |`KconfigModelStatisticsTest`|Number of elements and constraints|
