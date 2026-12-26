@@ -106,7 +106,7 @@ The rules for the transformation are the following. For models that come from Kc
 > Kconfig has no direct counterpart for an or group.\
 > Let $G$ be an or group of the feature $p$, and let $a_1$, $a_2$, ..., $a_n$ be the features in $G$.\
 > Then every symbol depends on $p$, as in an optional group. For one symbol $a_k$, the prompt gets a condition: the user can only change it if another symbol of $G$ is selected. Otherwise, `default y` switches it on. So at least one feature of $G$ is always selected.\
-> $a_k$ is the last feature of $G$ that is not part of a constraint, or simply the last one if there is none. If $G$ contains only one feature, rule 1.1.3 is applied.\
+> $a_k$ is the last feature of $G$ that has no condition from a constraint, or simply the last possible one if there is none. If $G$ contains only one feature, rule 1.1.3 is applied.\
 > E.g., the feature model:
 > ```uvl
 > features
@@ -173,7 +173,7 @@ The rules for the transformation are the following. For models that come from Kc
 
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
-> Then the symbol of $a$ gets the line `depends on Y`.\
+> Then the symbol of $a$ gets the line `depends on Y`. The rules 1.2.3 to 1.2.6 describe the exceptions.\
 > E.g., the feature model:
 > ```uvl
 > features
@@ -216,6 +216,122 @@ The rules for the transformation are the following. For models that come from Kc
 > |`A & B => C`|`A => !B \| C`|`A` gets `depends on !B \|\| C`|
 > |`A \| B`|-|lost|
 
+> ## Rule 1.2.3: Constraint on a Feature that Depends on its Parent
+> Let $a => Y$ be a constraint, and let $a$ be always selected together with its parent $p$. This is the case for mandatory features, and for features that the constraints make mandatory (e.g., an or group with $a$ and $b$, and the constraint $b => a$).\
+> Then the constraint is written at $p$, or at the first feature above it for which this is not the case.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         optional
+>             P
+>                 mandatory
+>                     M
+>             B
+> constraints
+>     M => B
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config P
+>     bool "P"
+>     depends on Root
+>     depends on B
+>
+> config M
+>     bool
+>     default y
+>     depends on P
+>
+> config B
+>     bool "B"
+>     depends on Root
+> ```
+
+> ## Rule 1.2.4: Feature that is Always or Never Selected
+> A solver finds the features that are selected in every valid configuration of the feature model, or in none.\
+> - A feature that is always selected, or always together with its parent, is transformed like a mandatory feature (rule 1.1.3). Constraints on a feature that is always selected are left out
+> - A feature that is never selected gets the line `depends on n`
+>
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         mandatory
+>             M
+>         optional
+>             B
+>             C
+> constraints
+>     M => B
+>     C => !M
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config M
+>     bool
+>     default y
+>     depends on Root
+>
+> config B
+>     bool
+>     default y
+>     depends on Root
+>
+> config C
+>     bool "C"
+>     depends on Root
+>     depends on n
+>     depends on !M
+> ```
+
+> ## Rule 1.2.5: Features that Depend on Each Other
+> In Kconfig, two symbols must not depend on each other, also not with other symbols in between. When `depends on` would lead to this, the constraint is written at the other feature:
+> - $a => b$: $b$ is switched on when $a$ is selected. The prompt of $b$ gets the condition `!a`, and $b$ gets the line `default y`. The same is done for the features above $b$ and for the conditions of $b$. When $b$ is part of an alternative group, all other features of the group get `depends on !a` instead
+> - $a => !b$: $b$ gets the line `depends on !a`
+>
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         optional
+>             A
+>             B
+> constraints
+>     A => B
+>     B => A
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config A
+>     bool "A" if !B
+>     default y
+>     depends on Root
+>     depends on B
+>
+> config B
+>     bool "B"
+>     depends on Root
+> ```
+> `A => B` becomes `depends on B`, so `B => A` cannot be written in the same way.
+
+> ## Rule 1.2.6: Group in which Every Feature has a Condition
+> Let $G$ be an alternative or or group below $p$, and let every feature of $G$ have a condition from a constraint. When none of the conditions is met, no feature of $G$ can be selected.\
+> Then $p$ gets a `depends on` that contains the conditions of all features, combined with `||`.\
+> E.g., with the constraints `A => C` and `B => D` for an alternative group with `A` and `B` below `P`, the symbol of `P` gets the line `depends on C || D`.
+
 ## Not working
 Lost without a message:
 - Constraints that have no negated feature after rule 1.2.2 (e.g., `A | B`, `!A => B`), equivalences, and constraints with a single feature (e.g., `A`)
@@ -224,11 +340,10 @@ Lost without a message:
 - Attributes other than `prompt`, `visible`, `hidden` and `default`
 
 Stops with an error:
-- Constraints that depend on each other, e.g., `A => B` and `B => A` ("Dependency loop")
+- Features that depend on each other because of a constraint with more than one feature on the right side, e.g., `A => B | C` and `B => A | C` ("Dependency loop")
 - Constraints with numbers, texts or attributes
 
 Other known problems:
-- An or group can be empty when all of its features are part of constraints
-- A constraint on a mandatory feature (e.g., `M => B`) switches this feature off instead of its parent feature
+- An alternative or or group can be empty when the feature above it is always selected and all of its features have a condition from a constraint
 - The prompt of the root and of mandatory features is lost
 - Feature names with characters such as `+` or `-` are not valid in Kconfig

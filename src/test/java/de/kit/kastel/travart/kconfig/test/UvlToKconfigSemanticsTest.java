@@ -14,6 +14,7 @@
 package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.List;
 import java.util.Set;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
@@ -306,19 +308,74 @@ class UvlToKconfigSemanticsTest {
 				""");
 	}
 
+	/** M is always selected, so B is too, although it is optional. */
 	@Test
-	@Disabled("K17: the constraint switches M off instead of its parent")
-	void k17ConstraintOnMandatoryFeature() throws Exception {
+	void constraintOnFeatureThatIsAlwaysSelected() throws Exception {
 		assertSameConfigurations("""
 				features
 					Root
 						mandatory
 							M
 						optional
-							B
+							P
+								alternative
+									B
+									C
+							D
+						[0..1]
+							E
+							F
 				constraints
 					M => B
+					B => F
+					F => !D
 				""");
+	}
+
+	private static final String FEATURES_WITH_GROUPS = """
+			features
+				Root
+					optional
+						P
+							mandatory
+								M
+							optional
+								P1
+									optional
+										P11
+						Q
+							mandatory
+								N
+						X
+							alternative
+								X1
+								X2
+							or
+								Y1
+								Y2
+			constraints
+				%s
+			""";
+
+	/**
+	 * The constraint is on a mandatory feature, below the own parent, in both
+	 * directions, or on the members of a group.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = { "M => Q", "M => !Q", "M => N", "Q => M", "M => P11", "M => !P11", "M => X1", "M => !X1", "M => Y2",
+			"M => !Y2", "X1 => M", "X1 => !M", "Y1 => M", "X1 => Y1", "Y1 => X1", "Y1 => Y2", "X1 => !Y1", "X1 => X2", "M => Q | X",
+			"M => N; N => M", "P => Q; Q => X; X => P", "P11 => Q; Q => P11", "M => !N; N => !M", "X1 => Q; Q => X1",
+			"Y1 => Q; Q => Y1", "Y1 => Q; Y2 => Q", "X1 => Q; X2 => P", "Y1 => P; Y2 => P; P => Q", "M => N; N => X1; X1 => Y2",
+			"P1 => X2; X2 => P11", "Q => !X1; Q => Y2", "Q => P; M => Q | X" })
+	void constraintsOnMandatoryFeaturesAndGroups(String constraints) throws Exception {
+		assertSameConfigurations(FEATURES_WITH_GROUPS.formatted(constraints.replace("; ", "\n\t")));
+	}
+
+	@Test
+	void modelWithoutConfigurationIsStillWritten() throws Exception {
+		String uvl = OPTIONAL_FEATURES.formatted("Root => A\n\tRoot => !A");
+		FeatureModel model = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
+		assertFalse(new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model)).isEmpty());
 	}
 
 	@Test

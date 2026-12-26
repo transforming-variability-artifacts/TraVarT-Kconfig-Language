@@ -30,7 +30,6 @@ import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Implication;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Or;
-import org.logicng.formulas.Variable;
 import org.slf4j.event.Level;
 
 import com.google.common.eventbus.EventBus;
@@ -48,7 +47,6 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
-import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
@@ -68,9 +66,6 @@ public class KconfigModelOneWayGraphTransformer {
 	private final Level verbosity;
 	
 	private static final Logger LOGGER = LogManager.getLogger();
-
-	/** The symbols of every or group. */
-	private final List<List<KconfigNode>> orGroups = new ArrayList<>();
 
 	// FIXME Use some wrapper class with bus+verbosity instead of explicitly giving access to the bus?
 	protected KconfigModelOneWayGraphTransformer(EventBus bus, Level verbosity) {
@@ -105,15 +100,15 @@ public class KconfigModelOneWayGraphTransformer {
 	 * @return The respective KconfigModel
 	 */
 	public KconfigModel processToGraph(FeatureModel model) {
-		orGroups.clear();
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
 		LOGGER.debug("Source model size: " + new FeatureModelStatistics().getVariabilityElementsCount(model));
-		setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
+		KconfigConstraintPlacement.setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
 		// Attempt best-effort transformation for feature model constraints
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
+		List<MutablePair<String, Formula>> implications = new ArrayList<>();
 		for (Constraint c : TraVarTUtils.getOwnConstraints(model)) {
 			if (promptConstraints.contains(c)) {
 				continue;
@@ -127,7 +122,7 @@ public class KconfigModelOneWayGraphTransformer {
 				// If the implication is already defined as A -> Y, simply attach formula to matching node
 				if (lhsNodes.size() == 1) {
 					LOGGER.debug("Form matched, adding dependency to " + lhsNodes.getFirst() + "...");
-					kmodel.addDependency(lhsNodes.getFirst(), ((Implication) constraintFormula).right(), false);
+					implications.add(MutablePair.of(lhsNodes.getFirst().getName(), ((Implication) constraintFormula).right()));
 					continue;
 				}
 				LOGGER.debug("Constraint is an implication, but left-hand side has multiple literals. Trying with NNF heuristic instead...");
@@ -158,7 +153,7 @@ public class KconfigModelOneWayGraphTransformer {
 							LOGGER.warn("NNF heuristic's suggestion is not equivalent to actual constraint formula, ignoring!");							
 						} else {
 							LOGGER.debug("Adding dependency for " + lhsNodes.getFirst().getName() + ": " + constraintFormula.toString());
-							kmodel.addDependency(lhsNodes.getFirst(), rhs, false);
+							implications.add(MutablePair.of(lhsNodes.getFirst().getName(), rhs));
 						}
 						// Skip debug message for non-matching clause
 						continue;
@@ -169,12 +164,7 @@ public class KconfigModelOneWayGraphTransformer {
 			}
 			LOGGER.debug("Cannot transform constraint (no matching heuristic), ignoring " + constraintFormula.toString());
 		}
-		Set<String> constrained = TraVarTUtils.getOwnConstraints(model).stream()
-				.flatMap(c -> TraVarTUtils.buildFormulaFromConstraint(c, f).variables().stream()).map(Variable::name)
-				.collect(Collectors.toSet());
-		for (List<KconfigNode> group : orGroups) {
-			selectAtLeastOne(group, constrained, f);
-		}
+		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), f).place(implications);
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
 		}
@@ -213,13 +203,10 @@ public class KconfigModelOneWayGraphTransformer {
 		}
 		for (Group group : current.getChildren()) {
 			if (group.GROUPTYPE == GroupType.OR) {
-				List<KconfigNode> symbols = new ArrayList<>();
 				for (Feature feature : group.getFeatures()) {
 					KconfigNode child = processFeature(feature, null, graph);
 					graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
-					symbols.add(child);
 				}
-				orGroups.add(symbols);
 				post(new AdditionalConstraintEvent(Instant.now(), current.getFeatureName(), this.hashCode(), 1), Level.DEBUG);
 			}
 		}
@@ -237,7 +224,7 @@ public class KconfigModelOneWayGraphTransformer {
 			Set<Feature> mandatoryFeatures = TraVarTUtils.getChildren(current, GroupType.MANDATORY);
 			for (Feature feature : mandatoryFeatures) {
 				KconfigNode child = processFeature(feature, null, graph);
-				setAlwaysSelected(child);
+				KconfigConstraintPlacement.setAlwaysSelected(child);
 				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 				post(new AdditionalConstraintEvent(Instant.now(), child.getName(), this.hashCode(), 1), Level.DEBUG);
 			}
@@ -246,46 +233,6 @@ public class KconfigModelOneWayGraphTransformer {
 		return initial;
 	}
 	
-	/**
-	 * The user cannot change the symbol, it is selected whenever its
-	 * <code>depends on</code> lines are met. A <code>select</code> in the parent
-	 * would not be enough: Kconfig ignores it if the <code>depends on</code> lines
-	 * of the parent are not met.
-	 */
-	private static void setAlwaysSelected(KconfigNode node) {
-		node.setPrompt(null);
-		node.setPromptCondition(null);
-		node.setDefaults(List.of("y"));
-	}
-
-	/**
-	 * Makes sure that at least one symbol of an or group is selected: one of them is
-	 * switched on as long as all others are off. It should not be part of a
-	 * constraint, because then it cannot always be switched on.
-	 */
-	private static void selectAtLeastOne(List<KconfigNode> group, Set<String> constrained, FormulaFactory f) {
-		KconfigNode last = group.reversed().stream().filter(n -> !constrained.contains(n.getName())).findFirst()
-				.orElse(group.getLast());
-		if (group.size() == 1) {
-			setAlwaysSelected(last);
-			return;
-		}
-		String others = KconfigExpressions.write(
-				f.or(group.stream().filter(n -> n != last).map(n -> f.variable(n.getName())).toList()));
-		if (last.getPrompt() != null && last.getPromptCondition() == null) {
-			last.setPromptCondition(others);
-			last.setDefaults(List.of("y"));
-			return;
-		}
-		// The symbol already has its own rule for the case that the user cannot choose it
-		if (last.getPromptCondition() != null) {
-			last.setPromptCondition("(" + last.getPromptCondition() + ") && (" + others + ")");
-		}
-		List<String> defaults = new ArrayList<>(List.of("y if !(" + others + ")"));
-		defaults.addAll(last.getDefaults());
-		last.setDefaults(defaults);
-	}
-
 	// FIXME How to move this to an abstract superclass?
 	private void post(IBenchmarkingEvent<?> event, Level visibility) {
 		if (Objects.nonNull(emitTo) && (this.verbosity.compareTo(visibility) >= 0)) {

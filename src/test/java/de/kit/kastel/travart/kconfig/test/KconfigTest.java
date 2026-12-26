@@ -44,8 +44,8 @@ import de.vill.model.FeatureModel;
 // FIXME After a KconfigWriter is implemented, compare string representations instead of using AssertJ
 class KconfigTest {
 
-	/** Known failures, all from K17 (constraints that depend on each other). */
-	private static final int KNOWN_FAILURES = 35;
+	/** No model fails at the moment. */
+	private static final int KNOWN_FAILURES = 0;
 
 	@Test
 	void splotUVLtoKCTest() throws IOException, URISyntaxException,

@@ -40,7 +40,7 @@ class UvlToKconfigRandomTest {
 	private static final int CONFIGURATIONS_PER_MODEL = 6;
 
 	/** Known defects. Lower the number if a fix makes more models correct. */
-	private static final int KNOWN_WRONG_MODELS = 190;
+	private static final int KNOWN_WRONG_MODELS = 83;
 
 	private static boolean isCorrect(File file) throws Exception {
 		FeatureModel model = new UVLDeserializer().deserializeFromFile(file);
