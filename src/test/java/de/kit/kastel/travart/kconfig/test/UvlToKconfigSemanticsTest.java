@@ -15,12 +15,17 @@ package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
@@ -49,16 +54,10 @@ class UvlToKconfigSemanticsTest {
 	private static void assertSameConfigurations(String uvl) throws Exception {
 		FeatureModel model = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
 		Set<Set<String>> expected = UvlConfigurations.of(model);
-		Set<String> features = model.getFeatureMap().keySet();
 		String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model));
 
-		// The second symbol OPT_X of an or group also stands for the feature X
-		Set<Set<String>> actual = KconfigConfigurations.of(kconfig).stream().map(c -> {
-			Set<String> selected = c.stream().map(s -> s.replaceFirst("^OPT_", "")).collect(Collectors.toCollection(TreeSet::new));
-			selected.retainAll(features);
-			return selected;
-		}).collect(Collectors.toSet());
-		assertEquals(sorted(expected), sorted(actual), () -> uvl + "\n" + kconfig);
+		// There are no other symbols than the features, so the number of configurations is also the same
+		assertEquals(sorted(expected), sorted(KconfigConfigurations.of(kconfig)), () -> uvl + "\n" + kconfig);
 	}
 
 	private static String sorted(Set<Set<String>> configurations) {
@@ -151,6 +150,100 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
+	void orGroupWithOneFeature() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						optional
+							A
+								or
+									X
+				""");
+	}
+
+	@Test
+	void severalOrGroups() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						or
+							A
+							B
+						or
+							C
+							D
+							E
+				""");
+	}
+
+	private static Stream<Arguments> groupsBelowMembers() {
+		List<String> groups = List.of("optional", "mandatory", "alternative", "or", "[0..1]");
+		return Stream.of("alternative", "or", "[0..1]").flatMap(g -> groups.stream().map(h -> Arguments.of(g, h)));
+	}
+
+	/** Three levels, so that the lowest group is not a direct child of a member. */
+	@ParameterizedTest
+	@MethodSource
+	void groupsBelowMembers(String group, String below) throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						optional
+							P
+								%1$s
+									X
+										%2$s
+											X1
+												%1$s
+													X11
+													X12
+											X2
+										optional
+											X3
+									Y
+										mandatory
+											Y1
+												%2$s
+													Y11
+													Y12
+				""".formatted(group, below));
+	}
+
+	/** A is switched on if B and C are off, because it is the only one without a constraint. */
+	@Test
+	void orGroupWithConstraints() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						or
+							A
+							B
+							C
+						optional
+							D
+				constraints
+					C => D
+					D => !B
+				""");
+	}
+
+	@Test
+	void orGroupBelowKconfigAttributes() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						optional
+							P
+						or
+							A {visible 'P', prompt 'A'}
+							B {visible 'P', prompt 'B', default 'y'}
+				constraints
+					!P => !A
+					!P => B
+				""");
+	}
+
+	@Test
 	void implication() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A => B"));
 	}
@@ -200,8 +293,7 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K16: the groups below a member of an alternative group are lost")
-	void k16NestedAlternativeGroups() throws Exception {
+	void nestedAlternativeGroups() throws Exception {
 		assertSameConfigurations("""
 				features
 					Root

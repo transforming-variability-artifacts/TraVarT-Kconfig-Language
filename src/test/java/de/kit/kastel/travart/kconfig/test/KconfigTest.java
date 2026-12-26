@@ -45,7 +45,7 @@ import de.vill.model.FeatureModel;
 class KconfigTest {
 
 	/** Known failures, all from K17 (constraints that depend on each other). */
-	private static final int KNOWN_FAILURES = 72;
+	private static final int KNOWN_FAILURES = 35;
 
 	@Test
 	void splotUVLtoKCTest() throws IOException, URISyntaxException,

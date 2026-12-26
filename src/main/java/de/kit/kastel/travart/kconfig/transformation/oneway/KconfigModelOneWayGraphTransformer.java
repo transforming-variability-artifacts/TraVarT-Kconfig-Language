@@ -15,10 +15,8 @@
 package de.kit.kastel.travart.kconfig.transformation.oneway;
 
 import java.time.Instant;
-import java.util.Collection;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -50,6 +48,7 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
@@ -70,8 +69,8 @@ public class KconfigModelOneWayGraphTransformer {
 	
 	private static final Logger LOGGER = LogManager.getLogger();
 
-	// A feature of an or group has two symbols, so constraints need an expression instead of its name
-	private final Map<Variable, Formula> substitutions = new HashMap<>();
+	/** The symbols of every or group. */
+	private final List<List<KconfigNode>> orGroups = new ArrayList<>();
 
 	// FIXME Use some wrapper class with bus+verbosity instead of explicitly giving access to the bus?
 	protected KconfigModelOneWayGraphTransformer(EventBus bus, Level verbosity) {
@@ -106,7 +105,7 @@ public class KconfigModelOneWayGraphTransformer {
 	 * @return The respective KconfigModel
 	 */
 	public KconfigModel processToGraph(FeatureModel model) {
-		substitutions.clear();
+		orGroups.clear();
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
@@ -170,22 +169,11 @@ public class KconfigModelOneWayGraphTransformer {
 			}
 			LOGGER.debug("Cannot transform constraint (no matching heuristic), ignoring " + constraintFormula.toString());
 		}
-		// Substitute dependency expressions according to submap
-		for (Map.Entry<KconfigNode, Collection<MutablePair<Formula, Boolean>>> deps : kmodel.getDependencies()
-				.entrySet()) {
-			for (MutablePair<Formula, Boolean> exp : deps.getValue()) {
-				Formula subExp = f.importFormula(exp.getLeft());
-				for (Map.Entry<Variable, Formula> substitution : substitutions.entrySet()) {
-					if (substitution.getValue().containsVariable(deps.getKey().getName())) {
-						continue;
-					}
-					// Not very robust, but seems to work... for now
-					// In general, avoid substituting if the source node occurs on the rhs of the substitution tuple
-					// Need to import as substitution was built by transformation formula factory
-					subExp = subExp.substitute((Variable) f.importFormula(substitution.getKey()), f.importFormula(substitution.getValue()));
-				}
-				exp.setLeft(subExp);
-			}
+		Set<String> constrained = TraVarTUtils.getOwnConstraints(model).stream()
+				.flatMap(c -> TraVarTUtils.buildFormulaFromConstraint(c, f).variables().stream()).map(Variable::name)
+				.collect(Collectors.toSet());
+		for (List<KconfigNode> group : orGroups) {
+			selectAtLeastOne(group, constrained, f);
 		}
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
@@ -193,7 +181,13 @@ public class KconfigModelOneWayGraphTransformer {
 		return kmodel;
 	}
 
-	// TODO Support feature models with multi-group features
+	/**
+	 * Creates the symbol of a feature and everything below it.
+	 *
+	 * @param enclosing the choice that contains the feature, or null. Features below
+	 *                  the current one are not part of this choice: they are written
+	 *                  outside of it and depend on the current feature.
+	 */
 	private KconfigBooleanNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
@@ -205,7 +199,7 @@ public class KconfigModelOneWayGraphTransformer {
 				.filter(g -> g.GROUPTYPE == GroupType.ALTERNATIVE || KconfigChoiceGroups.isAtMostOne(g)).toList();
 		for (int i = 0; i < choices.size(); i++) {
 			// Avoid tristate config symbols, use boolean choice block for alt groups
-			KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), enclosing);
+			KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), null);
 			node.setOptional(KconfigChoiceGroups.isAtMostOne(choices.get(i)));
 			// A choice without a prompt is never visible
 			node.setPrompt(node.getName());
@@ -217,52 +211,23 @@ public class KconfigModelOneWayGraphTransformer {
 				node.addContent(processFeature(feat, node, graph));
 			}
 		}
-		if (TraVarTUtils.hasGroup(current, GroupType.OR)) {
-			// Do this per group
-			for (int i = 0; i < TraVarTUtils.countGroup(current, GroupType.OR); i++) {
-				// FIXME Unclear how node enclosures are defined for the group-specific choice blocks
-				KconfigBooleanChoice node = new KconfigBooleanChoice("CH_" + i + "_" + current.getFeatureName(), null);
-				node.setPrompt(node.getName());
-				post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
-				post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
-				graph.nodes().put(node.getName(), node);
-				// FIXME Use substitutions instead of defaulting to `initial`
-				graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
-				// FIXME nodeOptions should be a menuconfig node
-				KconfigBooleanNode nodeOptions = new KconfigBooleanNode("CH_" + i + "_" + current.getFeatureName() + "_OPT", null);
-				post(new NewFeatureEvent(Instant.now(), nodeOptions.getName(), this.hashCode()), Level.INFO);
-				graph.nodes().put(nodeOptions.getName(), nodeOptions);
-				// Abstract parent for nth selections depend on `false`, only visible after a 1st choice is met!
-				graph.dependencies().put(nodeOptions, MutablePair.of(f.falsum(), false));
-				post(new AdditionalConstraintEvent(Instant.now(), nodeOptions.getName(), this.hashCode(), 1), Level.DEBUG);
-				// Create a boolean config symbol for each feature contained in the OR group
-				for (Feature childFeature : TraVarTUtils.getGroup(current, GroupType.OR, i).getFeatures()) {
-					post(new OneToNTransformationEvent(Instant.now(), childFeature.getFeatureName(), this.hashCode()), Level.DEBUG);
-					KconfigBooleanNode firstChoice = processFeature(childFeature, node, graph);
-					//post(new NewFeatureEvent(Instant.now(), firstChoice.getName(), this.hashCode()), Level.INFO);
-					node.addContent(firstChoice);
-					// After a first choice was met, make the parent node for nth selections visible
-					graph.dependencies().put(firstChoice, MutablePair.of(f.variable(nodeOptions.getName()), true));
-					post(new AdditionalConstraintEvent(Instant.now(), firstChoice.getName(), this.hashCode(), 1), Level.DEBUG);
-					KconfigBooleanNode optNode = new KconfigBooleanNode("OPT_" + childFeature.getFeatureName(), null);
-					optNode.setPrompt(firstChoice.getPrompt());
-					optNode.setPromptCondition(firstChoice.getPromptCondition());
-					post(new NewFeatureEvent(Instant.now(), optNode.getName(), this.hashCode()), Level.INFO);
-					graph.nodes().put(optNode.getName(), optNode);
-					graph.dependencies().put(optNode, MutablePair.of(f.not(f.variable(firstChoice.getName())), false));
-					graph.dependencies().put(optNode, MutablePair.of(f.variable(nodeOptions.getName()), false));
-					post(new AdditionalConstraintEvent(Instant.now(), optNode.getName(), this.hashCode(), 2), Level.DEBUG);
-					// For each processed feature, add a formula mapping entry
-					substitutions.put(f.variable(childFeature.getFeatureName()),
-							f.or(List.of(f.variable(firstChoice.getName()), f.variable(optNode.getName()))));
+		for (Group group : current.getChildren()) {
+			if (group.GROUPTYPE == GroupType.OR) {
+				List<KconfigNode> symbols = new ArrayList<>();
+				for (Feature feature : group.getFeatures()) {
+					KconfigNode child = processFeature(feature, null, graph);
+					graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
+					symbols.add(child);
 				}
+				orGroups.add(symbols);
+				post(new AdditionalConstraintEvent(Instant.now(), current.getFeatureName(), this.hashCode(), 1), Level.DEBUG);
 			}
 		}
 		if (TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
 			// Flatten groups
 			Set<Feature> optionalFeatures = TraVarTUtils.getChildren(current, GroupType.OPTIONAL);
 			for (Feature feature : optionalFeatures) {
-				KconfigNode child = processFeature(feature, enclosing, graph);
+				KconfigNode child = processFeature(feature, null, graph);
 				// Add B -> A forward dependency for each group member
 				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 			}
@@ -271,7 +236,7 @@ public class KconfigModelOneWayGraphTransformer {
 			// Flatten groups
 			Set<Feature> mandatoryFeatures = TraVarTUtils.getChildren(current, GroupType.MANDATORY);
 			for (Feature feature : mandatoryFeatures) {
-				KconfigNode child = processFeature(feature, enclosing, graph);
+				KconfigNode child = processFeature(feature, null, graph);
 				setAlwaysSelected(child);
 				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 				post(new AdditionalConstraintEvent(Instant.now(), child.getName(), this.hashCode(), 1), Level.DEBUG);
@@ -291,6 +256,34 @@ public class KconfigModelOneWayGraphTransformer {
 		node.setPrompt(null);
 		node.setPromptCondition(null);
 		node.setDefaults(List.of("y"));
+	}
+
+	/**
+	 * Makes sure that at least one symbol of an or group is selected: one of them is
+	 * switched on as long as all others are off. It should not be part of a
+	 * constraint, because then it cannot always be switched on.
+	 */
+	private static void selectAtLeastOne(List<KconfigNode> group, Set<String> constrained, FormulaFactory f) {
+		KconfigNode last = group.reversed().stream().filter(n -> !constrained.contains(n.getName())).findFirst()
+				.orElse(group.getLast());
+		if (group.size() == 1) {
+			setAlwaysSelected(last);
+			return;
+		}
+		String others = KconfigExpressions.write(
+				f.or(group.stream().filter(n -> n != last).map(n -> f.variable(n.getName())).toList()));
+		if (last.getPrompt() != null && last.getPromptCondition() == null) {
+			last.setPromptCondition(others);
+			last.setDefaults(List.of("y"));
+			return;
+		}
+		// The symbol already has its own rule for the case that the user cannot choose it
+		if (last.getPromptCondition() != null) {
+			last.setPromptCondition("(" + last.getPromptCondition() + ") && (" + others + ")");
+		}
+		List<String> defaults = new ArrayList<>(List.of("y if !(" + others + ")"));
+		defaults.addAll(last.getDefaults());
+		last.setDefaults(defaults);
 	}
 
 	// FIXME How to move this to an abstract superclass?

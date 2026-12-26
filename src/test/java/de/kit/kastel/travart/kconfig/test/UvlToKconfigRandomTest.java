@@ -22,8 +22,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import java.util.TreeSet;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -42,11 +40,10 @@ class UvlToKconfigRandomTest {
 	private static final int CONFIGURATIONS_PER_MODEL = 6;
 
 	/** Known defects. Lower the number if a fix makes more models correct. */
-	private static final int KNOWN_WRONG_MODELS = 492;
+	private static final int KNOWN_WRONG_MODELS = 190;
 
 	private static boolean isCorrect(File file) throws Exception {
 		FeatureModel model = new UVLDeserializer().deserializeFromFile(file);
-		Set<String> features = model.getFeatureMap().keySet();
 		Collection<Set<String>> configurations;
 		try {
 			String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model));
@@ -55,13 +52,7 @@ class UvlToKconfigRandomTest {
 		} catch (IllegalStateException | IllegalArgumentException e) {
 			return false; // Dependency loop, found by the plugin or by the test
 		}
-		return configurations.stream().allMatch(c -> {
-			// The second symbol OPT_X of an or group also stands for the feature X
-			Set<String> selected = c.stream().map(s -> s.replaceFirst("^OPT_", ""))
-					.collect(Collectors.toCollection(TreeSet::new));
-			selected.retainAll(features);
-			return UvlConfigurations.isValid(model, selected);
-		});
+		return configurations.stream().allMatch(c -> UvlConfigurations.isValid(model, c));
 	}
 
 	@Test

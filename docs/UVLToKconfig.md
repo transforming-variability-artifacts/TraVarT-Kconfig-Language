@@ -103,20 +103,49 @@ The rules for the transformation are the following. For models that come from Kc
 > ```
 
 > ## Rule 1.1.5: Or Group
-> Kconfig has no direct counterpart for an or group. A choice makes sure that at least one feature is selected, additional symbols allow more than one.\
-> Let $G$ be the $i$-th or group of the feature $p$, starting with 0, and let $a_1$, $a_2$, ..., $a_n$ be the features in $G$.\
-> Then the following elements are created:
-> - a choice `CH_i_p` that depends on $p$ and contains the symbols of all $a_k$. The user selects the first feature here.
-> - a symbol `CH_i_p_OPT` without a prompt. Every $a_k$ selects it, so it shows that the first feature was selected.
-> - a symbol `OPT_a_k` for every $a_k$. The user selects all other features here.
->
-> A feature $a_k$ is selected if $a_k$ or `OPT_a_k` is selected.\
+> Kconfig has no direct counterpart for an or group.\
+> Let $G$ be an or group of the feature $p$, and let $a_1$, $a_2$, ..., $a_n$ be the features in $G$.\
+> Then every symbol depends on $p$, as in an optional group. For one symbol $a_k$, the prompt gets a condition: the user can only change it if another symbol of $G$ is selected. Otherwise, `default y` switches it on. So at least one feature of $G$ is always selected.\
+> $a_k$ is the last feature of $G$ that is not part of a constraint, or simply the last one if there is none. If $G$ contains only one feature, rule 1.1.3 is applied.\
 > E.g., the feature model:
 > ```uvl
 > features
 >     Root
 >         or
 >             A
+>             B
+>             C
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config A
+>     bool "A"
+>     depends on Root
+>
+> config B
+>     bool "B"
+>     depends on Root
+>
+> config C
+>     bool "C" if A || B
+>     default y
+>     depends on Root
+> ```
+
+> ## Rule 1.1.6: Group Below a Feature of an Alternative Group
+> A choice of Kconfig contains only the features of its own group. Therefore, all groups below such a feature are written outside of the choice.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         alternative
+>             A
+>                 optional
+>                     A1
 >             B
 > ```
 > is transformed to:
@@ -125,33 +154,21 @@ The rules for the transformation are the following. For models that come from Kc
 >     bool
 >     default y
 >
-> config CH_0_Root_OPT
->     bool
->     depends on n
->
-> choice CH_0_Root
->     bool "CH_0_Root"
+> choice ALT_0_Root
+>     bool "ALT_0_Root"
 >     depends on Root
 >
 >     config A
 >         bool "A"
->         select CH_0_Root_OPT
 >
 >     config B
 >         bool "B"
->         select CH_0_Root_OPT
 >
 > endchoice
 >
-> config OPT_A
->     bool "A"
->     depends on !A
->     depends on CH_0_Root_OPT
->
-> config OPT_B
->     bool "B"
->     depends on !B
->     depends on CH_0_Root_OPT
+> config A1
+>     bool "A1"
+>     depends on A
 > ```
 
 > ## Rule 1.2.1: Implication
@@ -199,15 +216,9 @@ The rules for the transformation are the following. For models that come from Kc
 > |`A & B => C`|`A => !B \| C`|`A` gets `depends on !B \|\| C`|
 > |`A \| B`|-|lost|
 
-> ## Rule 1.2.3: Constraint with a Feature of an Or Group
-> Let $a$ be a feature of an or group.\
-> According to rule 1.1.5, there are two symbols for $a$. Therefore, $a$ is replaced with `a || OPT_a` on the right side of a `depends on`.\
-> E.g., `C => A` becomes `depends on A || OPT_A` at the symbol of `C`.
-
 ## Not working
 Lost without a message:
 - Constraints that have no negated feature after rule 1.2.2 (e.g., `A | B`, `!A => B`), equivalences, and constraints with a single feature (e.g., `A`)
-- Groups below a feature of an alternative group
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Types: an Integer, Real or String feature becomes a bool symbol
 - Attributes other than `prompt`, `visible`, `hidden` and `default`
@@ -217,6 +228,7 @@ Stops with an error:
 - Constraints with numbers, texts or attributes
 
 Other known problems:
+- An or group can be empty when all of its features are part of constraints
 - A constraint on a mandatory feature (e.g., `M => B`) switches this feature off instead of its parent feature
 - The prompt of the root and of mandatory features is lost
 - Feature names with characters such as `+` or `-` are not valid in Kconfig
