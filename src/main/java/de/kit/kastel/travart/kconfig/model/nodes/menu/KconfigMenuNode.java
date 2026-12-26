@@ -14,9 +14,11 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model.nodes.menu;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.apache.commons.collections4.ListValuedMap;
@@ -28,13 +30,12 @@ import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 
-public class KconfigMenuNode<T extends KconfigNode> extends KconfigNode {
+public class KconfigMenuNode extends KconfigNode {
 
-	public Set<T> contents;
+	private final Set<KconfigNode> contents = new HashSet<>();
 
-	public KconfigMenuNode(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	public KconfigMenuNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
-		this.contents = new HashSet<T>();
 	}
 
 	@Override
@@ -48,8 +49,19 @@ public class KconfigMenuNode<T extends KconfigNode> extends KconfigNode {
 		// Cannot be selected; menu nodes are, by default, abstract
 	}
 	
+	/**
+	 * Adds a node that is defined directly in this menu.
+	 */
+	public void addContent(KconfigNode node) {
+		contents.add(Objects.requireNonNull(node));
+	}
+
+	/**
+	 * Returns the nodes that are defined directly in this menu. Use
+	 * {@link #addContent(KconfigNode)} to add a node.
+	 */
 	public Set<KconfigNode> getContents() {
-		return (Set<KconfigNode>) contents;
+		return Collections.unmodifiableSet(contents);
 	}
 	
 	public KconfigGraph getSubgraph(final KconfigModel model) {

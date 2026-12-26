@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -107,5 +108,13 @@ class KconfigSyntaxTest {
 	void menuNameIsQuoted() throws Exception {
 		String written = new KconfigModelSerializer().serialize(read("menu \"Network options\"\n\n" + OTHERS + "\nendmenu\n"));
 		assertTrue(written.startsWith("menu \"Network options\"\n"), written);
+	}
+
+	@Test
+	@Disabled("K27: depends on before the type stops with a NullPointerException")
+	void k27DependsOnBeforeType() throws Exception {
+		KconfigModel model = read("config X\n\tbool \"X\"\n\nconfig A\n\tdepends on X\n\tbool \"A\"\n");
+		String written = new KconfigModelSerializer().serialize(model);
+		assertTrue(written.contains("depends on X"), written);
 	}
 }

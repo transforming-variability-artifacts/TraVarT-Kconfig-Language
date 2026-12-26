@@ -183,7 +183,6 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 		return order;
 	}
 
-	@SuppressWarnings("unchecked")
 	private List<KconfigNode> calculateDefinitionOrder(KconfigGraph graph, KconfigNode current, List<KconfigNode> order,
 			Collection<KconfigNode> visited) {
 		if (current.getEnclosingNode() != null)
@@ -195,8 +194,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 		}
 		// Are there any nodes that these nodes depend on that we need to process?
 		Stream<MutablePair<Formula, Boolean>> containedDependencies = Stream.empty();
-		if (current instanceof KconfigMenuNode) {
-			containedDependencies = ((KconfigMenuNode) current).getContents().stream().flatMap((e) -> graph.dependencies().get((KconfigNode) e).stream());
+		if (current instanceof KconfigMenuNode menu) {
+			containedDependencies = menu.getContents().stream().flatMap(e -> graph.dependencies().get(e).stream());
 			LOGGER.debug("Node has children, also considering children's dependencies!");
 		}
 		List<KconfigNode> dependees = Stream.concat(graph.dependencies().get(current).stream(), containedDependencies)

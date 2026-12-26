@@ -234,7 +234,7 @@ The rules for the transformation are the following:
 > |  --------  |  -------  |
 > |`Kconfig` as root|nothing|
 > |with an alternative group|bool choice|
-> |with an or group|tristate choice|
+> |with an or group that contains at least one tristate feature|tristate choice|
 > |`abstract` with an optional group|menu|
 > |below a bool symbol $t$|symbol, choice or menu with `depends on t`|
 > |with the attribute `active`|tristate symbol|
@@ -243,6 +243,12 @@ The rules for the transformation are the following:
 > |`hidden` with `prompt`|symbol with `depends on n`|
 >
 > A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. The constraints of rule 2.1.6 are left out.
+>
+> A choice contains only symbols. The transformation stops with a `NotSupportedVariabilityTypeException` for:
+> - an or group without a tristate feature
+> - an alternative or or group below a member of an alternative or or group
+>
+> Such groups are possible in models that were written in UVL. Use ONEWAY for them.
 
 ## Not working
 Lost without a message:
@@ -257,6 +263,7 @@ Lost without a message:
 Stops with an error:
 - `int`, `hex` and `string` symbols with `depends on`
 - Comparisons other than `A=n` and `A!=n`, and the constant `m`
+- Symbols with `depends on` before their type
 - Choices without a name, and symbols that are defined twice
 - `imply`, `visible if`, `option modules` and `source`
 

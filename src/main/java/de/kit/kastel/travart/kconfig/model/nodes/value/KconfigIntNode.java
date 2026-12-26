@@ -22,7 +22,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 // Right now, hex config symbols are parsed as integer confsyms
 public class KconfigIntNode extends KconfigValueNode<Integer> {
 
-	public KconfigIntNode(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	public KconfigIntNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
 

@@ -35,6 +35,7 @@ import at.jku.cps.travart.core.io.UVLDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
@@ -96,6 +97,13 @@ class KconfigTest {
 				.sorted().toList();
 	}
 
+	private static List<String> menuContents(KconfigModel model) {
+		return model.getNodes().stream().filter(KconfigMenuNode.class::isInstance).map(KconfigMenuNode.class::cast)
+				.map(m -> m.getName() + " contains " + m.getContents().stream()
+						.map(c -> c.getClass().getSimpleName() + " " + c.getName()).sorted().toList())
+				.sorted().toList();
+	}
+
 	@Test
 	void linux269RoundtripTest() throws IOException, URISyntaxException,
 			NotSupportedVariabilityTypeException {
@@ -123,9 +131,12 @@ class KconfigTest {
 			assertor.assertThat(rtResult).usingRecursiveComparison()
 					.ignoringCollectionOrder()
 					.ignoringFields("graph.dependencies.asMapView")
+					// Every node of a menu points back to the menu, AssertJ does not match such sets reliably
+					.ignoringFieldsMatchingRegexes(".*\\.contents")
 					.isEqualTo(model);
 			// The comparison above does not look into the conditions
 			assertor.assertThat(dependencies(rtResult)).isEqualTo(dependencies(model));
+			assertor.assertThat(menuContents(rtResult)).isEqualTo(menuContents(model));
 			if (assertor.assertionErrorsCollected().size() > strictness) {
 				System.err.println(
 						"Too main imperfect roundtrip transformations, throwing exception from last failure!");

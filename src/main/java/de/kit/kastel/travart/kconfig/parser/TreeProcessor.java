@@ -37,6 +37,7 @@ import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
@@ -145,8 +146,7 @@ public class TreeProcessor {
 	private void processMenu(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		// Handling of placeholders shouldn't be necessary for menu blocks
 		String nodeName = ast.getChild(0).getText();
-		KconfigMenuNode cs;
-		cs = new KconfigMenuNode(nodeName, enclosingNode);
+		KconfigMenuNode cs = new KconfigMenuNode(nodeName, enclosingNode);
 		for (Object child : ast.getChildren()) {
 			CommonTree option = (CommonTree) child;
 			switch (option.getType()) {
@@ -160,24 +160,15 @@ public class TreeProcessor {
 				break;
 			}
 		}
-		if (immediateEnclosure) enclosingNode.contents.add(cs);
+		if (immediateEnclosure) enclosingNode.addContent(cs);
 		graph.nodes().put(nodeName, cs);
 	}
 
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		String nodeName = ast.getChild(0).getText();
-		KconfigMenuNode cs = null;
-		// Because we know that we are parsing a choice block, we can explicitly type cs as KconfigMenuNode
+		KconfigChoice cs = null;
 		String prompt = null;
-		KconfigUnknownNode placeholder;
-		// This try block is duplicated across methods...
-		try {
-			// FIXME Smelly code
-			placeholder = (KconfigUnknownNode) graph.nodes().get(nodeName);
-		} catch (ClassCastException e) {
-			// Rethrow exception
-			throw new IllegalStateException("Tried to reprocess configuration symbol! Check " + nodeName);
-		}
+		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		for (Object child : ast.getChildren()) {
 			/*
 			 * We have to iterate over Objects because the CommonTree class does not have a
@@ -219,7 +210,7 @@ public class TreeProcessor {
 		}
 		if (!Objects.isNull(placeholder))
 			redirectDependencies(placeholder, cs);
-		if (immediateEnclosure) enclosingNode.contents.add(cs);
+		if (immediateEnclosure) enclosingNode.addContent(cs);
 		graph.nodes().put(nodeName, cs);
 	}
 
@@ -233,14 +224,7 @@ public class TreeProcessor {
 		String nodeName = ast.getChild(0).getText();
 		KconfigNode cs = null;
 		String prompt = null;
-		KconfigUnknownNode placeholder;
-		try {
-			// FIXME Smelly code
-			placeholder = (KconfigUnknownNode) graph.nodes().get(nodeName);
-		} catch (ClassCastException e) {
-			// Rethrow exception
-			throw new IllegalStateException("Tried to reprocess configuration symbol! Check " + nodeName);
-		}
+		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		for (Object child : ast.getChildren()) {
 			/*
 			 * We have to iterate over Objects because the CommonTree class does not have a
@@ -282,7 +266,10 @@ public class TreeProcessor {
 			}
 			// This call will NPE if enclosingNode is null
 			// TODO Rethrow as parse exception?
-			enclosingNode.contents.add(cs);
+			// Int, hex and string symbols are not supported yet, there is no node for them
+			if (Objects.nonNull(cs)) {
+				enclosingNode.addContent(cs);
+			}
 		}
 		graph.nodes().put(nodeName, cs);
 	}
@@ -342,6 +329,21 @@ public class TreeProcessor {
 			}
 		}
 		graph.dependencies().put(cs, MutablePair.of(parsedTarget, reverseDependency));
+	}
+
+	/**
+	 * Returns the node that was created because another node depends on this name
+	 * before it is defined.
+	 *
+	 * @return the placeholder, or null if the name was not used yet
+	 * @throws IllegalStateException if the name is already defined
+	 */
+	private KconfigUnknownNode findPlaceholder(String nodeName) {
+		return switch (graph.nodes().get(nodeName)) {
+		case null -> null;
+		case KconfigUnknownNode placeholder -> placeholder;
+		default -> throw new IllegalStateException("Tried to reprocess configuration symbol! Check " + nodeName);
+		};
 	}
 
 	private void redirectDependencies(KconfigUnknownNode former, KconfigNode target) {

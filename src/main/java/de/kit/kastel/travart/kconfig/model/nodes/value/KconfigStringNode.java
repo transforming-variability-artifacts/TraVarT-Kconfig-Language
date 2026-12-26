@@ -20,7 +20,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 public class KconfigStringNode extends KconfigValueNode<String> {
 
-	public KconfigStringNode(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	public KconfigStringNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
 

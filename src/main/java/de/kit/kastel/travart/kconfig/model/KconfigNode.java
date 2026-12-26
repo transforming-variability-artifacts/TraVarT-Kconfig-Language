@@ -17,7 +17,6 @@ package de.kit.kastel.travart.kconfig.model;
 import at.jku.cps.travart.core.common.IConfigurable;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
-@SuppressWarnings("rawtypes")
 public abstract class KconfigNode implements IConfigurable {
 
 	// TODO Remove immutable attribute and close() method

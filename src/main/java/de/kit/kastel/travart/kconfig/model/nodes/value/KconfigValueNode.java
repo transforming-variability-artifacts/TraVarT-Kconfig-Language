@@ -21,7 +21,7 @@ public abstract class KconfigValueNode<T> extends KconfigNode {
 
 	private T value;
 
-	protected KconfigValueNode(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	protected KconfigValueNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
 

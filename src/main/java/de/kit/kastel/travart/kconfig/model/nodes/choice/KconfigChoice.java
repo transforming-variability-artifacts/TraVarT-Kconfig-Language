@@ -14,14 +14,29 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model.nodes.choice;
 
+import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 
-public abstract class KconfigChoice<T extends KconfigValueNode<?>> extends KconfigMenuNode<T> {
+/**
+ * A choice block. In contrast to a menu, it contains only symbols. A choice can
+ * contain bool and tristate symbols at the same time.
+ */
+public abstract class KconfigChoice extends KconfigMenuNode {
 
-	protected KconfigChoice(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	protected KconfigChoice(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
 
+	/**
+	 * @throws IllegalArgumentException if the node is not a symbol
+	 */
+	@Override
+	public void addContent(KconfigNode node) {
+		if (!(node instanceof KconfigValueNode)) {
+			throw new IllegalArgumentException("The choice " + getName() + " can only contain symbols: " + node);
+		}
+		super.addContent(node);
+	}
 	// TODO Should we override isSelected/setSelected?
 }

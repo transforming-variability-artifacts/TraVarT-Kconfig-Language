@@ -14,7 +14,6 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.plugin;
 
-import java.util.Collections;
 import java.util.List;
 
 import org.pf4j.Extension;
@@ -24,6 +23,7 @@ import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.common.IPlugin;
 import at.jku.cps.travart.core.common.ISerializer;
 import at.jku.cps.travart.core.common.IStatistics;
+import de.kit.kastel.travart.kconfig.KconfigModelStatistics;
 import de.kit.kastel.travart.kconfig.io.KconfigFormat;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
@@ -31,13 +31,12 @@ import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.KconfigModelTransformer;
 
 @Extension
-@SuppressWarnings("rawtypes")
 public class KconfigPluginImpl implements IPlugin<KconfigModel> {
 
 	public static final String ID = "kconfig-plugin";
 
 	@Override
-	public IModelTransformer getTransformer() {
+	public IModelTransformer<KconfigModel> getTransformer() {
 		return new KconfigModelTransformer();
 	}
 
@@ -47,8 +46,8 @@ public class KconfigPluginImpl implements IPlugin<KconfigModel> {
 	}
 
 	@Override
-	public IStatistics getStatistics() {
-		return null;
+	public IStatistics<KconfigModel> getStatistics() {
+		return KconfigModelStatistics.getInstance();
 	}
 
 	@Override
@@ -72,8 +71,8 @@ public class KconfigPluginImpl implements IPlugin<KconfigModel> {
 	}
 
 	@Override
-	public List getSupportedFileExtensions() {
-		return Collections.unmodifiableList(List.of(KconfigFormat.FILE_EXTENSION));
+	public List<String> getSupportedFileExtensions() {
+		return List.of(KconfigFormat.FILE_EXTENSION);
 	}
 
 	@Override

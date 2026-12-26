@@ -32,6 +32,7 @@ import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Variable;
 
+import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import at.jku.cps.travart.core.factory.impl.CoreModelFactory;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
@@ -45,6 +46,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigIfNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
@@ -369,7 +371,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		return source instanceof KconfigMenuNode ? GroupType.MANDATORY : GroupType.OPTIONAL;
 	}
 
-	public static KconfigModel processToGraph(FeatureModel model) {
+	public static KconfigModel processToGraph(FeatureModel model) throws NotSupportedVariabilityTypeException {
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		String factoryId = (String) TraVarTUtils.getAttributeValue(root, "factoryId");
@@ -407,8 +409,23 @@ public class KconfigModelTwoWayGraphTransformer {
 		return kmodel;
 	}
 
+	/**
+	 * A choice of Kconfig contains only symbols. A feature with an own alternative
+	 * or or group would become a choice itself, an abstract feature a menu.
+	 */
+	private static KconfigNode processChoiceMember(Feature member, KconfigChoice choice, KconfigGraph graph)
+			throws NotSupportedVariabilityTypeException {
+		KconfigNode node = processFeature(member, choice, graph);
+		if (!(node instanceof KconfigValueNode)) {
+			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the groups below "
+					+ member.getFeatureName() + ", because " + choice.getName() + " is a choice and can only contain symbols");
+		}
+		return node;
+	}
+
 	// TODO Support feature models with multi-group features
-	private static KconfigNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
+	private static KconfigNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph)
+			throws NotSupportedVariabilityTypeException {
 		FormulaFactory f = new FormulaFactory();
 		KconfigNode node = null;
 		if (ROOT_NODE_NAME.equals(current.getFeatureName())) {
@@ -419,25 +436,30 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		if (TraVarTUtils.hasGroup(current, GroupType.ALTERNATIVE)) {
 			// Has to be a boolean choice
-			node = new KconfigBooleanChoice(current.getFeatureName(), enclosing);
+			KconfigChoice choice = new KconfigBooleanChoice(current.getFeatureName(), enclosing);
 			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.ALTERNATIVE, 0).getFeatures()) {
-				((KconfigBooleanChoice) node).contents
-						.add((KconfigBooleanNode) processFeature(feat, (KconfigBooleanChoice) node, graph));
+				choice.addContent(processChoiceMember(feat, choice, graph));
 			}
+			node = choice;
 		} else if (TraVarTUtils.hasGroup(current, GroupType.OR)) {
 			// Has to be a tristate choice
-			node = new KconfigTristateChoice(current.getFeatureName(), enclosing);
-			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.OR, 0).getFeatures()) {
-				// FIXME With this business logic, OR groups may not contain children that have children in alt groups!
-				((KconfigTristateChoice) node).contents
-						.add((KconfigTristateNode) processFeature(feat, (KconfigTristateChoice) node, graph));
+			List<Feature> members = TraVarTUtils.getGroup(current, GroupType.OR, 0).getFeatures();
+			if (members.stream().noneMatch(m -> TraVarTUtils.containsAttribute(m, TRISTATE_ATTRIBUTE_NAME))) {
+				// Only one bool symbol of a choice can be selected
+				throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the or group of "
+						+ current.getFeatureName() + ", because none of its features is tristate");
 			}
+			KconfigChoice choice = new KconfigTristateChoice(current.getFeatureName(), enclosing);
+			for (Feature feat : members) {
+				choice.addContent(processChoiceMember(feat, choice, graph));
+			}
+			node = choice;
 		} else if (TraVarTUtils.isAbstract(current) && TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
-			node = new KconfigMenuNode(current.getFeatureName(), enclosing);
+			KconfigMenuNode menu = new KconfigMenuNode(current.getFeatureName(), enclosing);
 			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.OPTIONAL, 0).getFeatures()) {
-				// FIXME Very type-unsafe!
-				((KconfigMenuNode) node).contents.add(processFeature(feat, (KconfigMenuNode) node, graph));
+				menu.addContent(processFeature(feat, menu, graph));
 			}
+			node = menu;
 		} else {
 			node = TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)
 					? new KconfigTristateNode(current.getFeatureName(), enclosing)

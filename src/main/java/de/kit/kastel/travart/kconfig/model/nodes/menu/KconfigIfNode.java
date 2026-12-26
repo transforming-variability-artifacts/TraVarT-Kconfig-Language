@@ -18,8 +18,7 @@ import org.logicng.formulas.Formula;
 
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 
-@SuppressWarnings("rawtypes")
-public class KconfigIfNode extends KconfigMenuNode<KconfigNode> {
+public class KconfigIfNode extends KconfigMenuNode {
 	
 	final Formula condition;
 

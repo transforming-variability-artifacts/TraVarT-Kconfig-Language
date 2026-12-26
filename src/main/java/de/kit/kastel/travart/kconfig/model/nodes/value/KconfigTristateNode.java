@@ -19,7 +19,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 public class KconfigTristateNode extends KconfigValueNode<TristateLogic> {
 
-	public KconfigTristateNode(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	public KconfigTristateNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
 

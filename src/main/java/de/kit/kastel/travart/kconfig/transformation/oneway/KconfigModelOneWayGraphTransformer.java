@@ -187,7 +187,7 @@ public class KconfigModelOneWayGraphTransformer {
 	}
 
 	// TODO Support feature models with multi-group features
-	private KconfigNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
+	private KconfigBooleanNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
 		initial.setPrompt(KconfigPrompts.fromFeature(current));
@@ -203,7 +203,7 @@ public class KconfigModelOneWayGraphTransformer {
 				graph.nodes().put(node.getName(), node);
 				graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
 				for (Feature feat : TraVarTUtils.getGroup(current, GroupType.ALTERNATIVE, i).getFeatures()) {
-					node.contents.add((KconfigBooleanNode) processFeature(feat, node, graph));
+					node.addContent(processFeature(feat, node, graph));
 				}
 			}
 		}
@@ -228,9 +228,9 @@ public class KconfigModelOneWayGraphTransformer {
 				// Create a boolean config symbol for each feature contained in the OR group
 				for (Feature childFeature : TraVarTUtils.getGroup(current, GroupType.OR, i).getFeatures()) {
 					post(new OneToNTransformationEvent(Instant.now(), childFeature.getFeatureName(), this.hashCode()), Level.DEBUG);
-					KconfigBooleanNode firstChoice = (KconfigBooleanNode) processFeature(childFeature, node, graph);
+					KconfigBooleanNode firstChoice = processFeature(childFeature, node, graph);
 					//post(new NewFeatureEvent(Instant.now(), firstChoice.getName(), this.hashCode()), Level.INFO);
-					node.contents.add(firstChoice);
+					node.addContent(firstChoice);
 					// After a first choice was met, make the parent node for nth selections visible
 					graph.dependencies().put(firstChoice, MutablePair.of(f.variable(nodeOptions.getName()), true));
 					post(new AdditionalConstraintEvent(Instant.now(), firstChoice.getName(), this.hashCode(), 1), Level.DEBUG);

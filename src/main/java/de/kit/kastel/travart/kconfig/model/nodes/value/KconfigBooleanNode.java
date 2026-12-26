@@ -18,7 +18,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 public class KconfigBooleanNode extends KconfigValueNode<Boolean> {
 
-	public KconfigBooleanNode(String nodeName, KconfigMenuNode<?> enclosingNode) {
+	public KconfigBooleanNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
 
