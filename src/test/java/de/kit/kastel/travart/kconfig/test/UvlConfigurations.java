@@ -1,0 +1,100 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import de.vill.model.Feature;
+import de.vill.model.FeatureModel;
+import de.vill.model.Group;
+import de.vill.model.constraint.AndConstraint;
+import de.vill.model.constraint.Constraint;
+import de.vill.model.constraint.EquivalenceConstraint;
+import de.vill.model.constraint.ImplicationConstraint;
+import de.vill.model.constraint.LiteralConstraint;
+import de.vill.model.constraint.NotConstraint;
+import de.vill.model.constraint.OrConstraint;
+import de.vill.model.constraint.ParenthesisConstraint;
+
+/**
+ * Lists all valid configurations of a small UVL model with Boolean features.
+ */
+final class UvlConfigurations {
+
+	private UvlConfigurations() {
+	}
+
+	static Set<Set<String>> of(FeatureModel model) {
+		return withFeature(model.getRootFeature()).stream()
+				.filter(c -> TraVarTUtils.getOwnConstraints(model).stream().allMatch(r -> isMet(r, c)))
+				.collect(Collectors.toSet());
+	}
+
+	private static List<Set<String>> withFeature(Feature feature) {
+		List<Set<String>> result = List.of(Set.of(feature.getFeatureName()));
+		for (Group group : feature.getChildren()) {
+			result = combine(result, ofGroup(group));
+		}
+		return result;
+	}
+
+	private static List<Set<String>> ofGroup(Group group) {
+		if (group.GROUPTYPE == Group.GroupType.ALTERNATIVE) {
+			return group.getFeatures().stream().flatMap(f -> withFeature(f).stream()).toList();
+		}
+		List<Set<String>> result = List.of(Set.of());
+		for (Feature feature : group.getFeatures()) {
+			List<Set<String>> options = new ArrayList<>(withFeature(feature));
+			if (group.GROUPTYPE != Group.GroupType.MANDATORY) {
+				options.add(Set.of());
+			}
+			result = combine(result, options);
+		}
+		return switch (group.GROUPTYPE) {
+		case OPTIONAL, MANDATORY -> result;
+		case OR -> result.stream().filter(c -> !c.isEmpty()).toList();
+		default -> throw new IllegalArgumentException("Not supported by this test: " + group.GROUPTYPE);
+		};
+	}
+
+	private static List<Set<String>> combine(List<Set<String>> left, List<Set<String>> right) {
+		List<Set<String>> result = new ArrayList<>();
+		for (Set<String> first : left) {
+			for (Set<String> second : right) {
+				Set<String> union = new TreeSet<>(first);
+				union.addAll(second);
+				result.add(union);
+			}
+		}
+		return result;
+	}
+
+	private static boolean isMet(Constraint constraint, Set<String> selected) {
+		return switch (constraint) {
+		case LiteralConstraint c -> selected.contains(c.getReference().getIdentifier());
+		case NotConstraint c -> !isMet(c.getContent(), selected);
+		case ParenthesisConstraint c -> isMet(c.getContent(), selected);
+		case AndConstraint c -> c.getChildren().stream().allMatch(p -> isMet(p, selected));
+		case OrConstraint c -> c.getChildren().stream().anyMatch(p -> isMet(p, selected));
+		case ImplicationConstraint c -> !isMet(c.getLeft(), selected) || isMet(c.getRight(), selected);
+		case EquivalenceConstraint c -> isMet(c.getLeft(), selected) == isMet(c.getRight(), selected);
+		default -> throw new IllegalArgumentException("Not supported by this test: " + constraint);
+		};
+	}
+}

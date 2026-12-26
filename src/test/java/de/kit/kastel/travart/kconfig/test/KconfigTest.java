@@ -14,6 +14,8 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -40,6 +42,12 @@ import de.vill.model.FeatureModel;
 
 // FIXME After a KconfigWriter is implemented, compare string representations instead of using AssertJ
 class KconfigTest {
+
+	/** Known failures, all from K17 (constraints on mandatory features). */
+	private static final int KNOWN_FAILURES = 90;
+
+	/** One file, from K12: "!USB_HID" is read as "SB_HID". */
+	private static final int KNOWN_IMPERFECT = 1;
 
 	@Test
 	void splotUVLtoKCTest() throws IOException, URISyntaxException,
@@ -80,6 +88,8 @@ class KconfigTest {
 		System.out.println("Attempt to transform all UVL files; failed "
 				+ failedFiles.size() + " from " + uvlFiles.size() + "!");
 		System.out.println(failedFiles);
+		assertEquals(KNOWN_FAILURES, failedFiles.size(),
+				() -> "Lower the number if a defect was fixed. Failed: " + failedFiles);
 	}
 
 	@Test
@@ -121,6 +131,8 @@ class KconfigTest {
 		}
 		System.out.println("Imperfect roundtrip transformations: "
 				+ assertor.assertionErrorsCollected().size());
+		assertEquals(KNOWN_IMPERFECT, assertor.assertionErrorsCollected().size(),
+				() -> "Imperfect: " + assertor.assertionErrorsCollected());
 	}
 
 }
