@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import org.antlr.runtime.ANTLRStringStream;
+import org.antlr.runtime.CommonTokenStream;
+import org.antlr.runtime.RecognitionException;
 import org.antlr.runtime.tree.CommonTree;
 import org.antlr.runtime.tree.Tree;
 import org.logicng.formulas.FType;
@@ -24,6 +27,7 @@ import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Not;
+import org.logicng.formulas.Variable;
 
 /**
  * Converts between Kconfig conditions such as <code>A &amp;&amp; !B</code> and
@@ -33,6 +37,11 @@ public final class KconfigExpressions {
 
 	private static final String YES = "y";
 	private static final String NO = "n";
+	private static final String MODULE = "m";
+
+	/** The symbol is switched on if the condition is met. */
+	public record Select(Variable symbol, Formula condition) {
+	}
 
 	private KconfigExpressions() {
 	}
@@ -78,6 +87,70 @@ public final class KconfigExpressions {
 		return factory.or(factory.not(condition).nnf(), target);
 	}
 
+	/**
+	 * Returns the text of a default value, for example <code>y if A</code>. The
+	 * text is kept, because a formula cannot store <code>m</code>.
+	 */
+	static String toText(final Tree option) {
+		String value = conditionToText(option.getChild(0));
+		if (option.getChildCount() == 1) {
+			return value;
+		}
+		return value + " if " + conditionToText(option.getChild(1).getChild(0));
+	}
+
+	private static String conditionToText(final Tree condition) {
+		return switch (condition.getType()) {
+		case LKCParser.OR -> conditionToText(condition.getChild(0)) + " || " + conditionToText(condition.getChild(1));
+		case LKCParser.AND -> operandToText(condition.getChild(0)) + " && " + operandToText(condition.getChild(1));
+		case LKCParser.NOT -> "!" + operandToText(condition.getChild(0));
+		case LKCParser.EQUAL, LKCParser.UNEQUAL ->
+			conditionToText(condition.getChild(0)) + condition.getText() + conditionToText(condition.getChild(1));
+		case LKCParser.WORD_QUOTE -> "\"" + condition.getText() + "\"";
+		default -> condition.getText();
+		};
+	}
+
+	private static String operandToText(final Tree operand) {
+		String text = conditionToText(operand);
+		return operand.getType() == LKCParser.OR || operand.getType() == LKCParser.AND ? "(" + text + ")" : text;
+	}
+
+	/**
+	 * Builds the formula that is true if the default values switch a symbol on. The
+	 * first default whose condition is met is used.
+	 *
+	 * @param defaults texts such as <code>y if A</code>
+	 */
+	public static Formula readDefaults(final List<String> defaults, final FormulaFactory factory) {
+		Formula result = factory.falsum();
+		Formula noneBefore = factory.verum();
+		for (String text : defaults) {
+			CommonTree option = parseDefault(text);
+			Formula condition = option.getChildCount() == 1 ? factory.verum()
+					: read(option.getChild(1).getChild(0), factory);
+			Tree value = option.getChild(0);
+			Formula isOn = MODULE.equals(value.getText()) ? factory.verum() : read(value, factory);
+			result = factory.or(result, factory.and(noneBefore, condition, isOn));
+			noneBefore = factory.and(noneBefore, factory.not(condition));
+		}
+		return result;
+	}
+
+	private static CommonTree parseDefault(final String text) {
+		LKCLexer lexer = new LKCLexer(new ANTLRStringStream("config X\n\tdefault " + text + "\n"));
+		LKCParser parser = new LKCParser(new CommonTokenStream(lexer));
+		try {
+			CommonTree symbol = parser.config_stmt().getTree();
+			if (lexer.getErrors().isEmpty() && parser.getErrors().isEmpty()) {
+				return (CommonTree) symbol.getChild(1);
+			}
+		} catch (RecognitionException e) {
+			throw new IllegalStateException("Default value cannot be read: " + text, e);
+		}
+		throw new IllegalStateException("Default value cannot be read: " + text);
+	}
+
 	/** Writes a formula as a Kconfig condition. */
 	public static String write(final Formula formula) {
 		return switch (formula.type()) {
@@ -99,24 +172,29 @@ public final class KconfigExpressions {
 				.collect(Collectors.joining(operator));
 	}
 
-	/**
-	 * Splits a formula for select into statements, one for each symbol. This is the
-	 * reverse of {@link #readSelect}: in "A or not B", the last positive symbol is
-	 * the selected one.
-	 */
+	/** Writes a formula for select as statements, one for each symbol. */
 	public static List<String> writeSelects(final Formula formula) {
+		return splitSelects(formula).stream().map(s -> "select " + s.symbol().name()
+				+ (s.condition().type() == FType.TRUE ? "" : " if " + write(s.condition()))).toList();
+	}
+
+	/**
+	 * Splits a formula for select into its symbols. This is the reverse of
+	 * {@link #readSelect}: in "A or not B", the last positive symbol is the selected
+	 * one.
+	 */
+	public static List<Select> splitSelects(final Formula formula) {
 		if (formula.type() == FType.AND) {
-			return parts(formula).stream().flatMap(p -> writeSelects(p).stream()).toList();
+			return parts(formula).stream().flatMap(p -> splitSelects(p).stream()).toList();
 		}
-		if (formula.type() == FType.LITERAL && ((Literal) formula).phase()) {
-			return List.of("select " + write(formula));
+		if (formula instanceof Variable symbol) {
+			return List.of(new Select(symbol, formula.factory().verum()));
 		}
 		if (formula.type() == FType.OR) {
 			List<Formula> parts = parts(formula);
-			Formula target = parts.getLast();
-			if (target.type() == FType.LITERAL && ((Literal) target).phase()) {
+			if (parts.getLast() instanceof Variable symbol) {
 				Formula condition = formula.factory().not(formula.factory().or(parts.subList(0, parts.size() - 1)));
-				return List.of("select " + write(target) + " if " + write(condition.nnf()));
+				return List.of(new Select(symbol, condition.nnf()));
 			}
 		}
 		throw new IllegalArgumentException("Kconfig cannot select " + formula);

@@ -168,6 +168,7 @@ public class TreeProcessor {
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		String nodeName = ast.getChild(0).getText();
 		String prompt = null;
+		List<String> defaults = new ArrayList<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
 		KconfigChoice cs = switch (findType(ast)) {
@@ -198,6 +199,9 @@ public class TreeProcessor {
 			case LKCParser.PROMPT:
 				prompt = readPrompt(option);
 				break;
+			case LKCParser.DEFAULT:
+				defaults.add(KconfigExpressions.toText(option));
+				break;
 			case LKCParser.CONFIG:
 				processConfigSymbol(option, cs, true);
 				break;
@@ -208,6 +212,7 @@ public class TreeProcessor {
 		}
 		if (Objects.nonNull(cs)) {
 			cs.setPrompt(prompt);
+			cs.setDefaults(defaults);
 		}
 		if (!Objects.isNull(placeholder))
 			redirectDependencies(placeholder, cs);
@@ -218,6 +223,7 @@ public class TreeProcessor {
 	private void processConfigSymbol(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		String nodeName = ast.getChild(0).getText();
 		String prompt = null;
+		List<String> defaults = new ArrayList<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
 		KconfigNode cs = switch (findType(ast)) {
@@ -248,10 +254,14 @@ public class TreeProcessor {
 			case LKCParser.PROMPT:
 				prompt = readPrompt(option);
 				break;
+			case LKCParser.DEFAULT:
+				defaults.add(KconfigExpressions.toText(option));
+				break;
 			}
 		}
 		if (Objects.nonNull(cs)) {
 			cs.setPrompt(prompt);
+			cs.setDefaults(defaults);
 		}
 		if (!Objects.isNull(placeholder))
 			redirectDependencies(placeholder, cs);
@@ -278,10 +288,16 @@ public class TreeProcessor {
 	private static int findType(CommonTree ast) {
 		int type = Token.INVALID_TOKEN_TYPE;
 		for (Object child : ast.getChildren()) {
-			int option = ((CommonTree) child).getType();
-			if (option == LKCParser.BOOL || option == LKCParser.BOOLEAN || option == LKCParser.TRISTATE) {
-				type = option;
-			}
+			CommonTree option = (CommonTree) child;
+			type = switch (option.getType()) {
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE -> option.getType();
+			case LKCParser.DEFAULT -> switch (option.getText()) {
+				case "def_bool" -> LKCParser.BOOL;
+				case "def_tristate" -> LKCParser.TRISTATE;
+				default -> type;
+				};
+			default -> type;
+			};
 		}
 		return type;
 	}

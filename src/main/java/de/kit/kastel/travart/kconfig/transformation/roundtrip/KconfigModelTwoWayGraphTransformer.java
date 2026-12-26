@@ -51,6 +51,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
+import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
@@ -229,6 +230,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		Feature feature = factory.createFeature(node.getName());
 		KconfigPrompts.addToFeature(node, feature);
+		KconfigDefaults.addToFeature(node, feature);
 		if (!TraVarTUtils.hasRoot(root)) {
 			return;
 		}
@@ -491,6 +493,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		if (KconfigPrompts.canHavePrompt(node)) {
 			node.setPrompt(KconfigPrompts.fromFeature(current));
+			node.setDefaults(KconfigDefaults.fromFeature(current));
 		}
 		// Hidden only because of a missing prompt? Otherwise it had `depends on $false`
 		boolean promptMissing = KconfigPrompts.canHavePrompt(node) && node.getPrompt() == null;

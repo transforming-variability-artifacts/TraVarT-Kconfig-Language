@@ -129,8 +129,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K1: a symbol without a prompt can be chosen freely in the UVL model")
-	void k1SymbolWithoutPromptIsOnlySelected() throws Exception {
+	void symbolWithoutPromptIsOnlySelected() throws Exception {
 		assertSameConfigurations("""
 				config A
 					bool
@@ -143,8 +142,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K1: default values are ignored")
-	void k1SymbolWithoutPromptUsesDefault() throws Exception {
+	void symbolWithoutPromptUsesDefault() throws Exception {
 		assertSameConfigurations("""
 				config A
 					bool
@@ -448,8 +446,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K19: a symbol with def_bool is lost")
-	void k19TypeWithDefault() throws Exception {
+	void typeWithDefault() throws Exception {
 		assertSameConfigurations("""
 				config A
 					def_bool y

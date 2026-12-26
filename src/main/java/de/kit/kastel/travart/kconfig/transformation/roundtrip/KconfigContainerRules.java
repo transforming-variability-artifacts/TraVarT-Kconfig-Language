@@ -32,6 +32,10 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
+import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group;
@@ -97,7 +101,7 @@ final class KconfigContainerRules {
 		}
 	}
 
-	/** Decides for all menus and choices when they are there. */
+	/** Decides for all menus, choices and hidden symbols when they are there. */
 	static void addTo(FeatureModel fm, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		// From the top to the bottom, because the parents have to be decided first
@@ -108,6 +112,9 @@ final class KconfigContainerRules {
 		for (Feature feature : features) {
 			if (graph.nodes().get(feature.getFeatureName()) instanceof KconfigMenuNode node) {
 				addTo(fm, node, feature, graph, f);
+			} else if (graph.nodes().get(feature.getFeatureName()) instanceof KconfigValueNode<?> symbol
+					&& isNeverVisible(symbol, graph, f)) {
+				addHidden(fm, symbol, feature, graph, f);
 			}
 		}
 	}
@@ -116,16 +123,15 @@ final class KconfigContainerRules {
 			FormulaFactory f) {
 		Feature parent = feature.getParentFeature();
 		List<Formula> conditions = conditions(node, graph, f);
-		if (conditions.contains(f.falsum())) {
-			// Stands for "depends on n" on the way back
+		if (isNeverVisible(node, graph, f)) {
+			// Stands for "depends on n" on the way back, or for the missing prompt of a choice
 			TraVarTUtils.setHidden(feature, true);
 			conditions.remove(f.falsum());
-			TraVarTUtils.addOwnConstraint(fm, TraVarTUtils.buildConstraintFromFormula(f.variable(node.getName()).negate()));
+			addConstraint(fm, f.literal(node.getName(), false));
 		}
-		if (node.getEnclosingNode() == null) {
-			// The position in the tree already says this
-			conditions.remove(f.variable(parent.getFeatureName()));
-		}
+		// The position in the tree already says this
+		boolean isBelowDependency = node.getEnclosingNode() == null
+				&& conditions.remove(f.variable(parent.getFeatureName()));
 		Formula general = generalCondition(node, parent, graph, f);
 		Formula self = f.variable(node.getName());
 		if (TraVarTUtils.isHidden(feature)) {
@@ -136,7 +142,7 @@ final class KconfigContainerRules {
 			move(feature, parent, GroupType.MANDATORY, fm);
 			return;
 		}
-		if (conditions.size() > 1 || general.type() != FType.TRUE) {
+		if (isBelowDependency || conditions.size() > 1 || general.type() != FType.TRUE) {
 			conditions.forEach(c -> addConstraint(fm, f.implication(self, c)));
 		}
 		if (node instanceof KconfigTristateChoice) {
@@ -144,6 +150,68 @@ final class KconfigContainerRules {
 					.forEach(c -> addConstraint(fm, f.implication(f.variable(self + ACTIVE), f.variable(c + ACTIVE))));
 		}
 		addConstraint(fm, f.equivalence(self, f.and(f.and(conditions), general)));
+	}
+
+	/** The user can never choose a node without a prompt or with <code>depends on n</code>. */
+	private static boolean isNeverVisible(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
+		return KconfigPrompts.canHavePrompt(node) && node.getPrompt() == null
+				|| conditions(node, graph, f).contains(f.falsum());
+	}
+
+	/**
+	 * A symbol that the user cannot choose is there exactly if its default value
+	 * applies or if another symbol selects it.
+	 */
+	private static void addHidden(FeatureModel fm, KconfigValueNode<?> symbol, Feature feature, KconfigGraph graph,
+			FormulaFactory f) {
+		Formula self = f.variable(symbol.getName());
+		if (symbol.getEnclosingNode() instanceof KconfigChoice) {
+			// Default values and select have no effect in a choice
+			addConstraint(fm, self.negate());
+			return;
+		}
+		Feature parent = feature.getParentFeature();
+		List<Formula> conditions = conditions(symbol, graph, f);
+		if (symbol.getEnclosingNode() == null) {
+			// The position in the tree already says this
+			conditions.remove(f.variable(parent.getFeatureName()));
+		}
+		if (symbol.getPrompt() == null && conditions.contains(f.falsum())) {
+			// The way back does not write "depends on n" for a symbol without a prompt.
+			// Its default values never apply, so they must not be written either.
+			KconfigDefaults.removeFrom(feature);
+		}
+		Formula defaultIsOn = withoutUndefined(KconfigExpressions.readDefaults(symbol.getDefaults(), f), graph, f);
+		if (conditions.isEmpty() && defaultIsOn.type() == FType.TRUE) {
+			move(feature, parent, GroupType.MANDATORY, fm);
+			return;
+		}
+		Formula parentIsThere = isAlwaysThere(parent) ? f.verum() : f.variable(parent.getFeatureName());
+		addConstraint(fm, f.equivalence(self,
+				f.or(f.and(parentIsThere, f.and(conditions), defaultIsOn), selectedBy(symbol, graph, f))));
+	}
+
+	/** Kconfig uses the value n for symbols that are not defined. */
+	private static Formula withoutUndefined(Formula formula, KconfigGraph graph, FormulaFactory f) {
+		Formula result = formula;
+		for (Variable name : formula.variables()) {
+			if (!(graph.nodes().get(name.name()) instanceof KconfigValueNode)) {
+				result = result.substitute(name, f.falsum());
+			}
+		}
+		return result;
+	}
+
+	/** Returns when one of the other symbols selects this symbol. */
+	private static Formula selectedBy(KconfigNode symbol, KconfigGraph graph, FormulaFactory f) {
+		List<Formula> selecting = new ArrayList<>();
+		for (KconfigNode other : graph.nodes().values()) {
+			graph.dependencies().get(other).stream().filter(MutablePair::getRight)
+					.flatMap(d -> KconfigExpressions.splitSelects(d.getLeft()).stream())
+					.filter(s -> s.symbol().name().equals(symbol.getName()))
+					.forEach(s -> selecting.add(f.and(f.variable(other.getName()), f.importFormula(s.condition()))));
+		}
+		return f.or(selecting);
 	}
 
 	private static void addConstraint(FeatureModel fm, Formula formula) {
@@ -198,7 +266,7 @@ final class KconfigContainerRules {
 			return f.verum();
 		}
 		Set<String> names = node.getContents().stream().map(KconfigNode::getName).collect(Collectors.toSet());
-		List<Formula> alternatives = node.getContents().stream().map(s -> (Formula) f.and(conditions(s, graph, f)))
+		List<Formula> alternatives = node.getContents().stream().filter(s -> s.getPrompt() != null).map(s -> (Formula) f.and(conditions(s, graph, f)))
 				.filter(c -> c.variables().stream().noneMatch(v -> names.contains(v.name()))).toList();
 		return f.or(alternatives);
 	}

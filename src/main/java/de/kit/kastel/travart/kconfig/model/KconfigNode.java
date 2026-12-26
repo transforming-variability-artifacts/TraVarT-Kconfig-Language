@@ -14,6 +14,8 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model;
 
+import java.util.List;
+
 import at.jku.cps.travart.core.common.IConfigurable;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
@@ -24,6 +26,8 @@ public abstract class KconfigNode implements IConfigurable {
 	private String name;
 	/** Text shown to the user, null if the user cannot see the node. */
 	private String prompt;
+	/** The default values as written in Kconfig, for example "y if A". The first one that applies is used. */
+	private List<String> defaults = List.of();
 	private KconfigMenuNode enclosingNode; // TODO How to model menuconfig value nodes?
 
 	protected KconfigNode() {
@@ -60,6 +64,18 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setPrompt(String prompt) {
 		this.prompt = prompt;
+	}
+
+	/**
+	 * Returns the default values in their order, for example "y if A". They decide
+	 * the value of a symbol that the user cannot choose.
+	 */
+	public List<String> getDefaults() {
+		return defaults;
+	}
+
+	public void setDefaults(List<String> defaults) {
+		this.defaults = List.copyOf(defaults);
 	}
 
 	// TODO Move this method to an interface "Closable"

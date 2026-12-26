@@ -52,6 +52,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
+import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
 import de.vill.model.Feature;
@@ -192,6 +193,7 @@ public class KconfigModelOneWayGraphTransformer {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
 		initial.setPrompt(KconfigPrompts.fromFeature(current));
+		initial.setDefaults(KconfigDefaults.fromFeature(current));
 		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
 		// An alternative group and the group cardinality [0..1] become a choice
 		List<Group> choices = current.getChildren().stream()

@@ -53,6 +53,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				case KconfigBooleanChoice bc:
 					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");					
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
+					writeDefaults(node, writer, tabulation+1);
 					writeOptional(bc, writer, tabulation+1);
 					processDependencies(km, bc, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(bc.getSubgraph(km))) {
@@ -64,6 +65,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				case KconfigTristateChoice tc:
 					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("tristate", node) + "\n");
+					writeDefaults(node, writer, tabulation+1);
 					writeOptional(tc, writer, tabulation+1);
 					processDependencies(km, tc, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(tc.getSubgraph(km))) {
@@ -99,18 +101,22 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				switch (node) {
 				case KconfigBooleanNode b:
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
+					writeDefaults(node, writer, tabulation+1);
 					processDependencies(km, b, writer, tabulation+1);
 					break;
 				case KconfigIntNode i:
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("int", node) + "\n");
+					writeDefaults(node, writer, tabulation+1);
 					processDependencies(km, i, writer, tabulation+1);
 					break;
 				case KconfigTristateNode t:
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("tristate", node) + "\n");
+					writeDefaults(node, writer, tabulation+1);
 					processDependencies(km, t, writer, tabulation+1);
 					break;
 				case KconfigStringNode s:
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("string", node) + "\n");
+					writeDefaults(node, writer, tabulation+1);
 					processDependencies(km, s, writer, tabulation+1);
 					break;
 				default:
@@ -135,6 +141,12 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				writer.append("\n");
 			}
 		}
+
+	private static void writeDefaults(KconfigNode node, StringBuilder writer, int tabulation) {
+		for (String value : node.getDefaults()) {
+			writer.append("\t".repeat(tabulation) + "default " + value + "\n");
+		}
+	}
 
 	private static void writeOptional(KconfigChoice choice, StringBuilder writer, int tabulation) {
 		if (choice.isOptional()) {
