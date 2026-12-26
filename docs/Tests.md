@@ -4,12 +4,12 @@
 |--------|-------|
 |`KconfigSyntaxTest`|Reading and writing Kconfig syntax|
 |`KconfigPromptTest`|Prompts and `select` on the way to UVL and back, also through a UVL file|
-|`KconfigChoiceTest`|When a choice or menu is there and whether it can be empty, with the exact number of configurations|
+|`KconfigChoiceTest`|When a choice or menu is there, whether it can be empty and which symbols belong to it, with the exact number of configurations|
 |`KconfigDependsOnTest`|Where `depends on` places a feature in UVL, and that nothing is lost on the way back|
 |`KconfigMenuContentTest`|What menus and choices can contain, and clear errors for groups that Kconfig does not support|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
-|`KconfigHiddenSymbolTest`|Symbols that the user cannot choose, default values, and the way back, with the exact number of configurations|
+|`KconfigHiddenSymbolTest`|Symbols that the user cannot choose, conditions of prompts, default values, and the way back, with the exact number of configurations|
 |`KconfigParallelTest`|Transformations that run at the same time do not change each other|
 |`KconfigModelStatisticsTest`|Number of elements and constraints|
 |`KconfigTest`|106 Kconfig files of Linux 2.6.9 to UVL and back, and 1,291 UVL models to Kconfig|

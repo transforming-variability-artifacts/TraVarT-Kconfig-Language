@@ -53,6 +53,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
 import de.vill.model.Feature;
@@ -113,7 +114,11 @@ public class KconfigModelOneWayGraphTransformer {
 		processFeature(root, null, kmodel.getInnerGraph());
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
 		// Attempt best-effort transformation for feature model constraints
+		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
 		for (Constraint c : TraVarTUtils.getOwnConstraints(model)) {
+			if (promptConstraints.contains(c)) {
+				continue;
+			}
 			// Try to match format A -> Y, where A is a literal and Y is a term
 			Formula constraintFormula = TraVarTUtils.buildFormulaFromConstraint(c, f);
 			Formula cfNff = constraintFormula.nnf();
@@ -192,7 +197,7 @@ public class KconfigModelOneWayGraphTransformer {
 	private KconfigBooleanNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
-		initial.setPrompt(KconfigPrompts.fromFeature(current));
+		KconfigPrompts.addToNode(current, initial);
 		initial.setDefaults(KconfigDefaults.fromFeature(current));
 		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
 		// An alternative group and the group cardinality [0..1] become a choice
@@ -241,6 +246,7 @@ public class KconfigModelOneWayGraphTransformer {
 					post(new AdditionalConstraintEvent(Instant.now(), firstChoice.getName(), this.hashCode(), 1), Level.DEBUG);
 					KconfigBooleanNode optNode = new KconfigBooleanNode("OPT_" + childFeature.getFeatureName(), null);
 					optNode.setPrompt(firstChoice.getPrompt());
+					optNode.setPromptCondition(firstChoice.getPromptCondition());
 					post(new NewFeatureEvent(Instant.now(), optNode.getName(), this.hashCode()), Level.INFO);
 					graph.nodes().put(optNode.getName(), optNode);
 					graph.dependencies().put(optNode, MutablePair.of(f.not(f.variable(firstChoice.getName())), false));

@@ -14,6 +14,7 @@
 package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -33,12 +34,14 @@ import de.kit.kastel.travart.kconfig.io.KconfigFormat;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
 
 /**
  * Checks symbols that the user cannot choose: they are on exactly if their
- * default value applies or if another symbol selects them. The UVL model must
+ * default value applies or if another symbol selects them. The same is true for a
+ * prompt with a condition that is not met. The UVL model must
  * have the same number of configurations as the Kconfig file, and the way back
  * must give the same model again.
  */
@@ -63,12 +66,14 @@ class KconfigHiddenSymbolTest {
 	}
 
 	private static List<String> constraints(FeatureModel model) {
-		return TraVarTUtils.getOwnConstraints(model).stream().map(Object::toString).sorted().toList();
+		// The released UVL library writes !(A) instead of !A
+		return TraVarTUtils.getOwnConstraints(model).stream().map(c -> c.toString().replaceAll("!\\((\\w+)\\)", "!$1"))
+				.sorted().toList();
 	}
 
 	private static List<String> describe(KconfigModel model) {
 		Stream<String> nodes = model.getNodes().stream().map(n -> n.getClass().getSimpleName() + " " + n.getName()
-				+ " prompt " + n.getPrompt() + " default " + n.getDefaults());
+				+ " prompt " + n.getPrompt() + " if " + n.getPromptCondition() + " default " + n.getDefaults());
 		Stream<String> dependencies = model.getInnerGraph().dependencies().entries().stream()
 				.map(e -> e.getKey().getName() + " depends on " + e.getValue().getLeft());
 		return Stream.concat(nodes, dependencies).sorted().toList();
@@ -145,6 +150,62 @@ class KconfigHiddenSymbolTest {
 	@Test
 	void defaultOfSymbolWithPromptChangesNoConfiguration() throws Exception {
 		assertSameModel(SYMBOLS + "config P\n\tbool \"P\"\n\tdefault y if B\n\tdefault C\n");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "\tdefault y\n", "\tdefault y if C\n", "\tdefault n if C\n\tdefault !B\n" })
+	void conditionOfPrompt(String options) throws Exception {
+		String selecting = "config S\n\tbool \"S\"\n\tselect H\n\n";
+		for (String condition : List.of("B", "!B", "B && !C", "!(B && C)", "B || C", "UNDEFINED", "!UNDEFINED")) {
+			String symbol = "config H\n\tbool \"H\" if " + condition + "\n" + options;
+			assertSameModel(SYMBOLS + symbol);
+			assertSameModel(SYMBOLS + symbol + "\n" + selecting);
+			assertSameModel(SYMBOLS + symbol + "\tdepends on C\n");
+			assertSameModel(SYMBOLS + symbol + "\tdepends on B || C\n");
+			assertSameModel(SYMBOLS + "menu \"M\"\n\tdepends on C\n\n" + symbol + "\nendmenu\n");
+		}
+	}
+
+	@Test
+	void conditionOfPromptIsOneConstraint() throws Exception {
+		String symbol = "config H\n\tbool \"H\" if B\n";
+		assertEquals(List.of("!B => !H"), constraints(toUvl(SYMBOLS + symbol)));
+		assertEquals(List.of("!B => H"), constraints(toUvl(SYMBOLS + symbol + "\tdefault y\n")));
+		assertEquals(1, constraints(toUvl(SYMBOLS + symbol + "\tdefault y if C\n")).size());
+		assertEquals(describe(read(SYMBOLS + symbol)),
+				describe(read(SYMBOLS + "config H\n\tbool\n\tprompt \"H\" if B\n")));
+	}
+
+	/** The model does not know the value of a symbol, only whether it is selected. */
+	@Test
+	void unsupportedConditionOfPromptIsAnError() throws Exception {
+		KconfigModel model = read(SYMBOLS + "config H\n\tbool \"H\" if B=y\n");
+		assertThrows(IllegalStateException.class, () -> new KconfigModelRoundtripTransformer().transform(model));
+	}
+
+	/** The constraint of the first symbol also contains the second one. */
+	@Test
+	void conditionsOfSeveralPrompts() throws Exception {
+		assertSameModel(SYMBOLS + """
+				config G
+					bool "G" if B
+
+				config H
+					bool "H" if B
+					default G
+
+				""");
+	}
+
+	@Test
+	void conditionOfPromptIsKeptInOneWayTransformation() throws Exception {
+		String kconfig = SYMBOLS + "config H\n\tbool \"H\" if B\n\tdefault y\n";
+		String back = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(toUvl(kconfig)));
+		assertEquals(KconfigConfigurations.of(kconfig), KconfigConfigurations.of(back).stream()
+				.filter(c -> c.contains("Kconfig")) // The root can be switched off (K18)
+				.map(c -> c.stream().filter(s -> !s.equals("Kconfig")).collect(Collectors.toSet()))
+				.collect(Collectors.toSet()));
+		assertTrue(back.contains("\tbool \"H\" if B\n"));
 	}
 
 	@Test

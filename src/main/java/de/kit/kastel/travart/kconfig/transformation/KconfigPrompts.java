@@ -24,6 +24,7 @@ import de.vill.model.Feature;
  * back.
  * <ul>
  * <li>With a prompt: attribute <code>prompt 'Text'</code></li>
+ * <li>Condition of the prompt: attribute <code>visible 'A &amp;&amp; !B'</code></li>
  * <li>Without a prompt: attribute <code>hidden</code>, because the user cannot
  * choose the symbol</li>
  * </ul>
@@ -31,6 +32,7 @@ import de.vill.model.Feature;
 public final class KconfigPrompts {
 
 	public static final String PROMPT_ATTRIBUTE = "prompt";
+	public static final String CONDITION_ATTRIBUTE = "visible";
 
 	private KconfigPrompts() {
 	}
@@ -38,6 +40,9 @@ public final class KconfigPrompts {
 	public static void addToFeature(final KconfigNode node, final Feature feature) {
 		if (node.getPrompt() != null) {
 			TraVarTUtils.addAttribute(feature, PROMPT_ATTRIBUTE, toUvlText(node.getPrompt()));
+			if (node.getPromptCondition() != null) {
+				TraVarTUtils.addAttribute(feature, CONDITION_ATTRIBUTE, toUvlText(node.getPromptCondition()));
+			}
 		} else if (canHavePrompt(node)) {
 			TraVarTUtils.setHidden(feature, true);
 		}
@@ -46,6 +51,14 @@ public final class KconfigPrompts {
 	/** A menu has no prompt of its own, its name is the text. */
 	public static boolean canHavePrompt(final KconfigNode node) {
 		return node instanceof KconfigValueNode || node instanceof KconfigChoice;
+	}
+
+	/** Reads the prompt and its condition from a feature. */
+	public static void addToNode(final Feature feature, final KconfigNode node) {
+		node.setPrompt(fromFeature(feature));
+		if (node.getPrompt() != null && TraVarTUtils.getAttributeValue(feature, CONDITION_ATTRIBUTE) instanceof String text) {
+			node.setPromptCondition(text);
+		}
 	}
 
 	/**

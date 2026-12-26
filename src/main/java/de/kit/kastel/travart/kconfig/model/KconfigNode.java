@@ -26,6 +26,8 @@ public abstract class KconfigNode implements IConfigurable {
 	private String name;
 	/** Text shown to the user, null if the user cannot see the node. */
 	private String prompt;
+	/** The condition of the prompt as written in Kconfig, null if the prompt is always shown. */
+	private String promptCondition;
 	/** The default values as written in Kconfig, for example "y if A". The first one that applies is used. */
 	private List<String> defaults = List.of();
 	private KconfigMenuNode enclosingNode; // TODO How to model menuconfig value nodes?
@@ -64,6 +66,20 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setPrompt(String prompt) {
 		this.prompt = prompt;
+	}
+
+	/**
+	 * Returns the condition of the prompt, for example "A &amp;&amp; !B". The user
+	 * can choose the node only if it is met.
+	 *
+	 * @return the condition, or null if there is none
+	 */
+	public String getPromptCondition() {
+		return promptCondition;
+	}
+
+	public void setPromptCondition(String promptCondition) {
+		this.promptCondition = promptCondition;
 	}
 
 	/**

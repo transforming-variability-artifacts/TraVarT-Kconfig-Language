@@ -52,6 +52,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
@@ -384,7 +385,9 @@ public class KconfigModelTwoWayGraphTransformer {
 		processFeature(root, null, kmodel.getInnerGraph());
 		// Finalize model
 		kmodel.getInnerGraph().nodes().values().forEach(KconfigNode::close);
+		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
 		for (ImplicationConstraint ccc : TraVarTUtils.getOwnConstraints(model).stream()
+				.filter(c -> !promptConstraints.contains(c))
 				.filter(ImplicationConstraint.class::isInstance).map(ImplicationConstraint.class::cast)
 				.collect(Collectors.toList())) {
 			// By filtering non-implications, we also ignore the constraints that added by, e.g., tristate choices
@@ -492,7 +495,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			}
 		}
 		if (KconfigPrompts.canHavePrompt(node)) {
-			node.setPrompt(KconfigPrompts.fromFeature(current));
+			KconfigPrompts.addToNode(current, node);
 			node.setDefaults(KconfigDefaults.fromFeature(current));
 		}
 		// Hidden only because of a missing prompt? Otherwise it had `depends on $false`

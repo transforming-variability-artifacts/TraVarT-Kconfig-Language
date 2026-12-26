@@ -15,7 +15,7 @@ The rules for the transformation are the following:
 > ## Rule 2.1.2: Bool Symbol
 > Let $s$ be a bool symbol.\
 > Then one feature with the name of $s$ is created in an optional group below the root, or below the menu that contains $s$.\
-> The prompt of $s$ is stored in the attribute `prompt`. When $s$ has no prompt, the feature gets the attribute `hidden`, and rule 2.2.6 decides when it is selected.\
+> The prompt of $s$ is stored in the attribute `prompt`, and its condition in the attribute `visible` (see rule 2.2.7). When $s$ has no prompt, the feature gets the attribute `hidden`, and rule 2.2.6 decides when it is selected.\
 > The `default` lines of $s$ are stored in the attribute `default`, separated by a semicolon. `def_bool X` is the same as `bool` with `default X`.\
 > E.g., the Kconfig file:
 > ```kconfig
@@ -330,8 +330,76 @@ The rules for the transformation are the following:
 >     A <=> C | B
 > ```
 
+> ## Rule 2.2.7: Condition of a Prompt
+> Let $s$ be a symbol with the prompt `"Text" if P`. The user can only choose $s$ if $P$ is met. Otherwise $s$ is treated like a symbol without a prompt.\
+> Then $P$ is stored in the attribute `visible`, and the constraint $!P => (s <=> (D && Y) | S)$ is created, where $D$, $Y$ and $S$ are the same as in rule 2.2.6. It is shorter when $s$ is always or never selected, e.g., $!P => s$.\
+> For a choice, $P$ is only one more condition in rule 2.2.5.\
+> E.g., the Kconfig file:
+> ```kconfig
+> config B
+>     bool "B"
+>
+> config C
+>     bool "C"
+>
+> config A
+>     bool "A" if B
+>     default y if C
+>
+> config E
+>     bool "E" if B
+>     default y
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             A {default 'y if C', visible 'B', prompt 'A'}
+>             B {prompt 'B'}
+>             C {prompt 'C'}
+>             E {default 'y', visible 'B', prompt 'E'}
+> constraints
+>     !B => (A <=> C)
+>     !B => E
+> ```
+
+> ## Rule 2.2.8: Symbol Below Another Symbol of a Choice
+> Let $x$ be a symbol of a choice, and $s$ a symbol that directly follows $x$ and depends on it, with `depends on x` or with the condition of its prompt.\
+> Then Kconfig shows $s$ as an extra option of $x$, and not as an alternative to it. Therefore, $s$ is transformed as if it was written after the choice, usually to an optional feature below $x$. The same is done for the symbols that directly follow $s$ and depend on $s$ or $x$.\
+> On the way back, $s$ is written after the choice. The configurations stay the same.\
+> E.g., the Kconfig file:
+> ```kconfig
+> choice CH
+>     bool "CH"
+>
+>     config X
+>         bool "X"
+>
+>     config X2
+>         bool "X2"
+>         depends on X
+>
+>     config Y
+>         bool "Y"
+>
+> endchoice
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         mandatory
+>             CH {abstract true, prompt 'CH'}
+>                 alternative
+>                     X {prompt 'X'}
+>                         optional
+>                             X2 {prompt 'X2'}
+>                     Y {prompt 'Y'}
+> ```
+
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
-> The rules 2.1.1 to 2.2.4 are reversed. The attributes decide what a feature becomes:
+> The rules 2.1.1 to 2.2.8 are reversed. The attributes decide what a feature becomes:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
@@ -346,9 +414,10 @@ The rules for the transformation are the following:
 > |any other feature|bool symbol|
 > |`hidden` without `prompt`|symbol without a prompt|
 > |`hidden` with `prompt`|symbol with `depends on n`|
+> |`visible`|condition of the prompt|
 > |`default`|one `default` line for each value|
 >
-> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6 and 2.2.6 are left out.
+> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.2.6 and 2.2.7 are left out.
 >
 > A choice contains only symbols. The transformation stops with a `NotSupportedVariabilityTypeException` for:
 > - an or group without a tristate feature
@@ -361,7 +430,6 @@ The rules for the transformation are the following:
 Lost without a message:
 - `if` blocks, with everything in them
 - `int`, `hex` and `string` symbols without `depends on`
-- Conditions of a prompt (e.g., `bool "Text" if A`)
 - `comment`
 
 Stops with an error:
@@ -373,5 +441,4 @@ Stops with an error:
 Other known problems:
 - `menuconfig` is treated like `config`
 - `select` switches a symbol on in Kconfig even if its `depends on` is not met. The UVL model does not allow this combination
-- A symbol in a choice that depends on another symbol of the same choice is not part of the choice in Kconfig, but it is in the UVL model
 - A symbol without a prompt that has `depends on n` loses this line and its default values on the way back. The configurations stay the same

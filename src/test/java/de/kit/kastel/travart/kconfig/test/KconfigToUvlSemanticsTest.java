@@ -316,8 +316,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K7: the condition of a prompt is ignored")
-	void k7PromptWithCondition() throws Exception {
+	void promptWithCondition() throws Exception {
 		assertSameConfigurations("""
 				config C
 					bool "C"

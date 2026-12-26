@@ -14,6 +14,7 @@ The rules for the transformation are the following. For models that come from Kc
 > - $f$ has the attribute `hidden`: no prompt, the user cannot see the symbol
 > - otherwise: the name of $f$
 >
+> The attribute `visible` becomes the condition of the prompt, e.g., `visible 'A'` becomes `bool "Text" if A`. Its constraint from rule 2.2.7 is not needed anymore and is left out.\
 > The attribute `default` becomes the `default` lines of the symbol, e.g., `default 'y if A; n'` becomes `default y if A` and `default n`.
 
 > ## Rule 1.1.2: Optional Group
@@ -203,7 +204,7 @@ Lost without a message:
 - Groups below a feature of an alternative group
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Types: an Integer, Real or String feature becomes a bool symbol
-- Attributes other than `prompt`, `hidden` and `default`
+- Attributes other than `prompt`, `visible`, `hidden` and `default`
 
 Stops with an error:
 - Constraints on mandatory features ("Dependency loop")

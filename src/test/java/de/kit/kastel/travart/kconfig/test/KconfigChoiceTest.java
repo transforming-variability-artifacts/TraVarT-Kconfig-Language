@@ -32,6 +32,7 @@ import de.kit.kastel.travart.kconfig.io.KconfigFormat;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
@@ -67,7 +68,8 @@ class KconfigChoiceTest {
 
 	private static List<String> describe(KconfigModel model) {
 		Stream<String> nodes = model.getNodes().stream().map(n -> n.getClass().getSimpleName() + " " + n.getName()
-				+ (n instanceof KconfigChoice choice && choice.isOptional() ? " optional" : ""));
+				+ (n instanceof KconfigChoice choice && choice.isOptional() ? " optional" : "")
+				+ " if " + n.getPromptCondition());
 		Stream<String> dependencies = model.getInnerGraph().dependencies().entries().stream()
 				.map(e -> e.getKey().getName() + " depends on " + e.getValue().getLeft());
 		return Stream.concat(nodes, dependencies).sorted().toList();
@@ -123,6 +125,43 @@ class KconfigChoiceTest {
 		assertSameModel(SYMBOLS + choice(options, "\tdepends on B\n", "\tdepends on C\n"));
 		assertSameModel(SYMBOLS + choice(options, "\tdepends on B\n", "\tdepends on B\n"));
 		assertSameModel(SYMBOLS + choice(options, "\tdepends on B\n", ""));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "\tdepends on B\n", "\tdepends on C\n", "\tdepends on B || !C\n", "\toptional\n" })
+	void conditionsOfPrompts(String options) throws Exception {
+		String choice = SYMBOLS + choice(options, "", "");
+		assertSameModel(choice.replace("\"CH\"", "\"CH\" if B"));
+		assertSameModel(choice.replace("\"CH\"", "\"CH\" if !B && C"));
+		assertSameModel(choice.replace("\"X\"", "\"X\" if B"));
+		assertSameModel(choice.replace("\"X\"", "\"X\" if B").replace("\"Y\"", "\"Y\" if C"));
+	}
+
+	/** Such a symbol is an extra option of the one before it. */
+	@ParameterizedTest
+	@ValueSource(strings = { "bool \"X2\"\n\tdepends on X", "bool\n\tdefault B\n\tdepends on X", "bool \"X2\" if X",
+			"bool \"X2\"\n\tdepends on B && X\n\tdepends on C" })
+	void symbolBelowAnotherSymbolIsNotPartOfTheChoice(String optionsOfX2) throws Exception {
+		String below = "\nconfig X2\n\t" + optionsOfX2 + "\n\nconfig X3\n\tbool \"X3\"\n\tdepends on X2\n"
+				+ "\nconfig X4\n\tbool \"X4\"\n\tdepends on X\n";
+		for (String options : List.of("", "\tdepends on B\n", "\toptional\n")) {
+			String choice = choice(options, below, "\nconfig Y2\n\tbool \"Y2\"\n\tdepends on Y\n");
+			assertSameModel(SYMBOLS + choice);
+			assertSameModel(SYMBOLS + "menu \"M\"\n\tdepends on C\n\n" + choice + "endmenu\n");
+			assertEquals(List.of("X", "Y"), membersOfChoice(read(choice)));
+		}
+	}
+
+	/** The comment also depends on the symbol, so the next symbol is still below it. */
+	@Test
+	void commentBetweenSymbolsOfAChoice() throws Exception {
+		String below = "\ncomment \"Text\"\n\tdepends on X\n\nconfig X2\n\tbool \"X2\"\n\tdepends on X\n";
+		assertEquals(List.of("X", "Y"), membersOfChoice(read(choice("", below, ""))));
+	}
+
+	private static List<String> membersOfChoice(KconfigModel model) {
+		return model.getNodes().stream().filter(KconfigChoice.class::isInstance).map(KconfigChoice.class::cast)
+				.flatMap(c -> c.getContents().stream()).map(KconfigNode::getName).sorted().toList();
 	}
 
 	@Test

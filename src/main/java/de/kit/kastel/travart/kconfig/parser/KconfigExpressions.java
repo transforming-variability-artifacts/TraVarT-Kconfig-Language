@@ -137,6 +137,27 @@ public final class KconfigExpressions {
 		return result;
 	}
 
+	/** Builds the formula for a condition that is stored as text, for example <code>A &amp;&amp; !B</code>. */
+	public static Formula readCondition(final String text, final FormulaFactory factory) {
+		return read(parseDefault(YES + " if " + text).getChild(1).getChild(0), factory);
+	}
+
+	/** Returns the text of the condition of an option, or null if it has none. */
+	static String readConditionText(final Tree option) {
+		Tree last = option.getChildCount() == 0 ? null : option.getChild(option.getChildCount() - 1);
+		return last != null && last.getType() == LKCParser.IF ? conditionToText(last.getChild(0)) : null;
+	}
+
+	/** Checks whether a condition can only be met if the symbol is selected. */
+	static boolean requires(final Tree condition, final String symbol) {
+		return switch (condition.getType()) {
+		case LKCParser.AND -> requires(condition.getChild(0), symbol) || requires(condition.getChild(1), symbol);
+		case LKCParser.UNEQUAL -> NO.equals(condition.getChild(1).getText()) && requires(condition.getChild(0), symbol);
+		case LKCParser.WORD_QUOTE -> false;
+		default -> condition.getText().equals(symbol);
+		};
+	}
+
 	private static CommonTree parseDefault(final String text) {
 		LKCLexer lexer = new LKCLexer(new ANTLRStringStream("config X\n\tdefault " + text + "\n"));
 		LKCParser parser = new LKCParser(new CommonTokenStream(lexer));

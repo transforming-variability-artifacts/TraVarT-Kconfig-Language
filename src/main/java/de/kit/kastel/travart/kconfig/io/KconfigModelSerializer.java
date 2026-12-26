@@ -161,7 +161,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 		if (node.getPrompt() == null) {
 			return type;
 		}
-		return type + " " + quote(node.getPrompt());
+		String condition = node.getPromptCondition() == null ? "" : " if " + node.getPromptCondition();
+		return type + " " + quote(node.getPrompt()) + condition;
 	}
 
 	private static String quote(String text) {

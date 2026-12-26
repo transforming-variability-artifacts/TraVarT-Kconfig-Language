@@ -14,19 +14,21 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.parser;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
 import org.antlr.runtime.Token;
 import org.antlr.runtime.tree.CommonTree;
+import org.antlr.runtime.tree.Tree;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.ListUtils;
 import org.apache.commons.collections4.PredicateUtils;
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
@@ -168,7 +170,9 @@ public class TreeProcessor {
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		String nodeName = ast.getChild(0).getText();
 		String prompt = null;
+		String promptCondition = null;
 		List<String> defaults = new ArrayList<>();
+		Deque<String> symbolsBefore = new ArrayDeque<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
 		KconfigChoice cs = switch (findType(ast)) {
@@ -194,16 +198,29 @@ public class TreeProcessor {
 				processDependency(cs, option, true);
 				break;
 			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE:
-				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
+				if (readPrompt(option) != null) {
+					prompt = readPrompt(option);
+					promptCondition = KconfigExpressions.readConditionText(option);
+				}
 				break;
 			case LKCParser.PROMPT:
 				prompt = readPrompt(option);
+				promptCondition = KconfigExpressions.readConditionText(option);
 				break;
 			case LKCParser.DEFAULT:
 				defaults.add(KconfigExpressions.toText(option));
 				break;
 			case LKCParser.CONFIG:
-				processConfigSymbol(option, cs, true);
+				if (isBelowSymbolBefore(option, symbolsBefore)) {
+					// Kconfig shows it below the other symbol, it cannot be selected instead of it
+					processConfigSymbol(option, enclosingNode, immediateEnclosure);
+				} else {
+					processConfigSymbol(option, cs, true);
+				}
+				symbolsBefore.push(option.getChild(0).getText());
+				break;
+			case LKCParser.COMMENT:
+				isBelowSymbolBefore(option, symbolsBefore);
 				break;
 			case LKCParser.OPTIONAL:
 				cs.setOptional(true);
@@ -212,6 +229,7 @@ public class TreeProcessor {
 		}
 		if (Objects.nonNull(cs)) {
 			cs.setPrompt(prompt);
+			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
 		}
 		if (!Objects.isNull(placeholder))
@@ -220,9 +238,47 @@ public class TreeProcessor {
 		graph.nodes().put(nodeName, cs);
 	}
 
+	/**
+	 * A symbol that directly follows a symbol of the same choice and depends on it
+	 * is not part of the choice. The same is true for symbols that directly follow
+	 * this one.
+	 *
+	 * @param symbolsBefore the symbols that the next one can be below, the last one
+	 *                      first. All symbols that are finished are removed.
+	 */
+	private static boolean isBelowSymbolBefore(CommonTree symbol, Deque<String> symbolsBefore) {
+		while (!symbolsBefore.isEmpty() && !dependsOn(symbol, symbolsBefore.peek())) {
+			symbolsBefore.pop();
+		}
+		return !symbolsBefore.isEmpty();
+	}
+
+	/** Checks the <code>depends on</code> lines and the condition of the prompt. */
+	private static boolean dependsOn(CommonTree symbol, String name) {
+		for (Object child : symbol.getChildren()) {
+			CommonTree option = (CommonTree) child;
+			if (option.getChildCount() == 0) {
+				continue;
+			}
+			Tree last = option.getChild(option.getChildCount() - 1);
+			boolean isRequired = switch (option.getType()) {
+			case LKCParser.DEPENDS -> KconfigExpressions.requires(option.getChild(0), name);
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.PROMPT ->
+				readPrompt(option) != null && last.getType() == LKCParser.IF
+						&& KconfigExpressions.requires(last.getChild(0), name);
+			default -> false;
+			};
+			if (isRequired) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void processConfigSymbol(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		String nodeName = ast.getChild(0).getText();
 		String prompt = null;
+		String promptCondition = null;
 		List<String> defaults = new ArrayList<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
@@ -249,10 +305,14 @@ public class TreeProcessor {
 				processDependency(cs, option, true);
 				break;
 			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE:
-				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
+				if (readPrompt(option) != null) {
+					prompt = readPrompt(option);
+					promptCondition = KconfigExpressions.readConditionText(option);
+				}
 				break;
 			case LKCParser.PROMPT:
 				prompt = readPrompt(option);
+				promptCondition = KconfigExpressions.readConditionText(option);
 				break;
 			case LKCParser.DEFAULT:
 				defaults.add(KconfigExpressions.toText(option));
@@ -261,6 +321,7 @@ public class TreeProcessor {
 		}
 		if (Objects.nonNull(cs)) {
 			cs.setPrompt(prompt);
+			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
 		}
 		if (!Objects.isNull(placeholder))
@@ -304,7 +365,7 @@ public class TreeProcessor {
 
 	/**
 	 * Reads the prompt of an option, for example of <code>bool "Text"</code> or
-	 * <code>prompt "Text"</code>. The condition of a prompt is not supported yet.
+	 * <code>prompt "Text"</code>.
 	 *
 	 * @return the text without quotes and escape characters, or null if there is
 	 *         none

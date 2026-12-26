@@ -15,6 +15,7 @@ package de.kit.kastel.travart.kconfig.test;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -35,8 +36,7 @@ import java.util.regex.Pattern;
  * <p>
  * Supported: bool symbols with prompt, depends on, select and default (also with
  * a condition), menus, if blocks and bool choices. Other options throw an
- * exception. A choice member must not depend on another member of the same
- * choice, because Kconfig then no longer treats it as a member.
+ * exception.
  */
 final class KconfigConfigurations {
 
@@ -52,11 +52,12 @@ final class KconfigConfigurations {
 
 	private static final class Entry {
 		private final String name;
-		private final Entry choice;
+		private Entry choice;
 		private final List<Predicate<Set<String>>> dependencies = new ArrayList<>();
 		private final List<Rule> selects = new ArrayList<>();
 		private final List<Rule> defaults = new ArrayList<>();
 		private final List<String> members = new ArrayList<>();
+		private final List<String> dependencyTexts = new ArrayList<>();
 		private Predicate<Set<String>> promptCondition;
 		private boolean optional;
 
@@ -67,6 +68,12 @@ final class KconfigConfigurations {
 
 		private boolean dependenciesMet(Set<String> selected) {
 			return dependencies.stream().allMatch(d -> d.test(selected));
+		}
+
+		/** Checks whether one part of a condition such as <code>A &amp;&amp; !B</code> is the symbol. */
+		private boolean needs(String symbol) {
+			return dependencyTexts.stream().filter(t -> !t.contains("(")).filter(t -> !t.contains("||"))
+					.flatMap(t -> Arrays.stream(t.split("&&"))).map(String::strip).anyMatch(symbol::equals);
 		}
 
 		private boolean isVisible(Set<String> selected) {
@@ -104,6 +111,7 @@ final class KconfigConfigurations {
 					choice.members.add(rest);
 				}
 			}
+			case "endchoice" -> removeSubmenus(blocks.pop());
 			case "choice", "menu", "if" -> {
 				current = new Entry(rest, null);
 				blocks.forEach(inherit(current));
@@ -114,12 +122,41 @@ final class KconfigConfigurations {
 				}
 				blocks.push(current);
 			}
-			case "endchoice", "endmenu", "endif" -> blocks.pop();
-			case "depends" -> current.dependencies.add(KconfigExpression.parse(rest.replaceFirst("on\\s+", "")));
+			case "endmenu", "endif" -> blocks.pop();
+			case "depends" -> {
+				String condition = rest.replaceFirst("on\\s+", "");
+				current.dependencies.add(KconfigExpression.parse(condition));
+				current.dependencyTexts.add(condition);
+			}
 			case "optional" -> current.optional = true;
 			default -> readOption(current, line);
 			}
 		}
+	}
+
+	/**
+	 * Kconfig places a symbol below the one before it, if it depends on that one. In
+	 * a choice, only the symbols on the first level belong to the choice.
+	 */
+	private void removeSubmenus(Entry choice) {
+		List<String> members = List.copyOf(choice.members);
+		int next = 0;
+		while (next < members.size()) {
+			int end = endOfSubmenu(members, next);
+			for (String symbol : members.subList(next + 1, end)) {
+				symbols.get(symbol).choice = null;
+				choice.members.remove(symbol);
+			}
+			next = end;
+		}
+	}
+
+	private int endOfSubmenu(List<String> names, int start) {
+		int next = start + 1;
+		while (next < names.size() && symbols.get(names.get(next)).needs(names.get(start))) {
+			next = endOfSubmenu(names, next);
+		}
+		return next;
 	}
 
 	/** The conditions of a block also apply to everything inside it. */
@@ -132,6 +169,9 @@ final class KconfigConfigurations {
 		if (type.matches()) {
 			if (type.group(2) != null) {
 				entry.promptCondition = condition(type.group(3));
+				if (type.group(3) != null) {
+					entry.dependencyTexts.add(type.group(3));
+				}
 			}
 			return;
 		}
