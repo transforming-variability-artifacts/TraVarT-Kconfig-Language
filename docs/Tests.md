@@ -8,6 +8,7 @@
 |`KconfigMenuContentTest`|What menus and choices can contain, and clear errors for groups that Kconfig does not support|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
+|`KconfigParallelTest`|Transformations that run at the same time do not change each other|
 |`KconfigModelStatisticsTest`|Number of elements and constraints|
 |`KconfigTest`|106 Kconfig files of Linux 2.6.9 to UVL and back, and 1,291 UVL models to Kconfig|
 

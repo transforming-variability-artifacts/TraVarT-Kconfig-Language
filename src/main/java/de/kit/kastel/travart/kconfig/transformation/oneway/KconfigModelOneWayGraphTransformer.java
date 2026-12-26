@@ -66,8 +66,8 @@ public class KconfigModelOneWayGraphTransformer {
 	
 	private static final Logger LOGGER = LogManager.getLogger();
 
-	// FIXME Should probably not be static
-	private static final Map<Variable, Formula> NODE_EXP_SUB_MAP = new HashMap<>();
+	// A feature of an or group has two symbols, so constraints need an expression instead of its name
+	private final Map<Variable, Formula> substitutions = new HashMap<>();
 
 	// FIXME Use some wrapper class with bus+verbosity instead of explicitly giving access to the bus?
 	protected KconfigModelOneWayGraphTransformer(EventBus bus, Level verbosity) {
@@ -102,8 +102,7 @@ public class KconfigModelOneWayGraphTransformer {
 	 * @return The respective KconfigModel
 	 */
 	public KconfigModel processToGraph(FeatureModel model) {
-		// Flush submap
-		NODE_EXP_SUB_MAP.clear();
+		substitutions.clear();
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
@@ -168,7 +167,7 @@ public class KconfigModelOneWayGraphTransformer {
 				.entrySet()) {
 			for (MutablePair<Formula, Boolean> exp : deps.getValue()) {
 				Formula subExp = f.importFormula(exp.getLeft());
-				for (Map.Entry<Variable, Formula> substitution : NODE_EXP_SUB_MAP.entrySet()) {
+				for (Map.Entry<Variable, Formula> substitution : substitutions.entrySet()) {
 					if (substitution.getValue().containsVariable(deps.getKey().getName())) {
 						continue;
 					}
@@ -216,7 +215,7 @@ public class KconfigModelOneWayGraphTransformer {
 				post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
 				post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
 				graph.nodes().put(node.getName(), node);
-				// FIXME Use NODE_EXP_SUB_MAP instead of defaulting to `initial`
+				// FIXME Use substitutions instead of defaulting to `initial`
 				graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
 				// FIXME nodeOptions should be a menuconfig node
 				KconfigBooleanNode nodeOptions = new KconfigBooleanNode("CH_" + i + "_" + current.getFeatureName() + "_OPT", null);
@@ -242,7 +241,7 @@ public class KconfigModelOneWayGraphTransformer {
 					graph.dependencies().put(optNode, MutablePair.of(f.variable(nodeOptions.getName()), false));
 					post(new AdditionalConstraintEvent(Instant.now(), optNode.getName(), this.hashCode(), 2), Level.DEBUG);
 					// For each processed feature, add a formula mapping entry
-					NODE_EXP_SUB_MAP.put(f.variable(childFeature.getFeatureName()),
+					substitutions.put(f.variable(childFeature.getFeatureName()),
 							f.or(List.of(f.variable(firstChoice.getName()), f.variable(optNode.getName()))));
 				}
 			}
