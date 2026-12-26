@@ -431,190 +431,190 @@ config FB_VIRTUAL
 endmenu
 
 config AGP
-	bool
+	tristate "/dev/agpgart (AGP Support)"
 	default n
 
 config AGP_INTEL
-	bool
+	tristate "Intel 440LX/BX/GX, I8xx and E7x05 chipset support"
 	default n
 
 config ALPHA
-	bool
+	bool "ALPHA"
 	default n
 
 config AMIGA
-	bool
+	bool "Amiga support"
 	default n
 
 config APOLLO
-	bool
+	bool "Apollo support"
 	default n
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config ARCH_CEIVA
-	bool
+	bool "CEIVA"
 	default n
 
 config ARCH_CLPS711X
-	bool
+	bool "CLPS711x/EP721x-based"
 	default n
 
 config ARCH_PXA
-	bool
+	bool "PXA2xx-based"
 	default n
 
 config ARCH_SA1100
-	bool
+	bool "SA1100-based"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config ARM_AMBA
-	bool
+	bool "ARM_AMBA"
 	default n
 
 config ATARI
-	bool
+	bool "Atari support"
 	default n
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config DECSTATION
-	bool
+	bool "DECSTATION"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HD64461
-	bool
+	bool "Hitachi HD64461 companion chip support"
 	default n
 
 config HP300
-	bool
+	bool "HP9000/300 and HP9000/400 support"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config I2C_ALGOBIT
-	bool
+	tristate "I2C bit-banging interfaces"
 	default n
 
 config M68328
-	bool
+	bool "MC68328"
 	default n
 
 config M68EZ328
-	bool
+	bool "MC68EZ328"
 	default n
 
 config M68VZ328
-	bool
+	bool "MC68VZ328"
 	default n
 
 config MAC
-	bool
+	bool "Macintosh support"
 	default n
 
 config NINO
-	bool
+	bool "NINO"
 	default n
 
 config PARISC
-	bool
+	bool "PARISC"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PPC
-	bool
+	bool "PPC"
 	default n
 
 config PPC64
-	bool
+	bool "PPC64"
 	default n
 
 config PPC_OF
-	bool
+	bool "PPC_OF"
 	default n
 
 config PPC_PMAC
-	bool
+	bool "  Apple G5 based machines"
 	default n
 
 config Q40
-	bool
+	bool "Q40/Q60 support"
 	default n
 
 config SGI_IP32
-	bool
+	bool "Support for SGI IP32 (O2) (EXPERIMENTAL)"
 	default n
 
 config SGI_NEWPORT_CONSOLE
-	bool
+	tristate "SGI Newport Console support"
 	default n
 
 config SH_DREAMCAST
-	bool
+	bool "Dreamcast"
 	default n
 
 config SPARC32
-	bool
+	bool "SPARC32"
 	default n
 
 config SPARC64
-	bool
+	bool "SPARC64"
 	default n
 
 config SUN3
-	bool
+	bool "Sun3 support"
 	default n
 
 config SUN3X
-	bool
+	bool "Sun3x support"
 	default n
 
 config SUPERH
-	bool
+	bool "SUPERH"
 	default n
 
 config TC
-	bool
+	bool "TURBOchannel support"
 	default n
 
 config VISWS
-	bool
+	bool "VISWS"
 	default n
 
 config VT
-	bool
+	bool "Virtual terminal"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config X86_64
-	bool
+	bool "X86_64"
 	default n
 
 config X86_VISWS
-	bool
+	bool "SGI 320/540 (Visual Workstation)"
 	default n
 
 config ZORRO
-	bool
+	bool "Amiga Zorro (AutoConfig) bus support"
 	default n
 

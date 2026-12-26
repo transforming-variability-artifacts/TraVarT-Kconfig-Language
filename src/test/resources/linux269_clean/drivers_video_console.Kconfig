@@ -91,55 +91,55 @@ config FONT_SUN12x22
 endmenu
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config ARCH_EBSA110
-	bool
+	bool "EBSA-110"
 	default n
 
 config FB
-	bool
+	bool "Support for frame buffer devices"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config M68K
-	bool
+	bool "M68K"
 	default n
 
 config PARISC
-	bool
+	bool "PARISC"
 	default n
 
 config SGI_IP22
-	bool
+	bool "Support for SGI IP22 (Indy/Indigo2)"
 	default n
 
 config SPARC32
-	bool
+	bool "SPARC32"
 	default n
 
 config SPARC64
-	bool
+	bool "SPARC64"
 	default n
 
 # Stubs added manually
 config ARCH_8XX
-	bool
+	bool "ARCH_8XX"
 	default n
 
 config ARCH_4XX
-	bool
+	bool "ARCH_4XX"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config X86_64
-	bool
+	bool "X86_64"
 	default n
 

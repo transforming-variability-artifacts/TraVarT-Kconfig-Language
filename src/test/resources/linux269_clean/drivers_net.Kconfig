@@ -854,277 +854,277 @@ config NETCONSOLE
 	depends on NETDEVICES && EXPERIMENTAL
 
 config AMIGA_PCMCIA
-	bool
+	bool "Amiga 1200/600 PCMCIA support (EXPERIMENTAL)"
 	default n
 
 config APOLLO
-	bool
+	bool "Apollo support"
 	default n
 
 config ARCH_IXDP2X01
-	bool
+	bool "ARCH_IXDP2X01"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config ATARI
-	bool
+	bool "Atari support"
 	default n
 
 config ATARI_ACSI
-	bool
+	tristate "Atari ACSI support"
 	default n
 
 config ATM
-	bool
+	tristate "Asynchronous Transfer Mode (ATM) (EXPERIMENTAL)"
 	default n
 
 config BAGET_MIPS
-	bool
+	bool "BAGET_MIPS"
 	default n
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config BVME6000
-	bool
+	bool "BVME4000 and BVME6000 support"
 	default n
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 
 config CRC_CCITT
-	bool
+	tristate "CRC-CCITT functions"
 	default n
 
 config EISA
-	bool
+	bool "EISA support"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config GSC_LASI
-	bool
+	bool "Lasi I/O support"
 	default n
 
 config H8300
-	bool
+	bool "H8300"
 	default n
 
 config HP300
-	bool
+	bool "HP9000/300 and HP9000/400 support"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config M32R
-	bool
+	bool "M32R"
 	default n
 
 config M5272
-	bool
+	bool "MCF5272"
 	default n
 
 config M5282
-	bool
+	bool "M5282"
 	default n
 
 config M68360
-	bool
+	bool "MC68360"
 	default n
 
 config MAC
-	bool
+	bool "Macintosh support"
 	default n
 
 config MACH_DECSTATION
-	bool
+	bool "Support for DECstations"
 	default n
 
 config MCA
-	bool
+	bool "MCA support"
 	default n
 
 config MCA_LEGACY
-	bool
+	bool "Legacy MCA API Support"
 	default n
 
 config MIPS
-	bool
+	bool "MIPS"
 	default n
 
 config MIPS_GT96100
-	bool
+	bool "MIPS_GT96100"
 	default n
 
 config MIPS_JAZZ
-	bool
+	bool "MIPS_JAZZ"
 	default n
 
 config MOMENCO_JAGUAR_ATX
-	bool
+	bool "Support for Momentum Jaguar board"
 	default n
 
 config MOMENCO_OCELOT_C
-	bool
+	bool "Support for Momentum Ocelot-C board"
 	default n
 
 config MVME147
-	bool
+	bool "MVME147 support"
 	default n
 
 config MVME16x
-	bool
+	bool "MVME162, 166 and 167 support"
 	default n
 
 config NET
-	bool
+	bool "Networking support"
 	default n
 
 config NETLINK_DEV
-	bool
+	tristate "Netlink device emulation"
 	default n
 
 config OBSOLETE
-	bool
+	bool "OBSOLETE"
 	default n
 
 config PARISC
-	bool
+	bool "PARISC"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PNP
-	bool
+	bool "Plug and Play support"
 	default n
 
 config PPC
-	bool
+	bool "PPC"
 	default n
 
 config PPC32
-	bool
+	bool "PPC32"
 	default n
 
 config PPC_ISERIES
-	bool
+	bool "IBM Legacy iSeries"
 	default n
 
 config PPC_PMAC
-	bool
+	bool "  Apple G5 based machines"
 	default n
 
 config PPC_PSERIES
-	bool
+	bool "  IBM pSeries & new iSeries"
 	default n
 
 # Stubs added manually
 # Probably something about PPC
 config CPU_85XX
-	bool
+	bool "CPU_85XX"
 	default n
 
 config CPU_4XX
-	bool
+	bool "CPU_4XX"
 	default n
 
 # Stub added manually
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 
 config Q40
-	bool
+	bool "Q40/Q60 support"
 	default n
 
 config REDWOOD_5
-	bool
+	bool "Redwood-5"
 	default n
 
 config REDWOOD_6
-	bool
+	bool "Redwood-6"
 	default n
 
 config SBUS
-	bool
+	bool "SBUS"
 	default n
 
 config SCSI
-	bool
+	tristate "SCSI device support"
 	default n
 
 config SGI_IP22
-	bool
+	bool "Support for SGI IP22 (Indy/Indigo2)"
 	default n
 
 config SGI_IP27
-	bool
+	bool "Support for SGI IP27 (Origin200/2000)"
 	default n
 
 config SGI_IP32
-	bool
+	bool "Support for SGI IP32 (O2) (EXPERIMENTAL)"
 	default n
 
 config SIBYTE_SB1xxx_SOC
-	bool
+	bool "Support for Broadcom BCM1xxx SOCs (EXPERIMENTAL)"
 	default n
 
 config SOC_AU1X00
-	bool
+	bool "Support for AMD/Alchemy Au1X00 SOCs"
 	default n
 
 config SUN3
-	bool
+	bool "Sun3 support"
 	default n
 
 config SUN3X
-	bool
+	bool "Sun3x support"
 	default n
 
 config SUPERH
-	bool
+	bool "SUPERH"
 	default n
 
 config TOSHIBA_JMR3927
-	bool
+	bool "Support for Toshiba JMR-TX3927 board"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config ZLIB_DEFLATE
-	bool
+	tristate "ZLIB_DEFLATE"
 	default n
 
 config ZLIB_INFLATE
-	bool
+	tristate "ZLIB_INFLATE"
 	default n
 
 config ZORRO
-	bool
+	bool "Amiga Zorro (AutoConfig) bus support"
 	default n
 

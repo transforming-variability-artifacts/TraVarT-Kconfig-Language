@@ -86,18 +86,18 @@ config IP6_NF_RAW
 endmenu
 
 config BRIDGE_NETFILTER
-	bool
+	bool "Bridged IP/ARP packets filtering"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config IPV6
-	bool
+	tristate "The IPv6 protocol (EXPERIMENTAL)"
 	default n
 
 config NETFILTER
-	bool
+	bool "Network packet filtering (replaces ipchains)"
 	default n
 

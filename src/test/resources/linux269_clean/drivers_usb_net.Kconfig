@@ -27,26 +27,26 @@ config USB_USBNET
 	depends on USB && NET
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config MII
-	bool
+	tristate "Generic Media Independent Interface device support"
 	default n
 
 config NET
-	bool
+	bool "Networking support"
 	default n
 
 config NET_ETHERNET
-	bool
+	bool "Ethernet (10 or 100Mbit)"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 

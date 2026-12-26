@@ -255,22 +255,22 @@ config IP_NF_COMPAT_IPFWADM
 endmenu
 
 config BRIDGE_NETFILTER
-	bool
+	bool "Bridged IP/ARP packets filtering"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config NETFILTER
-	bool
+	bool "Network packet filtering (replaces ipchains)"
 	default n
 
 config NET_CLS_ROUTE
-	bool
+	bool "NET_CLS_ROUTE"
 	default n
 

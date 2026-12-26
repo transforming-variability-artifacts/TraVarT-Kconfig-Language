@@ -226,42 +226,42 @@ config SND_VX222
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SND
-	bool
+	tristate "Advanced Linux Sound Architecture"
 	default n
 
 config SND_HWDEP
-	bool
+	tristate "SND_HWDEP"
 	default n
 
 config SND_MPU401_UART
-	bool
+	tristate "SND_MPU401_UART"
 	default n
 
 config SND_OPL3_LIB
-	bool
+	tristate "SND_OPL3_LIB"
 	default n
 
 config SND_PCM
-	bool
+	tristate "SND_PCM"
 	default n
 
 config SND_RAWMIDI
-	bool
+	tristate "SND_RAWMIDI"
 	default n
 
 config SND_VX_LIB
-	bool
+	tristate "SND_VX_LIB"
 	default n
 
 config VIDEO_DEV
-	bool
+	tristate "Video For Linux"
 	default n
 

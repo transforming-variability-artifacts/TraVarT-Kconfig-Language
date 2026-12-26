@@ -81,14 +81,14 @@ config UCODE_PATCH
 endmenu
 
 config NET_ETHERNET
-	bool
+	bool "Ethernet (10 or 100Mbit)"
 	default n
 
 config SOUND
-	bool
+	tristate "Sound card support"
 	default n
 
 config NET_8XX
-	bool
+	bool "NET_8XX"
 	default n
 

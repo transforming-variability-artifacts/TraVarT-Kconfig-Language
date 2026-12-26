@@ -336,106 +336,106 @@ endif
 endmenu
 
 config ADB_PMU
-	bool
+	bool "Support for PMU  based PowerMacs"
 	default n
 
 config ALPHA
-	bool
+	bool "ALPHA"
 	default n
 
 config AMIGA
-	bool
+	bool "Amiga support"
 	default n
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config ARCH_BAST
-	bool
+	bool "Simtec Electronics BAST (EB2410ITX)"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config ATARI
-	bool
+	bool "Atari support"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config IA64_GENERIC
-	bool
+	bool "generic"
 	default n
 
 config IA64_SGI_SN2
-	bool
+	bool "SGI-SN2"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config MAC
-	bool
+	bool "Macintosh support"
 	default n
 
 config MACH_VR100
-	bool
+	bool "MACH_VR100"
 	default n
 
 config MIPS_ITE8172
-	bool
+	bool "Support for ITE 8172G board"
 	default n
 
 config MIPS_IVR
-	bool
+	bool "Support for Globespan IVR board"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PCMCIA
-	bool
+	tristate "16-bit PCMCIA support"
 	default n
 
 config PNP
-	bool
+	bool "Plug and Play support"
 	default n
 
 config PPC
-	bool
+	bool "PPC"
 	default n
 
 config PPC_PMAC
-	bool
+	bool "  Apple G5 based machines"
 	default n
 
 config Q40
-	bool
+	bool "Q40/Q60 support"
 	default n
 
 config SCSI
-	bool
+	tristate "SCSI device support"
 	default n
 
 config SH_MPC1211
-	bool
+	bool "MPC1211"
 	default n
 
 config SUPERH
-	bool
+	bool "SUPERH"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config ZORRO
-	bool
+	bool "Amiga Zorro (AutoConfig) bus support"
 	default n
 

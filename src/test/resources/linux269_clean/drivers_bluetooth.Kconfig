@@ -57,18 +57,18 @@ config BT_HCIVHCI
 endmenu
 
 config BT
-	bool
+	tristate "Bluetooth subsystem support"
 	default n
 
 config FW_LOADER
-	bool
+	tristate "Hotplug firmware loading support"
 	default n
 
 config PCMCIA
-	bool
+	tristate "16-bit PCMCIA support"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 

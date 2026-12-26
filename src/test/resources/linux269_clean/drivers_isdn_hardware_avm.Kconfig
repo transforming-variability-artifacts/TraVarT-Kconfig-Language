@@ -39,30 +39,30 @@ config ISDN_DRV_AVMB1_C4
 endmenu
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config ISDN
-	bool
+	tristate "ISDN support"
 	default n
 
 config ISDN_CAPI
-	bool
+	tristate "CAPI2.0 support"
 	default n
 
 config NET
-	bool
+	bool "Networking support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PCMCIA
-	bool
+	tristate "16-bit PCMCIA support"
 	default n
 

@@ -124,10 +124,10 @@ config MTD_JEDEC
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config MTD
-	bool
+	tristate "Memory Technology Device (MTD) support"
 	default n
 

@@ -335,70 +335,70 @@ config SOUND_SH_DAC_AUDIO
 	depends on SOUND_PRIME && SOUND && CPU_SH3
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config ARCH_CLPS7500
-	bool
+	bool "Cirrus-CL-PS7500FE"
 	default n
 
 config ARCH_NETWINDER
-	bool
+	bool "NetWinder"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config CPU_SH3
-	bool
+	bool "SH-3"
 	default n
 
 config DDB5477
-	bool
+	bool "Support for NEC DDB Vrc-5477"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config GSC_LASI
-	bool
+	bool "Lasi I/O support"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SGI_IP22
-	bool
+	bool "Support for SGI IP22 (Indy/Indigo2)"
 	default n
 
 config SOUND
-	bool
+	tristate "Sound card support"
 	default n
 
 config SOUND_GAMEPORT
-	bool
+	tristate "SOUND_GAMEPORT"
 	default n
 
 config SOUND_PRIME
-	bool
+	tristate "Open Sound System (DEPRECATED)"
 	default n
 
 config STANDALONE
-	bool
+	bool "Select only drivers that don't need compile-time external firmware"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config X86_VISWS
-	bool
+	bool "SGI 320/540 (Visual Workstation)"
 	default n
 

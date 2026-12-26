@@ -125,66 +125,66 @@ config VIDEO_OVCAMCHIP
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HIGHMEM64G
-	bool
+	bool "64GB"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config I2C_ALGOBIT
-	bool
+	tristate "I2C bit-banging interfaces"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 config PARPORT_1284
-	bool
+	bool "IEEE 1284 transfer modes"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PPC_PMAC
-	bool
+	bool "  Apple G5 based machines"
 	default n
 
 config SGI
-	bool
+	bool "SGI"
 	default n
 
 config SONYPI
-	bool
+	tristate "Sony Vaio Programmable I/O Control Device support (EXPERIMENTAL)"
 	default n
 
 config SOUND
-	bool
+	tristate "Sound card support"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 
 config VIDEO_DEV
-	bool
+	tristate "Video For Linux"
 	default n
 
 config VIDEO_SAA7146_VV
-	bool
+	tristate "VIDEO_SAA7146_VV"
 	default n
 

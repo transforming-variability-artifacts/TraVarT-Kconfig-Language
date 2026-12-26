@@ -176,9 +176,9 @@ config SH_PCIDMA_NONCOHERENT
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HUGETLB_PAGE
-	bool
+	bool "HUGETLB_PAGE"
 	default n

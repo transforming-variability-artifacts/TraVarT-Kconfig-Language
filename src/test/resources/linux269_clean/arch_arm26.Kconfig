@@ -76,10 +76,10 @@ config ARTHUR
 endmenu
 
 config CPU_32
-	bool
+	bool "CPU_32"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 

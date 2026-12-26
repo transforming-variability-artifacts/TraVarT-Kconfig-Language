@@ -112,10 +112,10 @@ config UNIX98_PTYS
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 

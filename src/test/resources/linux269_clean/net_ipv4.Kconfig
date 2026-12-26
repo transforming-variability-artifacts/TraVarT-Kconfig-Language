@@ -104,42 +104,42 @@ config INET_TUNNEL
 	select XFRM
 
 config CRYPTO
-	bool
+	bool "Cryptographic API"
 	default n
 
 config CRYPTO_DEFLATE
-	bool
+	tristate "Deflate compression algorithm"
 	default n
 
 config CRYPTO_DES
-	bool
+	tristate "DES and Triple DES EDE cipher algorithms"
 	default n
 
 config CRYPTO_HMAC
-	bool
+	bool "HMAC support"
 	default n
 
 config CRYPTO_MD5
-	bool
+	tristate "MD5 digest algorithm"
 	default n
 
 config CRYPTO_SHA1
-	bool
+	tristate "SHA1 digest algorithm"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config NETFILTER
-	bool
+	bool "Network packet filtering (replaces ipchains)"
 	default n
 
 config XFRM
-	bool
+	bool "XFRM"
 	default n
 

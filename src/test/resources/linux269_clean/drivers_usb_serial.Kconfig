@@ -154,14 +154,14 @@ config USB_EZUSB
 endmenu
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 

@@ -141,50 +141,50 @@ config VIA_FIR
 endmenu
 
 config ARCH_EP7211
-	bool
+	bool "ARCH_EP7211"
 	default n
 
 config ARCH_SA1100
-	bool
+	bool "SA1100-based"
 	default n
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config IRDA
-	bool
+	tristate "IrDA (infrared) subsystem support"
 	default n
 
 config IRTTY_OLD
-	bool
+	bool "IRTTY_OLD"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config MIPS_AU1000
-	bool
+	bool "MIPS_AU1000"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 

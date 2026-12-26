@@ -66,6 +66,6 @@ config INFTL
 endmenu
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 

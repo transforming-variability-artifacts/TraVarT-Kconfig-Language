@@ -50,45 +50,45 @@ config MOUSE_VSXXXAA
 	select SERIO
 
 config AMIGA
-	bool
+	bool "Amiga support"
 	default n
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config GSC
-	bool
+	bool "VSC/GSC/HSC bus support"
 	default n
 
 config INPUT
-	bool
+	tristate "Input devices (needed for keyboard, mouse, ...)"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config MAPLE
-	bool
+	tristate "Maple Bus support"
 	default n
 
 config PC
-	bool
+	bool "PC"
 	default n
 
 config SERIO
-	bool
+	tristate "Serial i/o support"
 	default n
 
 config SERIO_GSCPS2
-	bool
+	tristate "HP GSC PS/2 keyboard and PS/2 mouse controller"
 	default n
 
 config SERIO_I8042
-	bool
+	tristate "i8042 PC Keyboard controller"
 	default n
 
 config SH_DREAMCAST
-	bool
+	bool "Dreamcast"
 	default n

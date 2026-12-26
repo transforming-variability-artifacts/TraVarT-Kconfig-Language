@@ -55,14 +55,14 @@ config DVB_NXT6000
 	depends on DVB_CORE
 
 config DVB
-	bool
+	bool "DVB For Linux"
 	default n
 
 config DVB_BT8XX
-	bool
+	tristate "Nebula/Pinnacle PCTV/Twinhan PCI cards"
 	default n
 
 config DVB_CORE
-	bool
+	tristate "DVB Core Support"
 	default n
 

@@ -70,18 +70,18 @@ config MTD_DOCPROBE_55AA
 endmenu
 
 config MACH_DECSTATION
-	bool
+	bool "Support for DECstations"
 	default n
 
 config MTD
-	bool
+	tristate "Memory Technology Device (MTD) support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SA1100_LART
-	bool
+	bool "LART"
 	default n
 

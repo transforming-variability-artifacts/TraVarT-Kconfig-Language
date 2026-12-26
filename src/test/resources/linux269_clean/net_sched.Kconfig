@@ -137,38 +137,38 @@ config GACT_PROB
 	depends on NET_ACT_GACT
 
 config ALPHA
-	bool
+	bool "ALPHA"
 	default n
 
 config ATM
-	bool
+	tristate "Asynchronous Transfer Mode (ATM) (EXPERIMENTAL)"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config IA64
-	bool
+	bool "IA64"
 	default n
 
 config NET_SCHED
-	bool
+	bool "QoS and/or fair queueing"
 	default n
 
 config PPC64
-	bool
+	bool "PPC64"
 	default n
 
 config SPARC64
-	bool
+	bool "SPARC64"
 	default n
 
 config X86_64
-	bool
+	bool "X86_64"
 	default n
 
 config X86_TSC
-	bool
+	bool "X86_TSC"
 	default n
 

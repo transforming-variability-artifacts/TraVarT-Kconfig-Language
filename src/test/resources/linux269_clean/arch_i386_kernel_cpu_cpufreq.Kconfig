@@ -98,18 +98,18 @@ config X86_LONGHAUL
 endmenu
 
 config ACPI_PROCESSOR
-	bool
+	tristate "Processor"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config X86_ELAN
-	bool
+	bool "AMD Elan"
 	default n
 

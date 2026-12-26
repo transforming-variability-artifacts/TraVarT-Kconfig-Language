@@ -83,10 +83,10 @@ config EFI_PARTITION
 	select CRC32
 
 config ARCH_S390
-	bool
+	bool "ARCH_S390"
 	default n
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 

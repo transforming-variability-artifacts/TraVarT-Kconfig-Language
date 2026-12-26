@@ -52,38 +52,38 @@ config PCMCIA_IBMTR
 endmenu
 
 config ARCNET_COM20020
-	bool
+	tristate "ARCnet COM20020 chipset driver"
 	default n
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 
 config IBMTR
-	bool
+	tristate "IBM Tropic chipset based adapter support"
 	default n
 
 config MII
-	bool
+	tristate "Generic Media Independent Interface device support"
 	default n
 
 config NETDEVICES
-	bool
+	bool "Network device support"
 	default n
 
 config PCMCIA
-	bool
+	tristate "16-bit PCMCIA support"
 	default n
 
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 
 config TR
-	bool
+	bool "Token Ring driver support"
 	default n
 

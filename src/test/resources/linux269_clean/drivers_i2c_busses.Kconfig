@@ -152,94 +152,94 @@ endmenu
 
 # Stub added manually
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 
 config ARCH_IOP3XX
-	bool
+	bool "IOP3xx-based"
 	default n
 
 config ARCH_IXP2000
-	bool
+	bool "IXP2400/2800-based"
 	default n
 
 config ARCH_IXP4XX
-	bool
+	bool "IXP4xx-based"
 	default n
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config FSL_OCP
-	bool
+	bool "FSL_OCP"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config I2C_ALGO8XX
-	bool
+	tristate "MPC8xx CPM I2C interface"
 	default n
 
 config I2C_ALGOBIT
-	bool
+	tristate "I2C bit-banging interfaces"
 	default n
 
 config I2C_ALGOITE
-	bool
+	tristate "ITE I2C Algorithm"
 	default n
 
 config I2C_ALGOPCA
-	bool
+	tristate "I2C PCA 9564 interfaces"
 	default n
 
 config I2C_ALGOPCF
-	bool
+	tristate "I2C PCF 8584 interfaces"
 	default n
 
 config IBM_OCP
-	bool
+	bool "IBM_OCP"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config MIPS_ITE8172
-	bool
+	bool "Support for ITE 8172G board"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PPC_CHRP
-	bool
+	bool "PPC_CHRP"
 	default n
 
 config PPC_PMAC
-	bool
+	bool "  Apple G5 based machines"
 	default n
 
 config RPXCLASSIC
-	bool
+	bool "RPX-Classic"
 	default n
 
 config RPXLITE
-	bool
+	bool "RPX-Lite"
 	default n
 
 config SCx200_GPIO
-	bool
+	tristate "NatSemi SCx200 GPIO Support"
 	default n
 

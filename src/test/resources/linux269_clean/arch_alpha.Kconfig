@@ -306,10 +306,10 @@ config SRM_ENV
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 

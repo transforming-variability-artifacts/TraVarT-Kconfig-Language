@@ -178,26 +178,26 @@ config NO_IDLE_HZ_INIT
 endmenu
 
 config PCMCIA
-	bool
+	tristate "16-bit PCMCIA support"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config SMSGIUCV
-	bool
+	tristate "IUCV special message support (VM only)"
 	default n
 
 config SYSVIPC
-	bool
+	bool "System V IPC"
 	default n
 

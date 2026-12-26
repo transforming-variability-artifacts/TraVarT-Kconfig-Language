@@ -244,73 +244,73 @@ config CPU_BPREDICT_DISABLE
 	depends on CPU_ARM1020
 
 config ARCH_CAMELOT
-	bool
+	bool "Epxa10db"
 	default n
 
 config ARCH_IMX
-	bool
+	bool "IMX"
 	default n
 
 config ARCH_INTEGRATOR
-	bool
+	bool "Integrator"
 	default n
 
 config ARCH_IOP3XX
-	bool
+	bool "IOP3xx-based"
 	default n
 
 config ARCH_IXP2000
-	bool
+	bool "IXP2400/2800-based"
 	default n
 
 config ARCH_IXP4XX
-	bool
+	bool "IXP4xx-based"
 	default n
 
 config ARCH_LH7A40X
-	bool
+	bool "Sharp LH7A40X"
 	default n
 
 config ARCH_OMAP1510
-	bool
+	bool "OMAP1510 Based System"
 	default n
 
 config ARCH_OMAP1610
-	bool
+	bool "ARCH_OMAP1610"
 	default n
 
 config ARCH_OMAP5912
-	bool
+	bool "ARCH_OMAP5912"
 	default n
 
 config ARCH_OMAP730
-	bool
+	bool "OMAP730 Based System"
 	default n
 
 config ARCH_PXA
-	bool
+	bool "PXA2xx-based"
 	default n
 
 config ARCH_RPC
-	bool
+	bool "RiscPC"
 	default n
 
 config ARCH_S3C2410
-	bool
+	bool "Samsung S3C2410"
 	default n
 
 config ARCH_SA1100
-	bool
+	bool "SA1100-based"
 	default n
 
 config ARCH_SUPPORTS_BIG_ENDIAN
-	bool
+	bool "ARCH_SUPPORTS_BIG_ENDIAN"
 	default n
 
 config ARCH_VERSATILE_PB
-	bool
+	bool "Support Versatile/PB platform"
 	default n
 
 config CPU_DISABLE_DCACHE
-	bool
+	bool "CPU_DISABLE_DCACHE"
 	default n

@@ -89,6 +89,6 @@ config GENERIC_ISA_DMA
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 

@@ -69,30 +69,30 @@ config SND_DEBUG_DETECT
 	depends on SND_DEBUG
 
 config IA32_EMULATION
-	bool
+	bool "IA32 Emulation"
 	default n
 
 config MIPS64
-	bool
+	bool "64-bit kernel"
 	default n
 
 config PPC64
-	bool
+	bool "PPC64"
 	default n
 
 config RTC
-	bool
+	tristate "Enhanced Real Time Clock Support"
 	default n
 
 config SND
-	bool
+	tristate "Advanced Linux Sound Architecture"
 	default n
 
 config SPARC64
-	bool
+	bool "SPARC64"
 	default n
 
 config X86_64
-	bool
+	bool "X86_64"
 	default n
 

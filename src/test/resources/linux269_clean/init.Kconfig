@@ -132,42 +132,42 @@ config STOP_MACHINE
 endmenu
 
 config ARCH_S390
-	bool
+	bool "ARCH_S390"
 	default n
 
 config DEBUG_KERNEL
-	bool
+	bool "Kernel debugging"
 	default n
 
 config HOTPLUG_CPU
-	bool
+	bool "Support for hot-pluggable CPUs (EXPERIMENTAL)"
 	default n
 
 config IA64
-	bool
+	bool "IA64"
 	default n
 
 config MMU
-	bool
+	bool "MMU support"
 	default n
 
 config NET
-	bool
+	bool "Networking support"
 	default n
 
 config PPC64
-	bool
+	bool "PPC64"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config SMP
-	bool
+	bool "Symmetric multi-processing support"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 

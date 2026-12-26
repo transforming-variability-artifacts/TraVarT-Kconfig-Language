@@ -72,10 +72,10 @@ config IP_VS_FTP
 endmenu
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config NETFILTER
-	bool
+	bool "Network packet filtering (replaces ipchains)"
 	default n
 

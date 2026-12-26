@@ -76,42 +76,42 @@ config HOTPLUG_PCI_SGI
 endmenu
 
 config ACPI_BUS
-	bool
+	bool "ACPI_BUS"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 
 config IA64_SGI_SN2
-	bool
+	bool "SGI-SN2"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PCI_BIOS
-	bool
+	bool "PCI_BIOS"
 	default n
 
 config PPC64
-	bool
+	bool "PPC64"
 	default n
 
 config PPC_PSERIES
-	bool
+	bool "  IBM pSeries & new iSeries"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config X86_IO_APIC
-	bool
+	bool "X86_IO_APIC"
 	default n
 

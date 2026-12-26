@@ -59,10 +59,10 @@ config DM_ZERO
 endmenu
 
 config CRYPTO
-	bool
+	bool "Cryptographic API"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 

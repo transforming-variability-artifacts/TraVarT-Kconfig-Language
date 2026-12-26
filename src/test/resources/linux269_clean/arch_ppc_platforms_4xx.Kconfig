@@ -1,11 +1,11 @@
 # Stubs added manually
 
 config ARCH_40X
-	bool
+	bool "ARCH_40X"
 	default n
 
 config ARCH_44X
-	bool
+	bool "ARCH_44X"
 	default n
 
 config ARCH_4XX
@@ -199,6 +199,6 @@ config SERIAL_SICC_CONSOLE
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 

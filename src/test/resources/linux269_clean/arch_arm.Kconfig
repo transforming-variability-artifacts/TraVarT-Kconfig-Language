@@ -285,149 +285,149 @@ endmenu
 # Removed two empty if blocks
 
 config ARCH_CATS
-	bool
+	bool "CATS"
 	default n
 
 config ARCH_CDB89712
-	bool
+	bool "CDB89712"
 	default n
 
 config ARCH_EBSA285_ADDIN
-	bool
+	bool "EBSA285 (addin mode)"
 	default n
 
 config ARCH_EBSA285_HOST
-	bool
+	bool "EBSA285 (host mode)"
 	default n
 
 config ARCH_EDB7211
-	bool
+	bool "EDB7211"
 	default n
 
 config ARCH_LH7A400
-	bool
+	bool "ARCH_LH7A400"
 	default n
 
 config ARCH_LUBBOCK
-	bool
+	bool "Intel DBPXA250 Development Platform"
 	default n
 
 config ARCH_MX1ADS
-	bool
+	bool "mx1ads"
 	default n
 
 config ARCH_NETWINDER
-	bool
+	bool "NetWinder"
 	default n
 
 config ARCH_P720T
-	bool
+	bool "P720T"
 	default n
 
 config ARCH_PERSONAL_SERVER
-	bool
+	bool "Compaq Personal Server"
 	default n
 
 config ARCH_PXA_IDP
-	bool
+	bool "Accelent Xscale IDP"
 	default n
 
 config ASSABET_NEPONSET
-	bool
+	bool "Include support for Neponset"
 	default n
 
 config CPU_32
-	bool
+	bool "CPU_32"
 	default n
 
 config CPU_32v3
-	bool
+	bool "CPU_32v3"
 	default n
 
 config CPU_ARM926T
-	bool
+	bool "Support ARM926T processor"
 	default n
 
 config CPU_BIG_ENDIAN
-	bool
+	bool "Build big-endian kernel"
 	default n
 
 config CPU_FREQ_24_API
-	bool
+	bool "CPU_FREQ_24_API"
 	default n
 
 config CPU_V6
-	bool
+	bool "Support ARM V6 processor"
 	default n
 
 config CPU_XSCALE
-	bool
+	bool "CPU_XSCALE"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config LH7A40X_CONTIGMEM
-	bool
+	bool "Disable NUMA Support"
 	default n
 
 config MACH_MAINSTONE
-	bool
+	bool "Intel HCDDBBVA0 Development Platform"
 	default n
 
 config SA1100_ADSBITSY
-	bool
+	bool "SA1100_ADSBITSY"
 	default n
 
 config SA1100_ASSABET
-	bool
+	bool "Assabet"
 	default n
 
 config SA1100_BADGE4
-	bool
+	bool "HP Labs BadgePAD 4"
 	default n
 
 config SA1100_CERF
-	bool
+	bool "CerfBoard"
 	default n
 
 config SA1100_COLLIE
-	bool
+	bool "Sharp Zaurus SL5500"
 	default n
 
 config SA1100_CONSUS
-	bool
+	bool "SA1100_CONSUS"
 	default n
 
 config SA1100_GRAPHICSMASTER
-	bool
+	bool "SA1100_GRAPHICSMASTER"
 	default n
 
 config SA1100_JORNADA720
-	bool
+	bool "HP Jornada 720"
 	default n
 
 config SA1100_LART
-	bool
+	bool "LART"
 	default n
 
 config SA1100_PFS168
-	bool
+	bool "SA1100_PFS168"
 	default n
 
 config SA1100_PT_SYSTEM3
-	bool
+	bool "SA1100_PT_SYSTEM3"
 	default n
 
 config SA1100_XP860
-	bool
+	bool "SA1100_XP860"
 	default n
 
 config SYSCTL
-	bool
+	bool "Sysctl support"
 	default n
 
 config XSCALE_PMU_TIMER
-	bool
+	bool "XSCALE_PMU_TIMER"
 	default n

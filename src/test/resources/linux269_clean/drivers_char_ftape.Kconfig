@@ -52,14 +52,14 @@ config FT_ALT_FDC
 endchoice
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config FTAPE
-	bool
+	tristate "Ftape (QIC-80/Travan) support"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 

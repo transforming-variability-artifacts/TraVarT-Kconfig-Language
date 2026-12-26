@@ -159,50 +159,50 @@ config SBNI_MULTILINE
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config LAPB
-	bool
+	tristate "LAPB Data Link Driver (EXPERIMENTAL)"
 	default n
 
 config NETDEVICES
-	bool
+	bool "Network device support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PPP
-	bool
+	tristate "PPP (point-to-point protocol) support"
 	default n
 
 config PPP_MULTILINK
-	bool
+	bool "PPP multilink support (EXPERIMENTAL)"
 	default n
 
 config PPP_SYNC_TTY
-	bool
+	tristate "PPP support for sync tty ports"
 	default n
 
 config PREVENT_FIRMWARE_BUILD
-	bool
+	bool "Prevent firmware from being built"
 	default n
 
 config WAN_ROUTER
-	bool
+	tristate "WAN router"
 	default n
 
 config X25
-	bool
+	tristate "CCITT X.25 Packet Layer (EXPERIMENTAL)"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 

@@ -109,26 +109,26 @@ config CRYPTO_TEST
 endmenu
 
 config ARCH_S390
-	bool
+	bool "ARCH_S390"
 	default n
 
 config LIBCRC32C
-	bool
+	tristate "CRC32c (Castagnoli, et al) Cyclic Redundancy-Check"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config X86_64
-	bool
+	bool "X86_64"
 	default n
 
 config ZLIB_DEFLATE
-	bool
+	tristate "ZLIB_DEFLATE"
 	default n
 
 config ZLIB_INFLATE
-	bool
+	tristate "ZLIB_INFLATE"
 	default n
 

@@ -59,34 +59,34 @@ config PCMCIA_XIRTULIP
 endmenu
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config CARDBUS
-	bool
+	bool "32-bit CardBus support"
 	default n
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 
 config EISA
-	bool
+	bool "EISA support"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config MII
-	bool
+	tristate "Generic Media Independent Interface device support"
 	default n
 
 config NET_ETHERNET
-	bool
+	bool "Ethernet (10 or 100Mbit)"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 

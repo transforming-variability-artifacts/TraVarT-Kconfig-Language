@@ -230,22 +230,22 @@ config VIOPATH
 	default y
 
 config ADB_PMU
-	bool
+	bool "Support for PMU  based PowerMacs"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 
 config SYSVIPC
-	bool
+	bool "System V IPC"
 	default n
 
 config VETH
-	bool
+	bool "VETH"
 	default n
 

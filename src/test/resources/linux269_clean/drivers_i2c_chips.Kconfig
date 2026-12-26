@@ -144,22 +144,22 @@ config ISP1301_OMAP
 endmenu
 
 config ARCH_OMAP_OTG
-	bool
+	bool "ARCH_OMAP_OTG"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config I2C_ISA
-	bool
+	tristate "ISA Bus support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 

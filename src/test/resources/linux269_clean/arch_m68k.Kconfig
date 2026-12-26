@@ -290,25 +290,25 @@ config SERIAL_CONSOLE
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config GG2
-	bool
+	bool "GG2"
 	default n
 
 config INPUT_ADBHID
-	bool
+	bool "Support for ADB input devices (keyboard, mice, ...)"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 config SERIAL
-	bool
+	bool "SERIAL"
 	default n

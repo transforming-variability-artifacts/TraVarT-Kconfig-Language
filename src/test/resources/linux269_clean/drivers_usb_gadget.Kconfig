@@ -138,53 +138,53 @@ endchoice
 endmenu
 
 config ARCH_IXP4XX
-	bool
+	bool "IXP4xx-based"
 	default n
 
 config ARCH_LH7A40X
-	bool
+	bool "Sharp LH7A40X"
 	default n
 
 config ARCH_OMAP
-	bool
+	bool "TI OMAP"
 	default n
 
 config ARCH_OMAP_OTG
-	bool
+	bool "ARCH_OMAP_OTG"
 	default n
 
 config ARCH_PXA
-	bool
+	bool "PXA2xx-based"
 	default n
 
 config ARCH_SA1100
-	bool
+	bool "SA1100-based"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config ISP1301_OMAP
-	bool
+	tristate "Philips ISP1301 with OMAP OTG"
 	default n
 
 config MACH_OMAP_H2
-	bool
+	bool "TI H2 Support"
 	default n
 
 config NET
-	bool
+	bool "Networking support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 
 config USB_OHCI_HCD
-	bool
+	tristate "OHCI HCD support"
 	default n

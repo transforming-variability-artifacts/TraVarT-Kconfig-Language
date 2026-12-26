@@ -43,14 +43,14 @@ config ARCNET_COM20020_PCI
 endmenu
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config NETDEVICES
-	bool
+	bool "Network device support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 

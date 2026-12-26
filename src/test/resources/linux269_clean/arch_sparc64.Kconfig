@@ -205,18 +205,18 @@ config DRM_R128
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HUGETLB_PAGE
-	bool
+	bool "HUGETLB_PAGE"
 	default n
 
 config INPUT
-	bool
+	tristate "Input devices (needed for keyboard, mouse, ...)"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 

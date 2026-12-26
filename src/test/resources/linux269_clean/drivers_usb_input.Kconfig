@@ -73,14 +73,14 @@ config USB_ATI_REMOTE
 	depends on USB && INPUT
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config INPUT
-	bool
+	tristate "Input devices (needed for keyboard, mouse, ...)"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 

@@ -159,5 +159,5 @@ config NLS_UTF8
 endmenu
 
 config DUMMY
-	bool
+	tristate "Dummy net driver support"
 	default n

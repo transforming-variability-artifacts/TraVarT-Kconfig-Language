@@ -208,14 +208,14 @@ config UID16
 endmenu
 
 config ACPI_BOOT
-	bool
+	bool "ACPI_BOOT"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config SYSVIPC
-	bool
+	bool "System V IPC"
 	default n
 

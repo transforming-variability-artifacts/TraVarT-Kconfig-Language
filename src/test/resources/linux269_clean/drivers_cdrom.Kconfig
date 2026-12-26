@@ -51,10 +51,10 @@ config CDU535
 endmenu
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 

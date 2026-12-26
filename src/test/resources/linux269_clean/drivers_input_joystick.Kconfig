@@ -97,22 +97,22 @@ config JOYSTICK_JOYDUMP
 	depends on INPUT && INPUT_JOYSTICK && GAMEPORT
 
 config AMIGA
-	bool
+	bool "Amiga support"
 	default n
 
 config GAMEPORT
-	bool
+	tristate "Gameport support"
 	default n
 
 config INPUT
-	bool
+	tristate "Input devices (needed for keyboard, mouse, ...)"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 config SERIO
-	bool
+	tristate "Serial i/o support"
 	default n
 

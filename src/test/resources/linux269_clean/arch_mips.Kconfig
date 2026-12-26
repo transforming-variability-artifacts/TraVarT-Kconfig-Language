@@ -1076,26 +1076,26 @@ config EMBEDDED_RAMDISK
 endmenu
 
 config BLK_DEV_INITRD
-	bool
+	bool "Initial RAM disk (initrd) support"
 	default n
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config CPU_R7000
-	bool
+	bool "CPU_R7000"
 	default n
 
 config EMBEDDED
-	bool
+	bool "Configure standard kernel features (for small systems)"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config MACH_AU1X00
-	bool
+	bool "MACH_AU1X00"
 	default n
 

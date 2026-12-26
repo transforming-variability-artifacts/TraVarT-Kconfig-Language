@@ -189,14 +189,14 @@ config PCI_DOMAINS
 endmenu
 
 config ACPI_NUMA
-	bool
+	bool "NUMA support"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 

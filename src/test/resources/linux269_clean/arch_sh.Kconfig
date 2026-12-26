@@ -334,13 +334,13 @@ config EMBEDDED_RAMDISK
 endmenu
 
 config BLK_DEV_INITRD
-	bool
+	bool "Initial RAM disk (initrd) support"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config HUGETLB_PAGE
-	bool
+	bool "HUGETLB_PAGE"
 	default n

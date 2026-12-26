@@ -45,38 +45,38 @@ config CCWGROUP
 endmenu
 
 config ARCH_S390
-	bool
+	bool "ARCH_S390"
 	default n
 
 config FDDI
-	bool
+	bool "FDDI driver support"
 	default n
 
 config IPV6
-	bool
+	tristate "The IPv6 protocol (EXPERIMENTAL)"
 	default n
 
 config IP_MULTICAST
-	bool
+	bool "IP: multicasting"
 	default n
 
 config NETDEVICES
-	bool
+	bool "Network device support"
 	default n
 
 config NET_ETHERNET
-	bool
+	bool "Ethernet (10 or 100Mbit)"
 	default n
 
 config QDIO
-	bool
+	tristate "QDIO support"
 	default n
 
 config TR
-	bool
+	bool "Token Ring driver support"
 	default n
 
 config VLAN_8021Q
-	bool
+	tristate "802.1Q VLAN Support"
 	default n
 

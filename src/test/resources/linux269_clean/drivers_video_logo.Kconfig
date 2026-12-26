@@ -62,50 +62,50 @@ config LOGO_SUPERH_CLUT224
 endmenu
 
 config DECSTATION
-	bool
+	bool "DECSTATION"
 	default n
 
 config FB
-	bool
+	bool "Support for frame buffer devices"
 	default n
 
 config MAC
-	bool
+	bool "Macintosh support"
 	default n
 
 config PARISC
-	bool
+	bool "PARISC"
 	default n
 
 config SGI_IP22
-	bool
+	bool "Support for SGI IP22 (Indy/Indigo2)"
 	default n
 
 config SGI_IP27
-	bool
+	bool "Support for SGI IP27 (Origin200/2000)"
 	default n
 
 config SGI_IP32
-	bool
+	bool "Support for SGI IP32 (O2) (EXPERIMENTAL)"
 	default n
 
 config SGI_NEWPORT_CONSOLE
-	bool
+	tristate "SGI Newport Console support"
 	default n
 
 config SPARC
-	bool
+	bool "SPARC"
 	default n
 
 config SPARC64
-	bool
+	bool "SPARC64"
 	default n
 
 config SUPERH
-	bool
+	bool "SUPERH"
 	default n
 
 config X86_VISWS
-	bool
+	bool "SGI 320/540 (Visual Workstation)"
 	default n
 

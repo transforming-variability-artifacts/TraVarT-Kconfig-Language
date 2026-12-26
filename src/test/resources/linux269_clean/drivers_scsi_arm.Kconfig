@@ -42,22 +42,22 @@ config SCSI_OAK1
 	depends on ARCH_ACORN && EXPERIMENTAL && SCSI
 
 config ARCH_A5K
-	bool
+	bool "A5000"
 	default n
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config ARCH_ARC
-	bool
+	bool "Archimedes"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config SCSI
-	bool
+	tristate "SCSI device support"
 	default n
 

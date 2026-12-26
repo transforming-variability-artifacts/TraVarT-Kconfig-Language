@@ -157,29 +157,29 @@ config NETPOLL_TRAP
 endmenu
 
 config CRYPTO
-	bool
+	bool "Cryptographic API"
 	default n
 
 config CRYPTO_MD5
-	bool
+	tristate "MD5 digest algorithm"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config IPV6_PRIVACY
-	bool
+	bool "IPv6: Privacy Extensions (RFC 3041) support"
 	default n
 
 config LLC
-	bool
+	tristate "LLC"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config XFRM
-	bool
+	bool "XFRM"
 	default n

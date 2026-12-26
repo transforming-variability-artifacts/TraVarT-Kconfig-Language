@@ -152,62 +152,62 @@ config USBPCWATCHDOG
 endmenu
 
 config ARCH_IXP2000
-	bool
+	bool "IXP2400/2800-based"
 	default n
 
 config ARCH_IXP4XX
-	bool
+	bool "IXP4xx-based"
 	default n
 
 config ARCH_NETWINDER
-	bool
+	bool "NetWinder"
 	default n
 
 config ARCH_PXA
-	bool
+	bool "PXA2xx-based"
 	default n
 
 config ARCH_SA1100
-	bool
+	bool "SA1100-based"
 	default n
 
 config ARCH_8XX
-	bool
+	bool "ARCH_8XX"
 	default n
 
 config FOOTBRIDGE
-	bool
+	bool "FOOTBRIDGE"
 	default n
 
 config IA64
-	bool
+	bool "IA64"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SGI_IP22
-	bool
+	bool "Support for SGI IP22 (Indy/Indigo2)"
 	default n
 
 config SPARC64
-	bool
+	bool "SPARC64"
 	default n
 
 config SUPERH
-	bool
+	bool "SUPERH"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 

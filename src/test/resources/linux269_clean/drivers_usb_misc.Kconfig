@@ -48,22 +48,22 @@ config USB_TEST
 	depends on USB && USB_DEVICEFS && EXPERIMENTAL
 
 config ATM
-	bool
+	tristate "Asynchronous Transfer Mode (ATM) (EXPERIMENTAL)"
 	default n
 
 config CRC32
-	bool
+	tristate "CRC32 functions"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config USB
-	bool
+	tristate "Support for Host-side USB"
 	default n
 
 config USB_DEVICEFS
-	bool
+	bool "USB device filesystem"
 	default n
 

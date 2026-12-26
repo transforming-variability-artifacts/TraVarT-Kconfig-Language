@@ -487,26 +487,26 @@ config PC
 	default y
 
 config ACPI
-	bool
+	bool "ACPI Support"
 	default n
 
 config ACPI_BOOT
-	bool
+	bool "ACPI_BOOT"
 	default n
 
 config EMBEDDED
-	bool
+	bool "Configure standard kernel features (for small systems)"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config PM
-	bool
+	bool "Power Management support"
 	default n
 
 config RTC
-	bool
+	tristate "Enhanced Real Time Clock Support"
 	default n
 

@@ -72,26 +72,26 @@ config RADIO_ZOLTRIX
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config SOUND_ACI_MIXER
-	bool
+	tristate "ACI mixer (miroSOUND PCM1-pro/PCM12/PCM20)"
 	default n
 
 config VIDEO_DEV
-	bool
+	tristate "Video For Linux"
 	default n
 

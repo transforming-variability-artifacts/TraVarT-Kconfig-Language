@@ -112,30 +112,30 @@ endmenu
 endif
 
 config ARCH_OMAP
-	bool
+	bool "TI OMAP"
 	default n
 
 config CPU_ARM925T
-	bool
+	bool "Support ARM925T processor"
 	default n
 
 config CPU_ARM926T
-	bool
+	bool "Support ARM926T processor"
 	default n
 
 config CPU_DCACHE_WRITETHROUGH
-	bool
+	bool "Force write through D-cache"
 	default n
 
 config LEDS
-	bool
+	bool "Timer and CPU usage LEDs"
 	default n
 
 config LEDS_CPU
-	bool
+	bool "CPU usage LED"
 	default n
 
 config LEDS_TIMER
-	bool
+	bool "Timer LED"
 	default n
 

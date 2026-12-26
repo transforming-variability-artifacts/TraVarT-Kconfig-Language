@@ -81,10 +81,10 @@ config BRIDGE_EBT_LOG
 endmenu
 
 config BRIDGE
-	bool
+	tristate "802.1d Ethernet Bridging"
 	default n
 
 config NETFILTER
-	bool
+	bool "Network packet filtering (replaces ipchains)"
 	default n
 

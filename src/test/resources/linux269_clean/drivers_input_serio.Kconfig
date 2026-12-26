@@ -57,54 +57,54 @@ config SERIO_RAW
 	depends on SERIO
 
 config ARCH_ACORN
-	bool
+	bool "ARCH_ACORN"
 	default n
 
 config ARCH_CLPS7500
-	bool
+	bool "Cirrus-CL-PS7500FE"
 	default n
 
 config ARCH_SHARK
-	bool
+	bool "Shark"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config ARM_AMBA
-	bool
+	bool "ARM_AMBA"
 	default n
 
 config FOOTBRIDGE_HOST
-	bool
+	bool "FOOTBRIDGE_HOST"
 	default n
 
 config GSC
-	bool
+	bool "VSC/GSC/HSC bus support"
 	default n
 
 config PARISC
-	bool
+	bool "PARISC"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config Q40
-	bool
+	bool "Q40/Q60 support"
 	default n
 
 config SA1111
-	bool
+	bool "SA1111"
 	default n
 
 config SGI_IP32
-	bool
+	bool "Support for SGI IP32 (O2) (EXPERIMENTAL)"
 	default n
 

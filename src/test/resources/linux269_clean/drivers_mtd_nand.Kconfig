@@ -64,54 +64,54 @@ config MTD_NAND_DISKONCHIP_BBTWRITE
 endmenu
 
 config ARCH_AUTCPU12
-	bool
+	bool "AUTCPU12"
 	default n
 
 config ARCH_EDB7312
-	bool
+	bool "ARCH_EDB7312"
 	default n
 
 config ARCH_OMAP
-	bool
+	bool "TI OMAP"
 	default n
 
 config ARCH_P720T
-	bool
+	bool "P720T"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config MTD
-	bool
+	tristate "Memory Technology Device (MTD) support"
 	default n
 
 config PPCHAMELEONEVB
-	bool
+	bool "PPCHAMELEONEVB"
 	default n
 
 config SOC_AU1550
-	bool
+	bool "SOC_AU1550"
 	default n
 
 config TOSHIBA_RBTX4925
-	bool
+	bool "TOSHIBA_RBTX4925"
 	default n
 
 config TOSHIBA_RBTX4925_MPLEX_NAND
-	bool
+	bool "TOSHIBA_RBTX4925_MPLEX_NAND"
 	default n
 
 config TOSHIBA_RBTX4938
-	bool
+	bool "TOSHIBA_RBTX4938"
 	default n
 
 config TOSHIBA_RBTX4938_MPLEX_NAND
-	bool
+	bool "TOSHIBA_RBTX4938_MPLEX_NAND"
 	default n
 

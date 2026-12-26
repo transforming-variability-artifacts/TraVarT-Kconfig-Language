@@ -195,46 +195,46 @@ config SND_SSCAPE
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config ISAPNP
-	bool
+	bool "ISA Plug and Play support"
 	default n
 
 config PPC
-	bool
+	bool "PPC"
 	default n
 
 config SND
-	bool
+	tristate "Advanced Linux Sound Architecture"
 	default n
 
 config SND_HWDEP
-	bool
+	tristate "SND_HWDEP"
 	default n
 
 config SND_MPU401_UART
-	bool
+	tristate "SND_MPU401_UART"
 	default n
 
 config SND_OPL3_LIB
-	bool
+	tristate "SND_OPL3_LIB"
 	default n
 
 config SND_OPL4_LIB
-	bool
+	tristate "SND_OPL4_LIB"
 	default n
 
 config SND_PCM
-	bool
+	tristate "SND_PCM"
 	default n
 
 config SND_RAWMIDI
-	bool
+	tristate "SND_RAWMIDI"
 	default n
 

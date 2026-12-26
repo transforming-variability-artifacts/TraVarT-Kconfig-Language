@@ -660,30 +660,30 @@ endmenu
 
 # Stub added manually
 config CPU_4XX
-	bool
+	bool "CPU_4XX"
 	default n
 
 config ADB_PMU
-	bool
+	bool "Support for PMU  based PowerMacs"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config MPC8560
-	bool
+	bool "MPC8560"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config STB03xxx
-	bool
+	bool "STB03xxx"
 	default n
 
 config UART0_TTYS1
-	bool
+	bool "UART1"
 	default n
 

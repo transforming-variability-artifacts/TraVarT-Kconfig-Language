@@ -329,6 +329,6 @@ config PM
 endmenu
 
 config PILOT5
-	bool
+	bool "PILOT5"
 	default n
 

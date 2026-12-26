@@ -160,26 +160,26 @@ endmenu
 
 # Stub added manually
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 
 config ATM
-	bool
+	tristate "Asynchronous Transfer Mode (ATM) (EXPERIMENTAL)"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config NETDEVICES
-	bool
+	bool "Network device support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SBUS
-	bool
+	bool "SBUS"
 	default n
 

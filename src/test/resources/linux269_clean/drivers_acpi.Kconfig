@@ -137,50 +137,50 @@ config X86_PM_TIMER
 endmenu
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config IA64
-	bool
+	bool "IA64"
 	default n
 
 config IA64_HP_SIM
-	bool
+	bool "Ski-simulator"
 	default n
 
 config IA64_SGI_SN
-	bool
+	bool "IA64_SGI_SN"
 	default n
 
 config NUMA
-	bool
+	bool "NUMA Support (EXPERIMENTAL)"
 	default n
 
 config PM
-	bool
+	bool "Power Management support"
 	default n
 
 config PROC_FS
-	bool
+	bool "/proc file system support"
 	default n
 
 config STANDALONE
-	bool
+	bool "Select only drivers that don't need compile-time external firmware"
 	default n
 
 config X86
-	bool
+	bool "X86"
 	default n
 
 config X86_64
-	bool
+	bool "X86_64"
 	default n
 
 config X86_HT
-	bool
+	bool "X86_HT"
 	default n
 
 config X86_VISWS
-	bool
+	bool "SGI 320/540 (Visual Workstation)"
 	default n
 

@@ -55,46 +55,46 @@ config SMCTR
 endmenu
 
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config CCW
-	bool
+	bool "CCW"
 	default n
 
 config FW_LOADER
-	bool
+	tristate "Hotplug firmware loading support"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config LLC
-	bool
+	tristate "LLC"
 	default n
 
 config MCA
-	bool
+	bool "MCA support"
 	default n
 
 config MCA_LEGACY
-	bool
+	bool "Legacy MCA API Support"
 	default n
 
 config NETDEVICES
-	bool
+	bool "Network device support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 

@@ -52,26 +52,26 @@ config SND_MPU401
 endmenu
 
 config SND
-	bool
+	tristate "Advanced Linux Sound Architecture"
 	default n
 
 config SND_HWDEP
-	bool
+	tristate "SND_HWDEP"
 	default n
 
 config SND_PCM
-	bool
+	tristate "SND_PCM"
 	default n
 
 config SND_RAWMIDI
-	bool
+	tristate "SND_RAWMIDI"
 	default n
 
 config SND_SEQUENCER
-	bool
+	tristate "Sequencer support"
 	default n
 
 config SND_TIMER
-	bool
+	tristate "SND_TIMER"
 	default n
 

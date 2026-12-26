@@ -66,30 +66,30 @@ config IEEE1394_AMDTP
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config I2C_ALGOBIT
-	bool
+	tristate "I2C bit-banging interfaces"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SCSI
-	bool
+	tristate "SCSI device support"
 	default n
 

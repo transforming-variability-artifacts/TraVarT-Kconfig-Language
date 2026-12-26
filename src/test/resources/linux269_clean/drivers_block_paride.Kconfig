@@ -94,14 +94,14 @@ config PARIDE_ON26
 	depends on PARIDE
 
 config EXPERIMENTAL
-	bool
+	bool "Prompt for development and/or incomplete code/drivers"
 	default n
 
 config PARIDE
-	bool
+	tristate "Parallel port IDE device support"
 	default n
 
 # Stub added manually
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n

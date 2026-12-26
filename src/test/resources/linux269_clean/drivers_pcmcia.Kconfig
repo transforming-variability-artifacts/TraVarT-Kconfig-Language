@@ -56,34 +56,34 @@ config PCMCIA_PROBE # auxiliary if in default statement removed
 endmenu
 
 config ARCH_PXA
-	bool
+	bool "PXA2xx-based"
 	default n
 
 config ARCH_SA1100
-	bool
+	bool "SA1100-based"
 	default n
 
 config ARM
-	bool
+	bool "ARM"
 	default n
 
 config HD64465
-	bool
+	bool "Hitachi HD64465 companion chip support"
 	default n
 
 config HOTPLUG
-	bool
+	bool "Support for hot-pluggable devices"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config PCI
-	bool
+	bool "PCI support"
 	default n
 
 config SA1111
-	bool
+	bool "SA1111"
 	default n
 

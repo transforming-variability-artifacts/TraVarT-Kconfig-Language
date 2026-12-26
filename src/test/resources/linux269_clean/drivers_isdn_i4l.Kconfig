@@ -44,30 +44,30 @@ config ISDN_DIVERSION
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config INET
-	bool
+	bool "TCP/IP networking"
 	default n
 
 config ISDN
-	bool
+	tristate "ISDN support"
 	default n
 
 config ISDN_I4L
-	bool
+	tristate "Old ISDN4Linux (obsolete)"
 	default n
 
 config NET
-	bool
+	bool "Networking support"
 	default n
 
 config X25
-	bool
+	tristate "CCITT X.25 Packet Layer (EXPERIMENTAL)"
 	default n
 

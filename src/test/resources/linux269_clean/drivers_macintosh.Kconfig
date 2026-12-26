@@ -82,38 +82,38 @@ config ANSLCD
 endmenu
 
 config BROKEN
-	bool
+	bool "BROKEN"
 	default n
 
 config I2C
-	bool
+	tristate "I2C support"
 	default n
 
 config I2C_KEYWEST
-	bool
+	tristate "Powermac Keywest I2C interface"
 	default n
 
 config INPUT
-	bool
+	tristate "Input devices (needed for keyboard, mouse, ...)"
 	default n
 
 config MAC
-	bool
+	bool "Macintosh support"
 	default n
 
 config PPC
-	bool
+	bool "PPC"
 	default n
 
 config PPC_CHRP
-	bool
+	bool "PPC_CHRP"
 	default n
 
 config PPC_PMAC
-	bool
+	bool "  Apple G5 based machines"
 	default n
 
 config PPC_PMAC64
-	bool
+	bool "PPC_PMAC64"
 	default n
 

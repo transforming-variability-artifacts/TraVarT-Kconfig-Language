@@ -52,27 +52,27 @@ config YAM
 	depends on AX25
 
 config AX25
-	bool
+	tristate "Amateur Radio AX.25 Level 2 protocol"
 	default n
 
 config BROKEN_ON_SMP
-	bool
+	bool "BROKEN_ON_SMP"
 	default n
 
 config CRC_CCITT
-	bool
+	tristate "CRC-CCITT functions"
 	default n
 
 config ISA
-	bool
+	bool "ISA support"
 	default n
 
 config PARPORT
-	bool
+	tristate "Parallel port support"
 	default n
 
 # Stub added manually
 config ARCH_64BIT
-	bool
+	bool "ARCH_64BIT"
 	default n
 
