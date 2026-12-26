@@ -24,6 +24,8 @@ public abstract class KconfigNode implements IConfigurable {
 	private boolean immutable = false;
 	private boolean optional = true;
 	private String name;
+	/** Text shown to the user, null if the user cannot see the node. */
+	private String prompt;
 	private KconfigMenuNode enclosingNode; // TODO How to model menuconfig value nodes?
 
 	protected KconfigNode() {
@@ -46,6 +48,20 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public KconfigNode getEnclosingNode() {
 		return enclosingNode;
+	}
+
+	/**
+	 * Returns the text that Kconfig shows to the user.
+	 *
+	 * @return the prompt, or null if the node has none. The user cannot choose
+	 *         such a node.
+	 */
+	public String getPrompt() {
+		return prompt;
+	}
+
+	public void setPrompt(String prompt) {
+		this.prompt = prompt;
 	}
 
 	public boolean isOptional() {

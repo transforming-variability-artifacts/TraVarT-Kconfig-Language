@@ -51,6 +51,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
+import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
@@ -189,11 +190,14 @@ public class KconfigModelOneWayGraphTransformer {
 	private KconfigNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
+		initial.setPrompt(KconfigPrompts.fromFeature(current));
 		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
 		if (TraVarTUtils.hasGroup(current, GroupType.ALTERNATIVE)) {
 			for (int i = 0; i < TraVarTUtils.countGroup(current, GroupType.ALTERNATIVE); i++) {
 				// Avoid tristate config symbols, use boolean choice block for alt groups
 				KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), enclosing);
+				// A choice without a prompt is never visible
+				node.setPrompt(node.getName());
 				post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
 				post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
 				graph.nodes().put(node.getName(), node);
@@ -208,6 +212,7 @@ public class KconfigModelOneWayGraphTransformer {
 			for (int i = 0; i < TraVarTUtils.countGroup(current, GroupType.OR); i++) {
 				// FIXME Unclear how node enclosures are defined for the group-specific choice blocks
 				KconfigBooleanChoice node = new KconfigBooleanChoice("CH_" + i + "_" + current.getFeatureName(), null);
+				node.setPrompt(node.getName());
 				post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
 				post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
 				graph.nodes().put(node.getName(), node);
@@ -230,6 +235,7 @@ public class KconfigModelOneWayGraphTransformer {
 					graph.dependencies().put(firstChoice, MutablePair.of(f.variable(nodeOptions.getName()), true));
 					post(new AdditionalConstraintEvent(Instant.now(), firstChoice.getName(), this.hashCode(), 1), Level.DEBUG);
 					KconfigBooleanNode optNode = new KconfigBooleanNode("OPT_" + childFeature.getFeatureName(), null);
+					optNode.setPrompt(firstChoice.getPrompt());
 					post(new NewFeatureEvent(Instant.now(), optNode.getName(), this.hashCode()), Level.INFO);
 					graph.nodes().put(optNode.getName(), optNode);
 					graph.dependencies().put(optNode, MutablePair.of(f.not(f.variable(firstChoice.getName())), false));

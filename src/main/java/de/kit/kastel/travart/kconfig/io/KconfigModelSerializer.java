@@ -52,7 +52,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				switch (node) {
 				case KconfigBooleanChoice bc:
 					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");					
-					writer.append("\t".repeat(tabulation+1) + "bool\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
 					processDependencies(km, bc, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(bc.getSubgraph(km))) {
 						LOGGER.info("Calculated subgraph for " + bc.getName() + ", now serializing " + child.getName() + " from subgraph!");
@@ -62,7 +62,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					break;
 				case KconfigTristateChoice tc:
 					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");
-					writer.append("\t".repeat(tabulation+1) + "tristate\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("tristate", node) + "\n");
 					processDependencies(km, tc, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(tc.getSubgraph(km))) {
 						LOGGER.info("Calculated subgraph for " + tc.getName() + ", now serializing " + child.getName() + " from subgraph!");
@@ -96,19 +96,19 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				writer.append("\t".repeat(tabulation) + "config " + node.getName() + "\n");
 				switch (node) {
 				case KconfigBooleanNode b:
-					writer.append("\t".repeat(tabulation+1) + "bool\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
 					processDependencies(km, b, writer, tabulation+1);
 					break;
 				case KconfigIntNode i:
-					writer.append("\t".repeat(tabulation+1) + "int\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("int", node) + "\n");
 					processDependencies(km, i, writer, tabulation+1);
 					break;
 				case KconfigTristateNode t:
-					writer.append("\t".repeat(tabulation+1) + "tristate\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("tristate", node) + "\n");
 					processDependencies(km, t, writer, tabulation+1);
 					break;
 				case KconfigStringNode s:
-					writer.append("\t".repeat(tabulation+1) + "string\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("string", node) + "\n");
 					processDependencies(km, s, writer, tabulation+1);
 					break;
 				default:
@@ -131,6 +131,16 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				writer.append("\n");
 			}
 		}
+
+	/**
+	 * Without a prompt, the user cannot see or change a symbol in Kconfig.
+	 */
+	private static String typeWithPrompt(String type, KconfigNode node) {
+		if (node.getPrompt() == null) {
+			return type;
+		}
+		return type + " \"" + node.getPrompt().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+	}
 
 	private String detoxDependencyExpression(String dependencyExpression) {
 		// TODO Find all discrepancies between LogicNG and Kconfig expression syntax

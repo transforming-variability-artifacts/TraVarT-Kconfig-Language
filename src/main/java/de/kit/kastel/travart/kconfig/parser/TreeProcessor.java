@@ -27,6 +27,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.ListUtils;
 import org.apache.commons.collections4.PredicateUtils;
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
@@ -67,9 +68,11 @@ public class TreeProcessor {
 	public void processAST(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		if (null == ast.getParent()) {
 			// This is the root of our parse tree. Traverse through the children
-			for (Object child : ast.getChildren()) {
+			// With only one statement in the file, the root is this statement itself
+			List<?> statements = ast.isNil() ? ast.getChildren() : List.of(ast);
+			for (Object child : statements) {
 				assert !immediateEnclosure;
-				processAST((CommonTree) child, null, false);
+				processStatement((CommonTree) child, null, false);
 			}
 			// Close all nodes once we are done traversing
 			graph.nodes().values().removeIf(Objects::isNull);
@@ -88,6 +91,10 @@ public class TreeProcessor {
 			sortDependencies();
 			return;
 		}
+		processStatement(ast, enclosingNode, immediateEnclosure);
+	}
+
+	private void processStatement(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		switch (ast.getType()) {
 		case LKCParser.CONFIG, LKCParser.MENUCONFIG:
 			// "config" rule: Plain config symbol
@@ -166,6 +173,7 @@ public class TreeProcessor {
 		String nodeName = ast.getChild(0).getText();
 		KconfigMenuNode cs = null;
 		// Because we know that we are parsing a choice block, we can explicitly type cs as KconfigMenuNode
+		String prompt = null;
 		KconfigUnknownNode placeholder;
 		// This try block is duplicated across methods...
 		try {
@@ -196,9 +204,14 @@ public class TreeProcessor {
 			case LKCParser.T__51:
 				// "bool" is an alias for "boolean" (nevertheless valid syntax)
 				cs = new KconfigBooleanChoice(nodeName, enclosingNode);
+				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
 			case LKCParser.T__54:
 				cs = new KconfigTristateChoice(nodeName, enclosingNode);
+				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
+				break;
+			case LKCParser.PROMPT:
+				prompt = readPrompt(option);
 				break;
 			case LKCParser.CONFIG:
 				processConfigSymbol(option, cs, true);
@@ -207,6 +220,9 @@ public class TreeProcessor {
 				if (!cs.isOptional())
 					cs.toggleOptional();
 			}
+		}
+		if (Objects.nonNull(cs)) {
+			cs.setPrompt(prompt);
 		}
 		if (!Objects.isNull(placeholder))
 			redirectDependencies(placeholder, cs);
@@ -223,6 +239,7 @@ public class TreeProcessor {
 		 */
 		String nodeName = ast.getChild(0).getText();
 		KconfigNode cs = null;
+		String prompt = null;
 		KconfigUnknownNode placeholder;
 		try {
 			// FIXME Smelly code
@@ -252,11 +269,19 @@ public class TreeProcessor {
 			case LKCParser.T__51:
 				// "bool" is an alias for "boolean" (nevertheless valid syntax)
 				cs = new KconfigBooleanNode(nodeName, enclosingNode);
+				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
 			case LKCParser.T__54:
 				cs = new KconfigTristateNode(nodeName, enclosingNode);
+				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
+				break;
+			case LKCParser.PROMPT:
+				prompt = readPrompt(option);
 				break;
 			}
+		}
+		if (Objects.nonNull(cs)) {
+			cs.setPrompt(prompt);
 		}
 		if (!Objects.isNull(placeholder))
 			redirectDependencies(placeholder, cs);
@@ -269,6 +294,24 @@ public class TreeProcessor {
 			enclosingNode.contents.add(cs);
 		}
 		graph.nodes().put(nodeName, cs);
+	}
+
+	/**
+	 * Reads the prompt of an option, for example of <code>bool "Text"</code> or
+	 * <code>prompt "Text"</code>. The condition of a prompt is not supported yet.
+	 *
+	 * @return the text without quotes and escape characters, or null if there is
+	 *         none
+	 */
+	private static String readPrompt(CommonTree option) {
+		if (option.getChildCount() == 0) {
+			return null;
+		}
+		int type = option.getChild(0).getType();
+		if (type != LKCParser.WORD && type != LKCParser.WORD_QUOTE) {
+			return null;
+		}
+		return option.getChild(0).getText().replaceAll("\\\\(.)", "$1");
 	}
 
 	/***

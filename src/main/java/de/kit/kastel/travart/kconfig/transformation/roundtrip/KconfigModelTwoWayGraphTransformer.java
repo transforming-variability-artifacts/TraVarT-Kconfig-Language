@@ -46,6 +46,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
+import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group.GroupType;
@@ -213,6 +214,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			return;
 		}
 		Feature feature = factory.createFeature(node.getName());
+		KconfigPrompts.addToFeature(node, feature);
 		GroupType gt;
 		if (node.isOptional()) {
 			gt = GroupType.OPTIONAL;
@@ -387,10 +389,11 @@ public class KconfigModelTwoWayGraphTransformer {
 						"Model contains constraint with composite left-side, not supported!");
 			}
 			// Is the currently processed implication marked as a select dependency? Compare attributes
-			int selectMarker = (int) ObjectUtils.defaultIfNull(TraVarTUtils.getAttributeValue(
+			// The marker is an Integer, or a Long if the model was read from a file
+			Number selectMarker = (Number) ObjectUtils.defaultIfNull(TraVarTUtils.getAttributeValue(
 					TraVarTUtils.getFeature(model, sourceNodes.getFirst().getName()), SELECT_MARKER), -99);
 			kmodel.getInnerGraph().dependencies().put(sourceNodes.getFirst(),
-					MutablePair.of(targetExp, selectMarker == model.getOwnConstraints().indexOf(ccc)));
+					MutablePair.of(targetExp, selectMarker.intValue() == model.getOwnConstraints().indexOf(ccc)));
 		}
 		return kmodel;
 	}
@@ -399,7 +402,7 @@ public class KconfigModelTwoWayGraphTransformer {
 	private static KconfigNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		KconfigNode node = null;
-		if (current.getFeatureName() == ROOT_NODE_NAME) {
+		if (ROOT_NODE_NAME.equals(current.getFeatureName())) {
 			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.OPTIONAL, 0).getFeatures()) {
 				processFeature(feat, null, graph);
 			}
@@ -455,8 +458,12 @@ public class KconfigModelTwoWayGraphTransformer {
 		} else {
 			node = new KconfigBooleanNode(current.getFeatureName(), enclosing);
 		}
-		// Hidden feature has `depends on $false`
-		if (TraVarTUtils.isHidden(current)) {
+		if (KconfigPrompts.canHavePrompt(node)) {
+			node.setPrompt(KconfigPrompts.fromFeature(current));
+		}
+		// Hidden only because of a missing prompt? Otherwise it had `depends on $false`
+		boolean promptMissing = KconfigPrompts.canHavePrompt(node) && node.getPrompt() == null;
+		if (TraVarTUtils.isHidden(current) && !promptMissing) {
 			graph.dependencies().put(node, MutablePair.of(f.falsum(), false));
 		}
 		// The if block above should initialize `node` in all cases

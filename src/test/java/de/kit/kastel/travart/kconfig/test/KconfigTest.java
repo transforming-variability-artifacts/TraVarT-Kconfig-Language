@@ -33,6 +33,7 @@ import at.jku.cps.travart.core.io.UVLDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
@@ -99,6 +100,9 @@ class KconfigTest {
 					.deserializeFromFile(kcFile);
 			model.setName(kcFile.getName().toString());
 			model.setSourceFile(kcFile.getAbsolutePath().toString());
+			// UVL cannot store a single quote yet, see KconfigPrompts
+			model.getNodes().stream().filter(n -> n.getPrompt() != null)
+					.forEach(n -> n.setPrompt(KconfigPrompts.toUvlText(n.getPrompt())));
 			KconfigModelRoundtripTransformer rtt = new KconfigModelRoundtripTransformer();
 			FeatureModel fm = rtt.transform(model);
 			KconfigModel rtResult = rtt.transform(fm);
