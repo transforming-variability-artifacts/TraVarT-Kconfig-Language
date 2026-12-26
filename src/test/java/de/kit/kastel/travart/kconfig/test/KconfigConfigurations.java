@@ -131,6 +131,8 @@ final class KconfigConfigurations {
 				symbols.put(rest, current);
 				if (choice != null) {
 					choice.members.add(rest);
+					// The if blocks inside the choice
+					blocks.stream().takeWhile(b -> b != choice).map(b -> b.dependencyTexts).forEach(current.dependencyTexts::addAll);
 				}
 			}
 			case "endchoice" -> removeSubmenus(blocks.pop());
@@ -141,6 +143,7 @@ final class KconfigConfigurations {
 					choices.add(current);
 				} else if (words[0].equals("if")) {
 					current.dependencies.add(KconfigExpression.parse(rest));
+					current.dependencyTexts.add(rest);
 				}
 				blocks.push(current);
 			}

@@ -16,7 +16,10 @@ package de.kit.kastel.travart.kconfig.io;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -32,12 +35,12 @@ import de.kit.kastel.travart.kconfig.model.*;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
-import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigIfNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.*;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
+import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
 
 public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 	
@@ -56,10 +59,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					writeDefaults(node, writer, tabulation+1);
 					writeOptional(bc, writer, tabulation+1);
 					processDependencies(km, bc, writer, tabulation+1);
-					for (KconfigNode child : getDefinitionOrder(bc.getSubgraph(km))) {
-						LOGGER.info("Calculated subgraph for " + bc.getName() + ", now serializing " + child.getName() + " from subgraph!");
-						serialize(km, writer, child, tabulation+1);
-					}
+					writeAll(km, writer, getDefinitionOrder(bc.getSubgraph(km)), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endchoice\n\n");
 					break;
 				case KconfigTristateChoice tc:
@@ -68,19 +68,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					writeDefaults(node, writer, tabulation+1);
 					writeOptional(tc, writer, tabulation+1);
 					processDependencies(km, tc, writer, tabulation+1);
-					for (KconfigNode child : getDefinitionOrder(tc.getSubgraph(km))) {
-						LOGGER.info("Calculated subgraph for " + tc.getName() + ", now serializing " + child.getName() + " from subgraph!");
-						serialize(km, writer, child, tabulation+1);
-					}
+					writeAll(km, writer, getDefinitionOrder(tc.getSubgraph(km)), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endchoice\n\n");
-					break;
-				case KconfigIfNode cond:
-					writer.append("\t".repeat(tabulation) + "if " + KconfigExpressions.write(cond.getCondition()) + "\n");
-					for (KconfigNode child : getDefinitionOrder(cond.getSubgraph(km))) {
-						LOGGER.info("Calculated subgraph for " + cond.getName() + ", now serializing " + child.getName() + " from subgraph!");
-						serialize(km, writer, child, tabulation+1);
-					}
-					writer.append("\t".repeat(tabulation) + "endif\n\n");
 					break;
 				case KconfigMenuconfigNode mc:
 					writer.append("menuconfig " + node.getName() + "\n");
@@ -89,10 +78,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					LOGGER.debug("Matched default case for KconfigMenuNode, hoping for actual menu block...");
 					writer.append("\t".repeat(tabulation) + "menu " + quote(node.getName()) + "\n");
 					processDependencies(km, menuNode, writer, tabulation+1);
-					for (KconfigNode child : getDefinitionOrder(menuNode.getSubgraph(km))) {
-						LOGGER.info("Calculated subgraph for " + node.getName() + ", now serializing " + child.getName() + " from subgraph!");
-						serialize(km, writer, child, tabulation+1);
-					}
+					writeAll(km, writer, getDefinitionOrder(menuNode.getSubgraph(km)), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endmenu\n\n");
 				}
 			} else if (node instanceof KconfigValueNode) {
@@ -129,7 +115,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 
 		private void processDependencies(final KconfigModel km, KconfigNode node, StringBuilder writer, int tabulation) {
 			if (km.getDependencies().keySet().contains(node)) {
-				for (MutablePair<Formula, Boolean> dep : km.getDependencies().get(node)) {
+				List<MutablePair<Formula, Boolean>> all = km.getInnerGraph().dependencies().get(node);
+				for (MutablePair<Formula, Boolean> dep : KconfigIfBlocks.otherDependencies(node, all).orElse(all)) {
 					if (dep.right) {
 						for (String select : KconfigExpressions.writeSelects(dep.left)) {
 							writer.append("\t".repeat(tabulation) + select + "\n");
@@ -141,6 +128,40 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				writer.append("\n");
 			}
 		}
+
+	/**
+	 * Writes several nodes, and the <code>if</code> blocks around them. All nodes of
+	 * a block are written together. The order of the definitions has no meaning in
+	 * Kconfig.
+	 *
+	 * @param depth the number of blocks that are already open
+	 */
+	private void writeAll(KconfigModel km, StringBuilder writer, List<KconfigNode> nodes, int depth, int tabulation)
+			throws NotSupportedVariabilityTypeException {
+		Map<String, List<KconfigNode>> blocks = new HashMap<>();
+		for (KconfigNode node : nodes) {
+			findIfBlock(km, node, depth).ifPresent(b -> blocks.computeIfAbsent(b, x -> new ArrayList<>()).add(node));
+		}
+		for (KconfigNode node : nodes) {
+			Optional<String> block = findIfBlock(km, node, depth);
+			if (block.isEmpty()) {
+				serialize(km, writer, node, tabulation);
+				continue;
+			}
+			List<KconfigNode> content = blocks.remove(block.get());
+			if (content != null) {
+				writer.append("\t".repeat(tabulation)).append("if ").append(block.get()).append("\n\n");
+				writeAll(km, writer, content, depth + 1, tabulation + 1);
+				writer.append("\t".repeat(tabulation)).append("endif\n\n");
+			}
+		}
+	}
+
+	private static Optional<String> findIfBlock(KconfigModel km, KconfigNode node, int depth) {
+		boolean isInBlock = node.getIfBlocks().size() > depth
+				&& KconfigIfBlocks.otherDependencies(node, km.getInnerGraph().dependencies().get(node)).isPresent();
+		return isInBlock ? Optional.of(node.getIfBlocks().get(depth)) : Optional.empty();
+	}
 
 	private static void writeDefaults(KconfigNode node, StringBuilder writer, int tabulation) {
 		for (String value : node.getDefaults()) {
@@ -257,9 +278,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 	@Override
 	public String serialize(KconfigModel model) throws NotSupportedVariabilityTypeException {
 		StringBuilder builder = new StringBuilder();
-		for (KconfigNode node : getDefinitionOrderWithoutChildren(model.getInnerGraph())) {
-			serialize(model, builder, node, 0);
-		}
+		writeAll(model, builder, getDefinitionOrderWithoutChildren(model.getInnerGraph()), 0, 0);
 		return builder.toString();
 	}
 }

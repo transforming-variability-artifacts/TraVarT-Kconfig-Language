@@ -335,6 +335,10 @@ endif
 
 endmenu
 
+config 8xx
+	bool "8xx"
+	default n
+
 config ADB_PMU
 	bool "Support for PMU  based PowerMacs"
 	default n

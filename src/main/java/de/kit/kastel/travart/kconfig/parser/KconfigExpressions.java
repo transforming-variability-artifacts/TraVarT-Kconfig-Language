@@ -99,7 +99,7 @@ public final class KconfigExpressions {
 		return value + " if " + conditionToText(option.getChild(1).getChild(0));
 	}
 
-	private static String conditionToText(final Tree condition) {
+	static String conditionToText(final Tree condition) {
 		return switch (condition.getType()) {
 		case LKCParser.OR -> conditionToText(condition.getChild(0)) + " || " + conditionToText(condition.getChild(1));
 		case LKCParser.AND -> operandToText(condition.getChild(0)) + " && " + operandToText(condition.getChild(1));

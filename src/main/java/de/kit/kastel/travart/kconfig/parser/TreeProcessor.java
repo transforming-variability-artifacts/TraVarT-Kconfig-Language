@@ -49,6 +49,8 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 public class TreeProcessor {
 	
 	private final FormulaFactory factory = new FormulaFactory();
+	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
+	private Deque<Tree> ifBlocks = new ArrayDeque<>();
 
 	private final KconfigGraph graph = new KconfigGraph(new HashMap<String, KconfigNode>(),
 			new ArrayListValuedHashMap<KconfigNode, MutablePair<Formula, Boolean>>());
@@ -104,6 +106,29 @@ public class TreeProcessor {
 		case LKCParser.MENU:
 			processMenu(ast, enclosingNode, immediateEnclosure);
 			break;
+		case LKCParser.IF:
+			ifBlocks.addLast(ast.getChild(0));
+			contentOfIf(ast).forEach(child -> processStatement(child, enclosingNode, immediateEnclosure));
+			ifBlocks.removeLast();
+			break;
+		}
+	}
+
+	private static List<CommonTree> contentOfIf(CommonTree ifBlock) {
+		List<?> content = ifBlock.getChildCount() > 1 ? ((CommonTree) ifBlock.getChild(1)).getChildren() : null;
+		return ListUtils.emptyIfNull(content).stream().map(CommonTree.class::cast).toList();
+	}
+
+	/**
+	 * In Kconfig, an <code>if</code> block is a short form of <code>depends on</code>
+	 * for every element in it. The content of a menu or choice does not need this,
+	 * because it already depends on the menu or choice.
+	 */
+	private void addIfBlocks(KconfigNode node) {
+		// Int, hex and string symbols are not supported yet, there is no node for them
+		if (node != null && !ifBlocks.isEmpty()) {
+			ifBlocks.forEach(condition -> addDependency(node, KconfigExpressions.read(condition, factory), false));
+			node.setIfBlocks(ifBlocks.stream().map(KconfigExpressions::conditionToText).toList());
 		}
 	}
 
@@ -149,6 +174,9 @@ public class TreeProcessor {
 		// Handling of placeholders shouldn't be necessary for menu blocks
 		String nodeName = ast.getChild(0).getText();
 		KconfigMenuNode cs = new KconfigMenuNode(nodeName, enclosingNode);
+		addIfBlocks(cs);
+		Deque<Tree> ifBlocksOutside = ifBlocks;
+		ifBlocks = new ArrayDeque<>();
 		for (Object child : ast.getChildren()) {
 			CommonTree option = (CommonTree) child;
 			switch (option.getType()) {
@@ -163,6 +191,7 @@ public class TreeProcessor {
 				break;
 			}
 		}
+		ifBlocks = ifBlocksOutside;
 		if (immediateEnclosure) enclosingNode.addContent(cs);
 		graph.nodes().put(nodeName, cs);
 	}
@@ -180,6 +209,9 @@ public class TreeProcessor {
 		case LKCParser.TRISTATE -> new KconfigTristateChoice(nodeName, enclosingNode);
 		default -> null;
 		};
+		addIfBlocks(cs);
+		Deque<Tree> ifBlocksOutside = ifBlocks;
+		ifBlocks = new ArrayDeque<>();
 		for (Object child : ast.getChildren()) {
 			/*
 			 * We have to iterate over Objects because the CommonTree class does not have a
@@ -210,17 +242,8 @@ public class TreeProcessor {
 			case LKCParser.DEFAULT:
 				defaults.add(KconfigExpressions.toText(option));
 				break;
-			case LKCParser.CONFIG:
-				if (isBelowSymbolBefore(option, symbolsBefore)) {
-					// Kconfig shows it below the other symbol, it cannot be selected instead of it
-					processConfigSymbol(option, enclosingNode, immediateEnclosure);
-				} else {
-					processConfigSymbol(option, cs, true);
-				}
-				symbolsBefore.push(option.getChild(0).getText());
-				break;
-			case LKCParser.COMMENT:
-				isBelowSymbolBefore(option, symbolsBefore);
+			case LKCParser.CONFIG, LKCParser.COMMENT, LKCParser.IF:
+				processChoiceContent(option, cs, symbolsBefore, ifBlocksOutside, enclosingNode, immediateEnclosure);
 				break;
 			case LKCParser.OPTIONAL:
 				cs.setOptional(true);
@@ -232,10 +255,38 @@ public class TreeProcessor {
 			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
 		}
+		ifBlocks = ifBlocksOutside;
 		if (!Objects.isNull(placeholder))
 			redirectDependencies(placeholder, cs);
 		if (immediateEnclosure) enclosingNode.addContent(cs);
 		graph.nodes().put(nodeName, cs);
+	}
+
+	private void processChoiceContent(CommonTree statement, KconfigChoice choice, Deque<String> symbolsBefore,
+			Deque<Tree> ifBlocksOutside, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
+		if (statement.getType() == LKCParser.IF) {
+			ifBlocks.addLast(statement.getChild(0));
+			contentOfIf(statement).forEach(child -> processChoiceContent(child, choice, symbolsBefore, ifBlocksOutside,
+					enclosingNode, immediateEnclosure));
+			ifBlocks.removeLast();
+			return;
+		}
+		boolean isBelowOther = isBelowSymbolBefore(statement, symbolsBefore);
+		if (statement.getType() != LKCParser.CONFIG) {
+			return;
+		}
+		if (isBelowOther) {
+			// Kconfig shows it below the other symbol, it cannot be selected instead of it.
+			// It is placed outside of the choice, so the blocks around the choice are needed too
+			Deque<Tree> ifBlocksInside = ifBlocks;
+			ifBlocks = new ArrayDeque<>(ifBlocksOutside);
+			ifBlocks.addAll(ifBlocksInside);
+			processConfigSymbol(statement, enclosingNode, immediateEnclosure);
+			ifBlocks = ifBlocksInside;
+		} else {
+			processConfigSymbol(statement, choice, true);
+		}
+		symbolsBefore.push(statement.getChild(0).getText());
 	}
 
 	/**
@@ -246,15 +297,18 @@ public class TreeProcessor {
 	 * @param symbolsBefore the symbols that the next one can be below, the last one
 	 *                      first. All symbols that are finished are removed.
 	 */
-	private static boolean isBelowSymbolBefore(CommonTree symbol, Deque<String> symbolsBefore) {
+	private boolean isBelowSymbolBefore(CommonTree symbol, Deque<String> symbolsBefore) {
 		while (!symbolsBefore.isEmpty() && !dependsOn(symbol, symbolsBefore.peek())) {
 			symbolsBefore.pop();
 		}
 		return !symbolsBefore.isEmpty();
 	}
 
-	/** Checks the <code>depends on</code> lines and the condition of the prompt. */
-	private static boolean dependsOn(CommonTree symbol, String name) {
+	/** Checks the <code>if</code> blocks, the <code>depends on</code> lines and the condition of the prompt. */
+	private boolean dependsOn(CommonTree symbol, String name) {
+		if (ifBlocks.stream().anyMatch(condition -> KconfigExpressions.requires(condition, name))) {
+			return true;
+		}
 		for (Object child : symbol.getChildren()) {
 			CommonTree option = (CommonTree) child;
 			if (option.getChildCount() == 0) {
@@ -287,6 +341,7 @@ public class TreeProcessor {
 		case LKCParser.TRISTATE -> new KconfigTristateNode(nodeName, enclosingNode);
 		default -> null;
 		};
+		addIfBlocks(cs);
 		for (Object child : ast.getChildren()) {
 			/*
 			 * We have to iterate over Objects because the CommonTree class does not have a
@@ -396,6 +451,10 @@ public class TreeProcessor {
 	private void processDependency(KconfigNode cs, CommonTree option, boolean reverseDependency) {
 		Formula parsedTarget = reverseDependency ? KconfigExpressions.readSelect(option, factory)
 				: KconfigExpressions.read(option.getChild(0), factory);
+		addDependency(cs, parsedTarget, reverseDependency);
+	}
+
+	private void addDependency(KconfigNode cs, Formula parsedTarget, boolean reverseDependency) {
 		// Check if the target node is already present
 		for (Variable nodeVar : parsedTarget.variables()) {
 			if (graph.nodes().get(nodeVar.name()) == null) {

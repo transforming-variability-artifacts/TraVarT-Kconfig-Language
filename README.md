@@ -39,6 +39,7 @@ In short:
 |Attribute `prompt`|Text shown to the user, `bool "Text"`|
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|
+|Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
 |Alternative group|`choice`|
 |Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|
 |Abstract feature with an optional group|`menu`|

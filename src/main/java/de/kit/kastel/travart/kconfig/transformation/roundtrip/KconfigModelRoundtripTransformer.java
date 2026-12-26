@@ -24,7 +24,7 @@ public class KconfigModelRoundtripTransformer implements IModelTransformer<Kconf
 	@Override
 	public FeatureModel transform(KconfigModel model, String modelName, STRATEGY level, boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
-		return KconfigModelTwoWayGraphTransformer.processGraph(model);
+		return KconfigModelTwoWayGraphTransformer.processGraph(model, true);
 	}
 
 	@Override

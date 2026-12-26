@@ -21,7 +21,6 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import at.jku.cps.travart.core.io.UVLDeserializer;
@@ -283,8 +282,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K6: the content of an if block is lost")
-	void k6IfBlock() throws Exception {
+	void ifBlock() throws Exception {
 		assertSameConfigurations("""
 				config B
 					bool "B"

@@ -398,8 +398,45 @@ The rules for the transformation are the following:
 >                     Y {prompt 'Y'}
 > ```
 
+> ## Rule 2.2.9: If Block
+> Let $s$ be a symbol, choice or menu inside the block `if X`.\
+> Then $s$ is transformed as if it had the line `depends on X`. This is the meaning of a block in Kconfig. With nested blocks, $s$ gets one such line for each of them. The content of a menu or choice does not need it, because the menu or choice already has the condition.\
+> With ROUNDTRIP, the conditions are also stored in the attribute `ifBlock`, the outer one first, e.g., `ifBlock 'X; !A'`. So the way back can write the blocks again. ONEWAY does not store them, and writes `depends on`.\
+> E.g., the Kconfig file:
+> ```kconfig
+> config X
+>     bool "X"
+>
+> if X
+>
+> config A
+>     bool "A"
+>
+> if !A
+>
+> config B
+>     bool "B"
+>
+> endif
+>
+> endif
+> ```
+> is transformed with ONEWAY to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             X {prompt 'X'}
+>                 optional
+>                     A {prompt 'A'}
+>                     B {prompt 'B'}
+> constraints
+>     B => !A
+> ```
+> With ROUNDTRIP, `A` also has the attribute `ifBlock 'X'`, and `B` has `ifBlock 'X; !A'`.
+
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
-> The rules 2.1.1 to 2.2.8 are reversed. The attributes decide what a feature becomes:
+> The rules 2.1.1 to 2.2.9 are reversed. The attributes decide what a feature becomes:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
@@ -416,8 +453,11 @@ The rules for the transformation are the following:
 > |`hidden` with `prompt`|symbol with `depends on n`|
 > |`visible`|condition of the prompt|
 > |`default`|one `default` line for each value|
+> |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
 >
 > A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.2.6 and 2.2.7 are left out.
+>
+> When a condition in `ifBlock` is not a condition of the feature anymore, because the feature model was changed, the element is written without blocks, and its conditions with `depends on`.
 >
 > A choice contains only symbols. The transformation stops with a `NotSupportedVariabilityTypeException` for:
 > - an or group without a tristate feature
@@ -428,7 +468,6 @@ The rules for the transformation are the following:
 
 ## Not working
 Lost without a message:
-- `if` blocks, with everything in them
 - `int`, `hex` and `string` symbols without `depends on`
 - `comment`
 

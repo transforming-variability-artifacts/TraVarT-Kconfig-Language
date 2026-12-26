@@ -30,6 +30,8 @@ public abstract class KconfigNode implements IConfigurable {
 	private String promptCondition;
 	/** The default values as written in Kconfig, for example "y if A". The first one that applies is used. */
 	private List<String> defaults = List.of();
+	/** The conditions of the <code>if</code> blocks around the node, the outer one first. */
+	private List<String> ifBlocks = List.of();
 	private KconfigMenuNode enclosingNode; // TODO How to model menuconfig value nodes?
 
 	protected KconfigNode() {
@@ -92,6 +94,20 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setDefaults(List<String> defaults) {
 		this.defaults = List.copyOf(defaults);
+	}
+
+	/**
+	 * Returns the conditions of the <code>if</code> blocks around the node, the outer
+	 * one first. Blocks outside of its menu or choice are not included. Each
+	 * condition is also a dependency of the node, so this is only needed to write the
+	 * blocks again.
+	 */
+	public List<String> getIfBlocks() {
+		return ifBlocks;
+	}
+
+	public void setIfBlocks(List<String> ifBlocks) {
+		this.ifBlocks = List.copyOf(ifBlocks);
 	}
 
 	// TODO Move this method to an interface "Closable"

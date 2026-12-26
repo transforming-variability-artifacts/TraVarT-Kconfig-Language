@@ -6,6 +6,7 @@
 |`KconfigPromptTest`|Prompts and `select` on the way to UVL and back, also through a UVL file|
 |`KconfigChoiceTest`|When a choice or menu is there, whether it can be empty and which symbols belong to it, with the exact number of configurations|
 |`KconfigDependsOnTest`|Where `depends on` places a feature in UVL, and that nothing is lost on the way back|
+|`KconfigIfBlockTest`|`if` blocks keep all configurations with both strategies, and the round trip writes them again|
 |`KconfigMenuContentTest`|What menus and choices can contain, and clear errors for groups that Kconfig does not support|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
@@ -35,4 +36,6 @@ To run the disabled tests as well, use:
 ## Linux Files
 `src/test/resources/linux269_clean` contains 106 Kconfig files of Linux 2.6.9. Each file is used on its own, so symbols from other files are missing. They were added at the end of the files as placeholders.
 
-A placeholder needs a prompt. Without one, Kconfig never lets the user switch it on, and everything that depends on it can never be selected. Therefore, the 949 placeholders have the type and prompt of their definition in Linux 2.6.11, the closest version that is publicly available. If Linux defines a symbol without a prompt or does not define it, its name is the prompt.
+A placeholder needs a prompt. Without one, Kconfig never lets the user switch it on, and everything that depends on it can never be selected. Therefore, the 950 placeholders have the type and prompt of their definition in Linux 2.6.11, the closest version that is publicly available. If Linux defines a symbol without a prompt or does not define it, its name is the prompt.
+
+`drivers_isdn_hisax.Kconfig` defines a symbol twice, as in Linux. The reader does not support this yet, so `KconfigTest` expects an error for this file.

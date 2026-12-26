@@ -44,7 +44,6 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
-import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigIfNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
@@ -52,6 +51,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
@@ -82,9 +82,12 @@ public class KconfigModelTwoWayGraphTransformer {
 	 * Transform given IKconfigModel into a FeatureModel. Transformation done with
 	 * underlying KconfigGraph. Model metadata copied into root feature of the
 	 * generated feature model.
+	 *
+	 * @param keepIfBlocks whether the feature model stores the if blocks, so that the
+	 *                     way back can write them again
 	 */
 	// Build a feature model using the data contained in a finalised TreeProcessor
-	public static FeatureModel processGraph(KconfigModel model) {
+	public static FeatureModel processGraph(KconfigModel model, boolean keepIfBlocks) {
 		KconfigGraph graph = model.getInnerGraph();
 		// Initialize factory
 		CoreModelFactory factory = CoreModelFactory.getInstance();
@@ -122,7 +125,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			+ dependenciesPerNode.getValue().stream().findFirst().get().getLeft());
 				System.err.println("Transformer very likely to crash due to illegal state!");
 			}
-			if (sourceNode instanceof KconfigMenuNode menu && !(sourceNode instanceof KconfigIfNode)) {
+			if (sourceNode instanceof KconfigMenuNode menu) {
 				KconfigContainerRules.moveBelowDependency(menu, graph, fm);
 				if (menu instanceof KconfigChoice) {
 					TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(menu, fm));
@@ -163,11 +166,11 @@ public class KconfigModelTwoWayGraphTransformer {
 					}
 				}
 			}
-			if (sourceNode instanceof KconfigIfNode) {
-				TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
-			}
 		}
 		KconfigContainerRules.addTo(fm, graph);
+		if (keepIfBlocks) {
+			graph.nodes().values().forEach(n -> KconfigIfBlocks.addToFeature(n, TraVarTUtils.getFeature(fm, n.getName())));
+		}
 		return fm;
 	}
 
@@ -200,12 +203,6 @@ public class KconfigModelTwoWayGraphTransformer {
 			Constraint atMostOneConstraint = TraVarTUtils.buildConstraintFromFormula(atMostOne);
 			Constraint exactlyOneConstraint = TraVarTUtils.buildConstraintFromFormula(exactlyOne);
 			return List.of(atMostOneConstraint, exactlyOneConstraint);
-		}
-		case KconfigIfNode ifb -> {
-			// For if blocks, add iff constraint with the expression of the if block
-			return List.of(
-					factory.createEquivalenceConstraint(factory.createLiteralConstraint(respFeature.getFeatureName()),
-							TraVarTUtils.buildConstraintFromFormula(ifb.getCondition())));
 		}
 		default -> {
 			throw new UnsupportedOperationException("Cannot process choice block: Unknown type");
@@ -494,6 +491,7 @@ public class KconfigModelTwoWayGraphTransformer {
 				}
 			}
 		}
+		KconfigIfBlocks.addToNode(current, node);
 		if (KconfigPrompts.canHavePrompt(node)) {
 			KconfigPrompts.addToNode(current, node);
 			node.setDefaults(KconfigDefaults.fromFeature(current));

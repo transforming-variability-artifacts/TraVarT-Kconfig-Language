@@ -30,7 +30,7 @@ public class KconfigModelOneWayTransformer implements IModelTransformer<KconfigM
 	public FeatureModel transform(final KconfigModel model, final String modelName, final STRATEGY level, boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
 		// Bootstrap partial two-way transformation, identical to one-way transformation
-		return KconfigModelTwoWayGraphTransformer.processGraph(model);
+		return KconfigModelTwoWayGraphTransformer.processGraph(model, false);
 	}
 
 	@Override
