@@ -114,6 +114,8 @@ public class KconfigModelTwoWayGraphTransformer {
 			+ dependenciesPerNode.getValue().stream().findFirst().get().getLeft());
 				System.err.println("Transformer very likely to crash due to illegal state!");
 			}
+			boolean isOnlyDependency = dependenciesPerNode.getValue().stream().filter(d -> !d.getRight())
+					.map(Pair::getLeft).distinct().count() == 1;
 			for (Pair<Formula, Boolean> dependency : dependenciesPerNode.getValue()) {
 				// Model as implication if dependency expression composite or `select` switch active
 				// Last term in or predicate is to check if any negated literals occur
@@ -144,7 +146,7 @@ public class KconfigModelTwoWayGraphTransformer {
 					for (KconfigNode targetNode : TreeProcessor.extractNodes(dependency.getLeft(), graph)) {
 						// If the dependency expression is an atomic formula, extractNodes should return only one node
 						assert TreeProcessor.extractNodes(dependency.getLeft(), graph).size() == 1;
-						TraVarTUtils.addOwnConstraints(fm, processRule(sourceNode, targetNode, fm));
+						TraVarTUtils.addOwnConstraints(fm, processRule(sourceNode, targetNode, isOnlyDependency, fm));
 					}
 				}
 			}
@@ -278,11 +280,13 @@ public class KconfigModelTwoWayGraphTransformer {
 	 *
 	 * @param source The left-hand side of the dependency (depender)
 	 * @param target The right-hand side of the dependency (dependee)
+	 * @param isOnlyDependency true if the source has no other <code>depends on</code>
 	 * @param fm     Underlying feature model
 	 * @return List containing Constraint instances representing cross-tree
 	 *         constraints to be added to the respective feature model
 	 */
-	private static Collection<Constraint> processRule(KconfigNode source, KconfigNode target, FeatureModel fm) {
+	private static Collection<Constraint> processRule(KconfigNode source, KconfigNode target, boolean isOnlyDependency,
+			FeatureModel fm) {
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		Feature sourceFeature = TraVarTUtils.getFeature(fm, source.getName());
 		Feature targetFeature = TraVarTUtils.getFeature(fm, target.getName());
@@ -299,16 +303,15 @@ public class KconfigModelTwoWayGraphTransformer {
 			// TODO Do not ignore menuconfig nodes
 			if (target instanceof KconfigBooleanNode || target instanceof KconfigBooleanChoice) {
 				// Boolean configuration symbols do not affect the "active" attribute, process dependency as if it's a boolean-to-boolean dependency
-				if (source.getEnclosingNode() != null || !sourceFeature.getParentFeature().equals(fm.getRootFeature())
-						|| target instanceof KconfigBooleanChoice) {
-					// Source node enclosed, no structural changes
+				if (!canBeMoved(source, sourceFeature, targetFeature, fm) || target instanceof KconfigBooleanChoice) {
+					// No structural changes
 					// Additionally, avoid structural processing of dependencies on choice blocks
 					Constraint dependencyRuleExpression = factory.createImplicationConstraint(
 							factory.createLiteralConstraint(sourceFeature.getFeatureName()),
 							factory.createLiteralConstraint(targetFeature.getFeatureName()));
 					return List.of(dependencyRuleExpression);
 				}
-				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source));
+				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source, isOnlyDependency));
 				// Emit no cross-tree constraints
 				return List.of();
 			}
@@ -336,12 +339,11 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		// return null;
 		if (target instanceof KconfigBooleanNode) { // TODO Do not ignore menuconfig nodes
-			if (source.getEnclosingNode() == null || sourceFeature.getParentFeature().equals(fm.getRootFeature())) {
-				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source));
+			if (canBeMoved(source, sourceFeature, targetFeature, fm)) {
+				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source, isOnlyDependency));
 				// Emit no cross-tree constraints
 				return List.of();
 			}
-			// FIXME Fall though if there is an enclosing node (avoid code duplication)
 			Constraint dependencyRuleExpression = factory.createImplicationConstraint(
 					factory.createLiteralConstraint(sourceFeature.getFeatureName()),
 					factory.createLiteralConstraint(targetFeature.getFeatureName()));
@@ -364,11 +366,30 @@ public class KconfigModelTwoWayGraphTransformer {
 	}
 
 	/**
-	 * A symbol can be left out although its dependency is met. A menu or choice is
-	 * always there then, because the user does not select it.
+	 * A feature has only one parent. Therefore only the first dependency moves it,
+	 * and only if it is not part of a menu or choice.
 	 */
-	private static GroupType groupForDependency(KconfigNode source) {
-		return source instanceof KconfigMenuNode ? GroupType.MANDATORY : GroupType.OPTIONAL;
+	private static boolean canBeMoved(KconfigNode source, Feature sourceFeature, Feature targetFeature,
+			FeatureModel fm) {
+		if (source.getEnclosingNode() != null || sourceFeature.getParentFeature() != fm.getRootFeature()) {
+			return false;
+		}
+		// Symbols that depend on each other must not become a circle
+		for (Feature parent = targetFeature; parent != null; parent = parent.getParentFeature()) {
+			if (parent == sourceFeature) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * A symbol can be left out although its dependency is met. A menu or choice is
+	 * always there then, because the user does not select it. With another
+	 * dependency it can still be missing.
+	 */
+	private static GroupType groupForDependency(KconfigNode source, boolean isOnlyDependency) {
+		return source instanceof KconfigMenuNode && isOnlyDependency ? GroupType.MANDATORY : GroupType.OPTIONAL;
 	}
 
 	public static KconfigModel processToGraph(FeatureModel model) throws NotSupportedVariabilityTypeException {

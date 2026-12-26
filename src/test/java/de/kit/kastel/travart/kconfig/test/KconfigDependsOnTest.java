@@ -109,6 +109,41 @@ class KconfigDependsOnTest {
 	}
 
 	@Test
+	void roundTripKeepsSeveralDependsOn() throws Exception {
+		String kconfig = """
+				config P
+					bool "P"
+
+				config Q
+					bool "Q"
+
+				config A
+					bool "A"
+					depends on P
+					depends on Q
+					depends on P || Q
+
+				config T
+					tristate "T"
+					depends on Q
+					depends on P
+
+				menu "M"
+					depends on P
+					depends on Q
+
+				config B
+					bool "B"
+
+				endmenu
+				""";
+		FeatureModel uvl = toUvl(kconfig);
+		assertEquals(List.of("A", "M"), Stream.concat(children(TraVarTUtils.getFeature(uvl, "P"), GroupType.OPTIONAL)
+				.stream(), children(TraVarTUtils.getFeature(uvl, "P"), GroupType.MANDATORY).stream()).toList());
+		assertEquals(describe(read(kconfig)), describe(new KconfigModelRoundtripTransformer().transform(uvl)));
+	}
+
+	@Test
 	void symbolThatDependsOnContentOfMenuIsKept() throws Exception {
 		String kconfig = """
 				menu "M"

@@ -233,8 +233,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K3: the second depends on is lost")
-	void k3TwoDependsOn() throws Exception {
+	void severalDependsOn() throws Exception {
 		assertSameConfigurations("""
 				config B
 					bool "B"
@@ -246,6 +245,41 @@ class KconfigToUvlSemanticsTest {
 					bool "A"
 					depends on B
 					depends on C
+
+				""");
+	}
+
+	@Test
+	void choiceAndMenuWithSeveralDependsOn() throws Exception {
+		assertSameConfigurations("""
+				config B
+					bool "B"
+
+				config C
+					bool "C"
+
+				choice CH
+					bool "CH"
+					depends on B
+					depends on C
+					optional
+
+					config X
+						bool "X"
+
+					config Y
+						bool "Y"
+
+				endchoice
+
+				menu "M"
+					depends on C
+					depends on B
+
+				config A
+					bool "A"
+
+				endmenu
 
 				""");
 	}

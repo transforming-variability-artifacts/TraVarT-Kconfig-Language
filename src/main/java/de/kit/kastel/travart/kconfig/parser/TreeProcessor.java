@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
+import org.antlr.runtime.Token;
 import org.antlr.runtime.tree.CommonTree;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.ListUtils;
@@ -166,9 +167,14 @@ public class TreeProcessor {
 
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		String nodeName = ast.getChild(0).getText();
-		KconfigChoice cs = null;
 		String prompt = null;
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
+		// The other options need the node, but the type does not have to be the first option
+		KconfigChoice cs = switch (findType(ast)) {
+		case LKCParser.BOOL, LKCParser.BOOLEAN -> new KconfigBooleanChoice(nodeName, enclosingNode);
+		case LKCParser.TRISTATE -> new KconfigTristateChoice(nodeName, enclosingNode);
+		default -> null;
+		};
 		for (Object child : ast.getChildren()) {
 			/*
 			 * We have to iterate over Objects because the CommonTree class does not have a
@@ -186,12 +192,7 @@ public class TreeProcessor {
 			case LKCParser.SELECT:
 				processDependency(cs, option, true);
 				break;
-			case LKCParser.BOOL, LKCParser.BOOLEAN:
-				cs = new KconfigBooleanChoice(nodeName, enclosingNode);
-				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
-				break;
-			case LKCParser.TRISTATE:
-				cs = new KconfigTristateChoice(nodeName, enclosingNode);
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE:
 				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
 			case LKCParser.PROMPT:
@@ -215,16 +216,15 @@ public class TreeProcessor {
 	}
 
 	private void processConfigSymbol(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
-		/*
-		 * We build the config symbol "on-line": The initial stub is created upon
-		 * calling this method, the node type and the concrete name of the node is
-		 * initialized once the respective options are processed in the following `for`
-		 * loop.
-		 */
 		String nodeName = ast.getChild(0).getText();
-		KconfigNode cs = null;
 		String prompt = null;
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
+		// The other options need the node, but the type does not have to be the first option
+		KconfigNode cs = switch (findType(ast)) {
+		case LKCParser.BOOL, LKCParser.BOOLEAN -> new KconfigBooleanNode(nodeName, enclosingNode);
+		case LKCParser.TRISTATE -> new KconfigTristateNode(nodeName, enclosingNode);
+		default -> null;
+		};
 		for (Object child : ast.getChildren()) {
 			/*
 			 * We have to iterate over Objects because the CommonTree class does not have a
@@ -242,12 +242,7 @@ public class TreeProcessor {
 			case LKCParser.SELECT:
 				processDependency(cs, option, true);
 				break;
-			case LKCParser.BOOL, LKCParser.BOOLEAN:
-				cs = new KconfigBooleanNode(nodeName, enclosingNode);
-				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
-				break;
-			case LKCParser.TRISTATE:
-				cs = new KconfigTristateNode(nodeName, enclosingNode);
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE:
 				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
 			case LKCParser.PROMPT:
@@ -272,6 +267,23 @@ public class TreeProcessor {
 			}
 		}
 		graph.nodes().put(nodeName, cs);
+	}
+
+	/**
+	 * Finds the type of a symbol or choice.
+	 *
+	 * @return the token of the last type option, or {@link Token#INVALID_TOKEN_TYPE}
+	 *         if there is no supported type
+	 */
+	private static int findType(CommonTree ast) {
+		int type = Token.INVALID_TOKEN_TYPE;
+		for (Object child : ast.getChildren()) {
+			int option = ((CommonTree) child).getType();
+			if (option == LKCParser.BOOL || option == LKCParser.BOOLEAN || option == LKCParser.TRISTATE) {
+				type = option;
+			}
+		}
+		return type;
 	}
 
 	/**

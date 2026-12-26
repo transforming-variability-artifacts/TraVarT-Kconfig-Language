@@ -139,10 +139,12 @@ The rules for the transformation are the following:
 
 > ## Rule 2.2.1: Dependency on one Bool Symbol
 > Let $s$ be a symbol, choice or menu that is not inside of a menu or choice.\
-> Let $s$ have the line `depends on t`, where $t$ is a bool symbol.\
+> Let `depends on t` be the first line of $s$ where $t$ is a bool symbol.\
 > Then $s$ is moved below $t$:
 > - a symbol into an optional group, because it can be left out
-> - a choice or menu into a mandatory group, because it is always there when $t$ is selected
+> - a choice or menu into a mandatory group, because it is always there when $t$ is selected. If it has more `depends on` lines, it is moved into an optional group, because it can still be missing
+>
+> A feature has only one parent, so all other lines are transformed with rule 2.2.2.
 >
 > E.g., the Kconfig file:
 > ```kconfig
@@ -263,10 +265,8 @@ Lost without a message:
 Stops with an error:
 - `int`, `hex` and `string` symbols with `depends on`
 - Comparisons other than `A=n` and `A!=n`, and the constant `m`
-- Symbols with `depends on` before their type
 - Choices without a name, and symbols that are defined twice
 - `imply`, `visible if`, `option modules` and `source`
 
 Other known problems:
-- With more than one `depends on` line at the same symbol, the UVL model can become invalid. Use one line with `&&` instead
 - `menuconfig` is treated like `config`

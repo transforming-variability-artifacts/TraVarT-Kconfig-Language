@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -110,11 +109,31 @@ class KconfigSyntaxTest {
 		assertTrue(written.startsWith("menu \"Network options\"\n"), written);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "bool", "tristate" })
+	void typeCanFollowOtherLines(String type) throws Exception {
+		String options = "\tdepends on X\n\tselect Y\n\t%s \"A\"\n".formatted(type);
+		String written = new KconfigModelSerializer().serialize(read(OTHERS + "\nconfig A\n" + options));
+		for (String line : options.split("\n")) {
+			assertTrue(written.contains(line + "\n"), written);
+		}
+	}
+
 	@Test
-	@Disabled("K27: depends on before the type stops with a NullPointerException")
-	void k27DependsOnBeforeType() throws Exception {
-		KconfigModel model = read("config X\n\tbool \"X\"\n\nconfig A\n\tdepends on X\n\tbool \"A\"\n");
+	void typeOfChoiceCanFollowOtherLines() throws Exception {
+		KconfigModel model = read(OTHERS + """
+
+				choice CH
+					depends on X
+					bool "CH"
+
+					config A
+						bool "A"
+
+				endchoice
+				""");
 		String written = new KconfigModelSerializer().serialize(model);
-		assertTrue(written.contains("depends on X"), written);
+		assertTrue(written.contains("choice CH\n\tbool \"CH\"\n\tdepends on X\n"), written);
+		assertTrue(written.contains("config A\n"), written);
 	}
 }
