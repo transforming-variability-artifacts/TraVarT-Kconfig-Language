@@ -17,29 +17,30 @@ package de.kit.kastel.travart.kconfig.transformation.oneway;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.logicng.backbones.Backbone;
-import org.logicng.datastructures.Tristate;
-import org.logicng.formulas.CType;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Literal;
-import org.logicng.formulas.Variable;
-import org.logicng.solvers.MiniSat;
-import org.logicng.solvers.SATSolver;
+import org.logicng.transformations.cnf.CNFFactorization;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
@@ -48,282 +49,408 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
-import de.vill.model.Group;
 import de.vill.model.Group.GroupType;
 import de.vill.model.constraint.Constraint;
 
 /**
- * Decides which symbol gets a constraint <code>a =&gt; Y</code>.
+ * Writes the constraints to the symbols, so that Kconfig allows exactly the
+ * configurations of the feature model.
  * <p>
  * Kconfig cannot forbid a configuration, a symbol can only react to other
- * symbols. Usually <code>a</code> depends on <code>Y</code>. Two symbols must not
- * depend on each other, so sometimes the constraint has to be written at the
- * other feature: <code>a</code> then switches it on or off.
+ * symbols. Therefore:
+ * <ol>
+ * <li>All constraints are split into clauses such as <code>A | B | !C</code>.</li>
+ * <li>The symbols get a fixed order. Every clause is written at its last symbol,
+ * so a symbol only reacts to earlier ones and there are no loops. The symbol
+ * depends on the other parts of the clause, or it is switched on if they are not
+ * met.</li>
+ * <li>The symbols are processed from the last to the first. If one clause can
+ * switch a symbol on while another one forbids it, both are combined to a new
+ * clause for the earlier symbols, which makes sure that this never happens.</li>
+ * </ol>
+ * This is known as variable elimination (Davis and Putnam).
  */
 final class KconfigConstraintPlacement {
 
 	private static final Logger LOGGER = LogManager.getLogger();
 
+	/** A single constraint can have very many clauses. */
+	private static final int MAX_CLAUSES = 4000;
+
+	/** Combining clauses can create very many new ones. The largest test model needs about 3,200 combinations. */
+	private static final int MAX_COMBINATIONS = 10_000;
+
+	private static final Pattern NAME = Pattern.compile("[^\\s!&|()=]+");
+
 	private final KconfigGraph graph;
 	private final FormulaFactory f;
-	private final Map<String, Feature> features = new LinkedHashMap<>();
-	/** The constraints of the feature tree, without the cross-tree constraints. */
-	private final SATSolver tree;
-	private final Set<String> alwaysSelected = new HashSet<>();
-	private final Set<String> neverSelected = new HashSet<>();
-	/** Not mandatory, but always selected together with the parent because of the constraints. */
-	private final Set<String> selectedWithParent = new HashSet<>();
-	/** The symbols and choices that a symbol or choice reacts to. */
-	private final Map<String, Set<String>> references = new HashMap<>();
-	/** The conditions that come from constraints, for each symbol. */
-	private final Map<String, List<Formula>> conditions = new HashMap<>();
-	/** When a symbol is switched on, although the user did not choose it. */
-	private final Map<String, List<Formula>> switchedOn = new LinkedHashMap<>();
+	private final FeatureDecisions decisions;
+	/** The clauses, each one at its last unit. */
+	private final Map<Unit, Set<Set<Literal>>> clauses = new LinkedHashMap<>();
+	private final Map<String, Unit> units = new LinkedHashMap<>();
+	private int combinations = 0;
+	/** Whether the solver knows all clauses that are not written yet. */
+	private boolean isPrepared = false;
 
-	KconfigConstraintPlacement(FeatureModel model, KconfigGraph graph, FormulaFactory f) {
+	/** One symbol, or all symbols of a choice: only one of them can be selected, so they are decided together. */
+	private static final class Unit {
+		private final List<String> symbols = new ArrayList<>();
+		private final Set<Unit> earlier = new LinkedHashSet<>();
+		private final boolean isChoice;
+		private int position;
+
+		private Unit(boolean isChoice) {
+			this.isChoice = isChoice;
+		}
+	}
+
+	/** @param ignored constraints that do not have to be written */
+	KconfigConstraintPlacement(FeatureModel model, KconfigGraph graph, Set<Constraint> ignored, FormulaFactory f) {
 		this.graph = graph;
 		this.f = f;
-		this.tree = MiniSat.miniSat(f);
-		tree.add(f.variable(model.getRootFeature().getFeatureName()));
-		addToTree(model.getRootFeature());
-		graph.dependencies().entries()
-				.forEach(e -> addReferences(key(e.getKey()), keys(e.getValue().getLeft())));
-		decideFeatures(model);
+		List<Formula> constraints = TraVarTUtils.getOwnConstraints(model).stream().filter(c -> !ignored.contains(c))
+				.map(c -> TraVarTUtils.buildFormulaFromConstraint(c, f)).filter(this::hasOnlySymbols).toList();
+		this.decisions = new FeatureDecisions(model, constraints, f);
+		decisions.features().stream().filter(x -> graph.nodes().containsKey(x.getFeatureName())).forEach(this::writeIfDecided);
+
+		List<Set<Literal>> open = new ArrayList<>(constraints.stream().flatMap(c -> split(c).stream()).toList());
+		createUnits();
+		orderUnits(open);
+		open.forEach(this::add);
 	}
 
-	private void addToTree(Feature feature) {
-		features.put(feature.getFeatureName(), feature);
-		Variable parent = f.variable(feature.getFeatureName());
-		for (Group group : feature.getChildren()) {
-			List<Variable> members = group.getFeatures().stream().map(m -> f.variable(m.getFeatureName())).toList();
-			members.forEach(m -> tree.add(f.implication(m, parent)));
-			switch (group.GROUPTYPE) {
-			case MANDATORY -> members.forEach(m -> tree.add(f.implication(parent, m)));
-			case OR -> tree.add(f.implication(parent, f.or(members)));
-			case ALTERNATIVE -> {
-				tree.add(f.implication(parent, f.or(members)));
-				tree.add(f.amo(members));
-			}
-			case GROUP_CARDINALITY -> tree.add(f.cc(CType.LE, group.getCardinality().upper, members));
-			default -> {
-				// Members of an optional group only need their parent
-			}
-			}
-			group.getFeatures().forEach(this::addToTree);
+	private boolean hasOnlySymbols(Formula constraint) {
+		boolean isSupported = constraint.variables().stream().allMatch(v -> graph.nodes().containsKey(v.name()));
+		if (!isSupported) {
+			LOGGER.warn("Kconfig cannot express {}, not all parts are symbols", constraint);
 		}
+		return isSupported;
 	}
 
-	/** Finds the features that are selected in every configuration, in none, or always with their parent. */
-	private void decideFeatures(FeatureModel model) {
-		var state = tree.saveState();
-		for (Constraint constraint : TraVarTUtils.getOwnConstraints(model)) {
-			tree.add(TraVarTUtils.buildFormulaFromConstraint(constraint, f));
-		}
-		if (tree.sat() == Tristate.TRUE) {
-			Backbone backbone = tree.backbone(features.keySet().stream().map(f::variable).toList());
-			backbone.getPositiveBackbone().forEach(v -> alwaysSelected.add(v.name()));
-			backbone.getNegativeBackbone().forEach(v -> neverSelected.add(v.name()));
-			features.values().stream().filter(x -> !isDecided(x.getFeatureName()))
-					.filter(x -> tree.sat(List.of(f.literal(x.getFeatureName(), false),
-							f.literal(x.getParentFeature().getFeatureName(), true))) == Tristate.FALSE)
-					.forEach(x -> selectedWithParent.add(x.getFeatureName()));
-		} else {
-			LOGGER.warn("The feature model has no valid configuration");
-		}
-		tree.loadState(state);
-	}
-
-	/**
-	 * Adds the constraints to the symbols.
-	 *
-	 * @param constraints feature <code>a</code> and formula <code>Y</code> for each
-	 *                    constraint <code>a =&gt; Y</code>
-	 */
-	void place(List<MutablePair<String, Formula>> constraints) {
-		features.keySet().forEach(this::writeIfDecided);
-		// First "depends on", so that all conditions are known when a feature has to be switched on.
-		// Only constraints with a single feature on the right side can be written at the other feature.
-		constraints.stream().sorted(Comparator.comparing(c -> c.getRight() instanceof Literal)).filter(c -> !placeAsDependsOn(c.getLeft(), c.getRight())).toList()
-				.forEach(c -> placeAtOtherFeature(c.getLeft(), c.getRight()));
-		// From the bottom to the top, because the condition of a group belongs to its parent
-		List<Feature> parents = new ArrayList<>(features.values()).reversed();
-		for (Feature parent : parents) {
-			parent.getChildren().forEach(g -> avoidEmptyGroup(parent, g));
-		}
-		for (Feature parent : parents) {
-			parent.getChildren().stream().filter(g -> g.GROUPTYPE == GroupType.OR).forEach(this::selectAtLeastOne);
-		}
-		switchedOn.forEach((name, when) -> switchOn(graph.nodes().get(name), f.or(when)));
-	}
-
-	private void writeIfDecided(String name) {
-		KconfigNode symbol = graph.nodes().get(name);
-		Feature parent = features.get(name).getParentFeature();
-		if (alwaysSelected.contains(name) || selectedWithParent.contains(name)) {
+	private void writeIfDecided(Feature feature) {
+		KconfigNode symbol = graph.nodes().get(feature.getFeatureName());
+		Feature parent = feature.getParentFeature();
+		if (decisions.isAlwaysSelected(feature.getFeatureName()) || decisions.isSelectedWithParent(feature)) {
 			if (symbol.getEnclosingNode() instanceof KconfigChoice choice) {
 				// All others are never selected, so the choice has only this symbol left
 				choice.setOptional(false);
 			} else {
 				setAlwaysSelected(symbol);
 			}
-		} else if (neverSelected.contains(name) && !neverSelected.contains(parent.getFeatureName())) {
+		} else if (decisions.isNeverSelected(feature.getFeatureName())
+				&& !decisions.isNeverSelected(parent.getFeatureName())) {
 			graph.dependencies().put(symbol, MutablePair.of(f.falsum(), false));
 		}
 	}
 
-	/** @return whether nothing else has to be done for this constraint */
-	private boolean placeAsDependsOn(String source, Formula condition) {
-		if (alwaysSelected.contains(source)) {
-			if (condition.variables().stream().anyMatch(v -> !isDecided(v.name()))) {
-				LOGGER.warn("Kconfig cannot express {}, because {} is always selected", condition, source);
+	/** Splits a formula into clauses: at least one literal of each of them must be true. */
+	private List<Set<Literal>> split(Formula formula) {
+		Formula nnf = formula.nnf();
+		if (numberOfClauses(nnf) > MAX_CLAUSES) {
+			LOGGER.warn("Kconfig cannot express {}, it has too many parts", formula);
+			return List.of();
+		}
+		Formula cnf = nnf.transform(new CNFFactorization());
+		Stream<Formula> parts = cnf.type() == FType.AND ? cnf.stream() : Stream.of(cnf);
+		return parts.filter(p -> !p.isConstantFormula()).map(p -> decisions.simplify(p.literals()))
+				.flatMap(Optional::stream).filter(c -> !c.isEmpty()).toList();
+	}
+
+	private static long numberOfClauses(Formula nnf) {
+		return switch (nnf.type()) {
+		case AND -> nnf.stream().mapToLong(KconfigConstraintPlacement::numberOfClauses).sum();
+		case OR -> nnf.stream().mapToLong(KconfigConstraintPlacement::numberOfClauses).reduce(1,
+				(a, b) -> Math.min(a * b, Integer.MAX_VALUE));
+		default -> 1;
+		};
+	}
+
+	private void createUnits() {
+		Map<KconfigNode, Unit> choices = new HashMap<>();
+		for (Feature feature : decisions.features()) {
+			String name = feature.getFeatureName();
+			if (!decisions.isFree(feature) || !graph.nodes().containsKey(name)) {
+				continue;
 			}
-			return true;
-		}
-		return addDependsOn(decidingFeature(source), condition) || neverSelected.contains(source)
-				|| isImpliedByTree(source, condition);
-	}
-
-	private void placeAtOtherFeature(String source, Formula condition) {
-		String symbol = decidingFeature(source);
-		switch (condition) {
-		case Variable selected -> switchOnBy(symbol, decidingFeature(selected.name()));
-		case Literal excluded -> {
-			if (!addDependsOn(decidingFeature(excluded.name()), f.literal(symbol, false))) {
-				LOGGER.warn("Kconfig cannot express {} => {}", source, condition);
+			KconfigNode choice = graph.nodes().get(name).getEnclosingNode();
+			Unit unit = choice == null ? new Unit(false) : choices.computeIfAbsent(choice, c -> new Unit(true));
+			unit.symbols.add(name);
+			units.put(name, unit);
+			Unit parent = parentOf(name);
+			if (parent != null) {
+				unit.earlier.add(parent);
 			}
 		}
-		// The writer reports the loop
-		default -> graph.dependencies().put(graph.nodes().get(symbol), MutablePair.of(condition, false));
-		}
 	}
 
-	private void place(String source, Formula condition) {
-		if (!placeAsDependsOn(source, condition)) {
-			placeAtOtherFeature(source, condition);
-		}
-	}
-
-	private boolean isDecided(String name) {
-		return alwaysSelected.contains(name) || neverSelected.contains(name);
-	}
-
-	/** For example, two features of an alternative group always exclude each other. */
-	private boolean isImpliedByTree(String source, Formula condition) {
-		var state = tree.saveState();
-		tree.add(f.and(f.variable(source), condition.negate()));
-		boolean isImplied = tree.sat() == Tristate.FALSE;
-		tree.loadState(state);
-		return isImplied;
+	private Unit parentOf(String name) {
+		return units.get(decisions.decidingFeature(decisions.feature(name).getParentFeature().getFeatureName()));
 	}
 
 	/**
-	 * Some features are always selected together with their parent, for example
-	 * mandatory features. So the constraint has to be written at the first parent
-	 * for which this is not the case.
+	 * Every order gives the correct configurations. This one uses
+	 * <code>depends on</code> where possible, because it is easier to read.
 	 */
-	private String decidingFeature(String name) {
-		Feature feature = features.get(name);
-		while (feature.getParentFeature() != null && isSelectedWithParent(feature)) {
-			feature = feature.getParentFeature();
+	private void orderUnits(List<Set<Literal>> open) {
+		// Conditions and default values that are already there
+		units.forEach((name, unit) -> {
+			KconfigNode symbol = graph.nodes().get(name);
+			Stream<String> texts = symbol.getPrompt() == null ? symbol.getDefaults().stream()
+					: Stream.concat(Stream.ofNullable(symbol.getPromptCondition()),
+							symbol.getPromptCondition() == null ? Stream.empty() : symbol.getDefaults().stream());
+			texts.flatMap(t -> NAME.matcher(t).results().map(r -> units.get(r.group()))).filter(Objects::nonNull)
+					.forEach(other -> placeAfter(unit, Set.of(other)));
+		});
+		open.forEach(this::chooseLast);
+		List<Set<Literal>> groups = new ArrayList<>();
+		for (Feature parent : decisions.features()) {
+			parent.getChildren().stream().filter(g -> g.GROUPTYPE == GroupType.OR).forEach(g -> {
+				List<Literal> clause = new ArrayList<>(List.of(f.literal(parent.getFeatureName(), false)));
+				g.getFeatures().forEach(m -> clause.add(f.literal(m.getFeatureName(), true)));
+				decisions.simplify(clause).filter(c -> !c.isEmpty()).ifPresent(groups::add);
+			});
 		}
-		return feature.getFeatureName();
+		// The member that is switched on should not have a condition of its own, if possible
+		Set<Unit> withCondition = open.stream().flatMap(c -> c.stream().filter(l -> isLast(l, c)))
+				.map(l -> units.get(l.name())).collect(Collectors.toSet());
+		for (Set<Literal> group : groups) {
+			List<Literal> members = new ArrayList<>(group.stream().filter(Literal::phase).toList());
+			Collections.reverse(members);
+			members.stream().sorted(Comparator.comparing(m -> withCondition.contains(units.get(m.name()))))
+					.filter(m -> placeAfter(units.get(m.name()), others(m, group))).findFirst();
+		}
+		open.addAll(groups);
+
+		List<Unit> order = new ArrayList<>();
+		units.values().forEach(u -> visit(u, order, new HashSet<>(order)));
+		int position = 0;
+		for (Unit unit : order) {
+			unit.position = position;
+			// Leaves space for the symbols of a choice, see writeWithoutChoice
+			position += unit.symbols.size();
+			clauses.put(unit, new LinkedHashSet<>());
+		}
 	}
 
-	/** The groups are needed for a model without a valid configuration, the solver finds nothing there. */
-	private boolean isSelectedWithParent(Feature feature) {
-		Group group = feature.getParentGroup();
-		return group.GROUPTYPE == GroupType.MANDATORY || selectedWithParent.contains(feature.getFeatureName())
-				|| group.GROUPTYPE == GroupType.OR && group.getFeatures().size() == 1;
+	private static void visit(Unit unit, List<Unit> order, Set<Unit> visited) {
+		if (visited.add(unit)) {
+			unit.earlier.forEach(e -> visit(e, order, visited));
+			order.add(unit);
+		}
 	}
 
-	/** Adds a <code>depends on</code>, unless symbols would then depend on each other. */
-	private boolean addDependsOn(String name, Formula condition) {
-		KconfigNode symbol = graph.nodes().get(name);
-		if (!canReferTo(key(symbol), keys(condition))) {
-			return false;
+	private Set<Unit> others(Literal literal, Set<Literal> clause) {
+		Set<Unit> others = clause.stream().map(l -> units.get(l.name())).collect(Collectors.toCollection(LinkedHashSet::new));
+		others.remove(units.get(literal.name()));
+		return others;
+	}
+
+	private boolean isLast(Literal literal, Set<Literal> clause) {
+		return units.get(literal.name()).earlier.containsAll(others(literal, clause));
+	}
+
+	/** <code>A =&gt; B</code> becomes <code>depends on B</code> if possible, and <code>A | B</code> switches B on. */
+	private void chooseLast(Set<Literal> clause) {
+		List<Literal> candidates = new ArrayList<>(clause.stream().filter(Literal::phase).toList());
+		Collections.reverse(candidates);
+		candidates.addAll(0, clause.stream().filter(l -> !l.phase()).toList());
+		candidates.stream().filter(l -> placeAfter(units.get(l.name()), others(l, clause))).findFirst();
+	}
+
+	/** @return whether this is possible without a loop */
+	private static boolean placeAfter(Unit unit, Set<Unit> others) {
+		Deque<Unit> open = new ArrayDeque<>(others);
+		Set<Unit> visited = new HashSet<>();
+		while (!open.isEmpty()) {
+			Unit next = open.pop();
+			if (next == unit) {
+				return false;
+			}
+			if (visited.add(next)) {
+				open.addAll(next.earlier);
+			}
 		}
-		addReferences(key(symbol), keys(condition));
-		graph.dependencies().put(symbol, MutablePair.of(condition, false));
-		conditions.computeIfAbsent(name, n -> new ArrayList<>()).add(condition);
+		unit.earlier.addAll(others);
 		return true;
 	}
 
-	/** Makes sure that <code>name</code> and everything that it needs are selected if <code>by</code> is. */
-	private void switchOnBy(String by, String name) {
-		if (name.equals(by) || switchedOn.getOrDefault(name, List.of()).contains(f.variable(by))) {
+	private void add(Set<Literal> clause) {
+		if (!clause.isEmpty() && !isContained(clause) && !decisions.isImplied(clause)) {
+			put(clause);
+		}
+	}
+
+	private void put(Set<Literal> clause) {
+		clauses.values().forEach(cs -> cs.removeIf(c -> c.containsAll(clause)));
+		clauses.get(last(clause)).add(clause);
+	}
+
+	private Unit last(Set<Literal> clause) {
+		return clause.stream().map(l -> units.get(l.name())).max(Comparator.comparingInt(u -> u.position)).orElseThrow();
+	}
+
+	private boolean isContained(Set<Literal> clause) {
+		return clauses.values().stream().flatMap(Set::stream).anyMatch(clause::containsAll);
+	}
+
+	/** Adds a combination of other clauses for the earlier symbols, if it is not already ensured. */
+	private void passOn(Collection<Literal> literals) {
+		Set<Literal> clause = new LinkedHashSet<>(literals);
+		if (combinations >= MAX_COMBINATIONS || clause.isEmpty() || clause.stream().anyMatch(l -> clause.contains(l
+				.negate())) || isContained(clause)) {
 			return;
 		}
-		KconfigNode symbol = graph.nodes().get(name);
-		Feature parent = features.get(name).getParentFeature();
-		if (!alwaysSelected.contains(parent.getFeatureName()) && !parent.getFeatureName().equals(by)) {
-			place(by, f.variable(parent.getFeatureName()));
+		combinations++;
+		if (combinations == MAX_COMBINATIONS) {
+			LOGGER.warn("The constraints are too complex for Kconfig, some wrong configurations are possible");
+			return;
 		}
-		if (symbol.getEnclosingNode() instanceof KconfigChoice choice) {
-			if (choice.isOptional() || !canReferTo(choice.getName(), Set.of(key(graph.nodes().get(by))))) {
-				LOGGER.warn("Kconfig cannot express {} => {}", by, name);
+		if (!isPrepared) {
+			decisions.assume(clauses.values().stream().flatMap(Set::stream).toList());
+			isPrepared = true;
+		}
+		if (!decisions.isImplied(clause)) {
+			put(clause);
+			decisions.assumeAlso(clause);
+		}
+	}
+
+	/** Writes all constraints to the symbols. */
+	void write() {
+		List<Unit> order = new ArrayList<>(clauses.keySet());
+		Collections.reverse(order);
+		order.forEach(this::write);
+	}
+
+	private void write(Unit unit) {
+		// Only the clauses of the earlier symbols are left, so the combinations are checked against them
+		Set<Set<Literal>> own = clauses.remove(unit);
+		isPrepared = false;
+		if (!unit.isChoice) {
+			writeSymbol(unit.symbols.getFirst(), own);
+		} else if (isOptional(unit) && own.stream().anyMatch(c -> needsSymbol(c, unit))) {
+			writeWithoutChoice(unit, own);
+		} else {
+			writeChoice(unit, own);
+		}
+	}
+
+	private boolean isOptional(Unit choice) {
+		return graph.nodes().get(choice.symbols.getFirst()).getEnclosingNode() instanceof KconfigChoice node
+				&& node.isOptional();
+	}
+
+	/** Whether the clause cannot be met by an empty choice, unless its other parts are met. */
+	private static boolean needsSymbol(Set<Literal> clause, Unit choice) {
+		return clause.stream().noneMatch(l -> !l.phase() && choice.symbols.contains(l.name()));
+	}
+
+	/**
+	 * The user can always leave an optional choice empty, so none of its symbols can
+	 * be switched on. Therefore, the group is written without a choice: its symbols
+	 * exclude each other.
+	 */
+	private void writeWithoutChoice(Unit choice, Set<Set<Literal>> own) {
+		KconfigNode node = graph.nodes().get(choice.symbols.getFirst()).getEnclosingNode();
+		List<MutablePair<Formula, Boolean>> conditions = graph.dependencies().remove(node);
+		graph.nodes().remove(node.getName());
+		((KconfigChoice) node).getContents().forEach(member -> {
+			member.setEnclosingNode(null);
+			conditions.forEach(c -> graph.dependencies().put(member, MutablePair.of(c.getLeft(), c.getRight())));
+		});
+		List<Unit> symbols = new ArrayList<>();
+		for (String name : choice.symbols) {
+			Unit symbol = new Unit(false);
+			symbol.symbols.add(name);
+			symbol.position = choice.position + symbols.size();
+			units.put(name, symbol);
+			clauses.put(symbol, new LinkedHashSet<>());
+			symbols.forEach(other -> put(new LinkedHashSet<>(
+					List.of(f.literal(other.symbols.getFirst(), false), f.literal(name, false)))));
+			symbols.add(symbol);
+		}
+		own.forEach(this::put);
+		symbols.reversed().forEach(this::write);
+	}
+
+	private void writeSymbol(String name, Set<Set<Literal>> own) {
+		Literal selected = f.literal(name, true);
+		List<List<Literal>> conditions = new ArrayList<>();
+		List<List<Literal>> switchedOnUnless = new ArrayList<>();
+		for (Set<Literal> clause : own) {
+			(clause.contains(selected) ? switchedOnUnless : conditions).add(withoutSymbols(clause, List.of(name)));
+		}
+		conditions.forEach(c -> addDependsOn(name, c));
+		if (!switchedOnUnless.isEmpty()) {
+			switchOn(graph.nodes().get(name), f.or(switchedOnUnless.stream().map(c -> f.or(c).negate()).toList()));
+			parentCondition(name).ifPresent(conditions::add);
+		}
+		for (List<Literal> unless : switchedOnUnless) {
+			for (List<Literal> condition : conditions) {
+				if (combinations < MAX_COMBINATIONS) {
+					passOn(join(unless, condition));
+				}
+			}
+		}
+	}
+
+	private void writeChoice(Unit choice, Set<Set<Literal>> own) {
+		String first = choice.symbols.getFirst();
+		var parent = parentCondition(first);
+		Map<String, List<List<Literal>>> conditions = new LinkedHashMap<>();
+		choice.symbols.forEach(s -> conditions.put(s, new ArrayList<>()));
+		for (Set<Literal> clause : own) {
+			List<Literal> rest = withoutSymbols(clause, choice.symbols);
+			choice.symbols.stream().filter(s -> !allows(clause, s, choice.symbols)).forEach(s -> conditions.get(s).add(rest));
+			if (needsSymbol(clause, choice)) {
+				// One of the symbols is needed, so the parent is too
+				parent.ifPresent(p -> passOn(join(rest, p)));
+			}
+		}
+		conditions.forEach((name, all) -> all.forEach(c -> addDependsOn(name, c)));
+		if (!isOptional(choice) && conditions.values().stream().noneMatch(List::isEmpty)) {
+			passOnThatOneIsPossible(parent.map(p -> p.getFirst().negate()).map(List::of).orElse(List.of()), conditions.values());
+		}
+	}
+
+	/** Whether the clause is met if this symbol of the choice is selected and all others are not. */
+	private static boolean allows(Set<Literal> clause, String name, List<String> choice) {
+		return clause.stream().filter(l -> choice.contains(l.name())).anyMatch(l -> l.phase() == l.name().equals(name));
+	}
+
+	/** If the parent is selected, the conditions of at least one symbol must be met. */
+	private void passOnThatOneIsPossible(List<Literal> notParent, Collection<List<List<Literal>>> conditions) {
+		Set<Set<Literal>> result = new LinkedHashSet<>(Set.of(new LinkedHashSet<>(notParent)));
+		for (List<List<Literal>> ofSymbol : conditions) {
+			Set<Set<Literal>> next = new LinkedHashSet<>();
+			result.forEach(r -> ofSymbol.stream().map(c -> new LinkedHashSet<>(join(r, c)))
+					.filter(c -> c.stream().noneMatch(l -> c.contains(l.negate()))).forEach(next::add));
+			result = next.stream().filter(c -> next.stream().noneMatch(o -> o.size() < c.size() && c.containsAll(o)))
+					.collect(Collectors.toCollection(LinkedHashSet::new));
+			if (result.size() > MAX_CLAUSES) {
+				LOGGER.warn("The constraints are too complex for Kconfig, a choice can be empty");
 				return;
 			}
-			choice.getContents().stream().filter(other -> !other.equals(symbol))
-					.forEach(other -> addDependsOn(other.getName(), f.literal(by, false)));
-		} else if (canReferTo(name, Set.of(key(graph.nodes().get(by))))) {
-			addReferences(name, Set.of(key(graph.nodes().get(by))));
-			switchedOn.computeIfAbsent(name, n -> new ArrayList<>()).add(f.variable(by));
-			List.copyOf(conditions.getOrDefault(name, List.of())).forEach(c -> place(by, c));
-		} else {
-			LOGGER.warn("Kconfig cannot express {} => {}", by, name);
 		}
+		result.forEach(this::passOn);
 	}
 
-	private List<Feature> selectable(Group group) {
-		return group.getFeatures().stream().filter(m -> !neverSelected.contains(m.getFeatureName())).toList();
+	/** The parent as a clause with one literal, or nothing if it is always selected. */
+	private Optional<List<Literal>> parentCondition(String name) {
+		return decisions.simplify(List.of(f.literal(decisions.feature(name).getParentFeature()
+				.getFeatureName(), true))).map(List::copyOf);
 	}
 
-	/**
-	 * A group is empty if the conditions of all its features are not met. Its
-	 * parent then must not be selected.
-	 */
-	private void avoidEmptyGroup(Feature parent, Group group) {
-		String symbol = decidingFeature(parent.getFeatureName());
-		List<Feature> members = selectable(group);
-		if (group.GROUPTYPE != GroupType.OR && group.GROUPTYPE != GroupType.ALTERNATIVE || neverSelected.contains(symbol)
-				|| members.isEmpty() || members.stream().anyMatch(m -> !conditions.containsKey(m.getFeatureName()))) {
-			return;
-		}
-		Formula condition = f.or(members.stream().map(m -> f.and(conditions.get(m.getFeatureName()))).toList());
-		if (condition.type() != FType.TRUE
-				&& (alwaysSelected.contains(symbol) || !addDependsOn(symbol, condition))) {
-			LOGGER.warn("The group below {} can be empty in Kconfig", parent.getFeatureName());
-		}
+	private static List<Literal> withoutSymbols(Set<Literal> clause, List<String> names) {
+		return clause.stream().filter(l -> !names.contains(l.name())).toList();
 	}
 
-	/**
-	 * Makes sure that at least one feature of an or group is selected: one of them is
-	 * switched on as long as all others are off. If possible, it has no condition,
-	 * because then it can always be switched on.
-	 */
-	private void selectAtLeastOne(Group group) {
-		List<String> members = selectable(group).stream().map(Feature::getFeatureName).toList();
-		if (members.isEmpty()
-				|| members.stream().anyMatch(m -> alwaysSelected.contains(m) || selectedWithParent.contains(m))) {
-			return;
-		}
-		if (members.size() == 1) {
-			setAlwaysSelected(graph.nodes().get(members.getFirst()));
-			return;
-		}
-		List<String> possible = members.reversed().stream().filter(m -> canReferTo(m, without(members, m))).toList();
-		if (possible.isEmpty()) {
-			LOGGER.warn("The or group with {} can be empty in Kconfig", members);
-			return;
-		}
-		String last = possible.stream().filter(m -> !conditions.containsKey(m)).findFirst().orElse(possible.getFirst());
-		addReferences(last, without(members, last));
-		switchedOn.computeIfAbsent(last, n -> new ArrayList<>())
-				.add(f.and(without(members, last).stream().map(m -> f.literal(m, false)).toList()));
+	private static List<Literal> join(Collection<Literal> left, Collection<Literal> right) {
+		return Stream.concat(left.stream(), right.stream()).toList();
 	}
 
-	private static List<String> without(List<String> names, String name) {
-		return names.stream().filter(n -> !n.equals(name)).toList();
+	private void addDependsOn(String name, List<Literal> condition) {
+		graph.dependencies().put(graph.nodes().get(name), MutablePair.of(f.or(condition), false));
 	}
 
 	/**
@@ -353,35 +480,5 @@ final class KconfigConstraintPlacement {
 		List<String> defaults = new ArrayList<>(List.of("y if " + KconfigExpressions.write(when.nnf())));
 		defaults.addAll(symbol.getDefaults());
 		symbol.setDefaults(defaults);
-	}
-
-	/** Whether a symbol of a choice is selected also depends on all others, so they count as one. */
-	private static String key(KconfigNode node) {
-		return node.getEnclosingNode() instanceof KconfigChoice choice ? choice.getName() : node.getName();
-	}
-
-	private Set<String> keys(Formula formula) {
-		return formula.variables().stream().map(v -> graph.nodes().get(v.name()))
-				.map(n -> n == null ? "" : key(n)).collect(Collectors.toSet());
-	}
-
-	private void addReferences(String from, Collection<String> to) {
-		references.computeIfAbsent(from, n -> new HashSet<>()).addAll(to);
-	}
-
-	/** Checks that none of the targets already depends on the source. */
-	private boolean canReferTo(String source, Collection<String> targets) {
-		Deque<String> open = new ArrayDeque<>(targets);
-		Set<String> visited = new HashSet<>();
-		while (!open.isEmpty()) {
-			String next = open.pop();
-			if (next.equals(source)) {
-				return false;
-			}
-			if (visited.add(next)) {
-				open.addAll(references.getOrDefault(next, Set.of()));
-			}
-		}
-		return true;
 	}
 }

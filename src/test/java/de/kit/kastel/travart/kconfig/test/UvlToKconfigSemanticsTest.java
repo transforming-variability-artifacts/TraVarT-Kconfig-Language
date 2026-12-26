@@ -22,7 +22,6 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -261,26 +260,22 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K4: the constraint is written as A depends on B")
-	void k4ImplicationOfNegatedFeature() throws Exception {
+	void implicationOfNegatedFeature() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("!A => B"));
 	}
 
 	@Test
-	@Disabled("K5: the constraint is lost")
-	void k5Or() throws Exception {
+	void orConstraint() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A | B"));
 	}
 
 	@Test
-	@Disabled("K5: the constraint is lost")
-	void k5Equivalence() throws Exception {
+	void equivalence() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A <=> B"));
 	}
 
 	@Test
-	@Disabled("K5: the constraint is lost")
-	void k5SingleFeature() throws Exception {
+	void singleFeature() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A"));
 	}
 
@@ -369,6 +364,67 @@ class UvlToKconfigSemanticsTest {
 			"P1 => X2; X2 => P11", "Q => !X1; Q => Y2", "Q => P; M => Q | X" })
 	void constraintsOnMandatoryFeaturesAndGroups(String constraints) throws Exception {
 		assertSameConfigurations(FEATURES_WITH_GROUPS.formatted(constraints.replace("; ", "\n\t")));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "A | B | C", "!A | !B | C", "A <=> B | C", "A <=> B & !C", "A => (B <=> C)", "(A | B) & (B | C)",
+			"!(A & B)", "!(A <=> B)", "A | !A", "(A & B) | (A & C) | (B & C)" })
+	void otherConstraints(String constraint) throws Exception {
+		assertSameConfigurations(OPTIONAL_FEATURES.formatted(constraint));
+	}
+
+	/** One constraint switches a feature on, and the other one forbids it. */
+	@ParameterizedTest
+	@ValueSource(strings = { "A => B; C => !B", "A => B | C; B => A | C", "A | B; B => C; C => !A", "Q => X1; P => X2",
+			"Q | X1; P | X2", "X1 => P; X2 => !P; X => Q", "X1 | Q; P => !X", "Y1 => P; Y2 => Q; P => !Q", "P11 | Q; Q => !X",
+			"M | N; M => Y1; N => !Y1" })
+	void constraintsThatContradictEachOther(String constraints) throws Exception {
+		String model = constraints.contains("C") ? OPTIONAL_FEATURES : FEATURES_WITH_GROUPS;
+		assertSameConfigurations(model.formatted(constraints.replace("; ", "\n\t")));
+	}
+
+	/** The user could leave a choice with "optional" empty, so the group is written without a choice if necessary. */
+	@ParameterizedTest
+	@ValueSource(strings = { "X1 => P", "X1 | P", "P => X1", "P => X11", "X1 | X2", "P <=> X2", "P => !X1", "P => X1; Q => X2",
+			"X => P" })
+	void groupWithAtMostOneFeatureAndConstraints(String constraints) throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						optional
+							P
+							Q
+							X
+								[0..1]
+									X1
+										optional
+											X11
+									X2
+									X3
+				constraints
+					%s
+				""".formatted(constraints.replace("; ", "\n\t")));
+	}
+
+	/** Every feature of the group has a condition, and the feature above the group is always selected. */
+	@ParameterizedTest
+	@ValueSource(strings = { "or", "alternative" })
+	void groupBelowRootIsNeverEmpty(String group) throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						%s
+							A
+							B
+							C
+						optional
+							D
+							E
+				constraints
+					A => D
+					B => E
+					C => !D & E
+				""".formatted(group));
 	}
 
 	@Test

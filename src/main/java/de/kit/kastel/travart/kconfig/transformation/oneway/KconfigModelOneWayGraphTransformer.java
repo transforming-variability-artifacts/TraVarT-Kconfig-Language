@@ -15,21 +15,14 @@
 package de.kit.kastel.travart.kconfig.transformation.oneway;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.logicng.formulas.FType;
-import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
-import org.logicng.formulas.Implication;
-import org.logicng.formulas.Literal;
-import org.logicng.formulas.Or;
 import org.slf4j.event.Level;
 
 import com.google.common.eventbus.EventBus;
@@ -106,65 +99,9 @@ public class KconfigModelOneWayGraphTransformer {
 		LOGGER.debug("Source model size: " + new FeatureModelStatistics().getVariabilityElementsCount(model));
 		KconfigConstraintPlacement.setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
-		// Attempt best-effort transformation for feature model constraints
+		// These constraints only repeat the conditions of the prompts
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
-		List<MutablePair<String, Formula>> implications = new ArrayList<>();
-		for (Constraint c : TraVarTUtils.getOwnConstraints(model)) {
-			if (promptConstraints.contains(c)) {
-				continue;
-			}
-			// Try to match format A -> Y, where A is a literal and Y is a term
-			Formula constraintFormula = TraVarTUtils.buildFormulaFromConstraint(c, f);
-			Formula cfNff = constraintFormula.nnf();
-			if (constraintFormula.type() == FType.IMPL) {
-				LOGGER.debug("Constraint is an implication, check if it's already in A -> Y form... " + constraintFormula.toString());
-				var lhsNodes = TreeProcessor.extractNodes(((Implication) constraintFormula).left(), kmodel.getInnerGraph());
-				// If the implication is already defined as A -> Y, simply attach formula to matching node
-				if (lhsNodes.size() == 1) {
-					LOGGER.debug("Form matched, adding dependency to " + lhsNodes.getFirst() + "...");
-					implications.add(MutablePair.of(lhsNodes.getFirst().getName(), ((Implication) constraintFormula).right()));
-					continue;
-				}
-				LOGGER.debug("Constraint is an implication, but left-hand side has multiple literals. Trying with NNF heuristic instead...");
-			}
-			if (cfNff.type() == FType.OR) {
-				Or cfNffDj = (Or) cfNff;
-				LOGGER.debug("NNF is a disjunction, trying to match single negated literal... " + cfNffDj.toString());
-				List<Formula> negated = cfNffDj.stream().filter(e -> e instanceof Literal)
-						.filter(e -> !((Literal) e).phase())
-						.collect(Collectors.toList());
-				if (negated.size() >= 1) {
-					LOGGER.debug("Detected constraint with format A -> Y, where A is a literal and Y is a term");
-					Literal lhsNegated = (Literal) negated.getFirst(); // Get first negated literal
-					if (negated.size() > 1) {
-						LOGGER.debug("Multiple possible implication forms (=" + negated.size() + "), chose "+ lhsNegated + " as left side...");
-					}
-					Formula rhs = f.or(cfNffDj.stream().filter(e -> e != lhsNegated).collect(Collectors.toList()));
-					// After calculating rhs, negate lhs
-					var lhs = lhsNegated.negate();
-					LOGGER.debug("A is " + lhs.toString());
-					LOGGER.debug("Y is " + rhs.toString());
-					List<KconfigNode> lhsNodes = TreeProcessor.extractNodes(lhs, kmodel.getInnerGraph());
-					if (lhsNodes.size() == 1) {
-						boolean equivalency = f.implication(lhs, rhs).isEquivalentTo(constraintFormula);
-						LOGGER.debug("NNF heuristic provided: " + constraintFormula.toString() + " is " + cfNffDj.toString() + ", which should matches to "
-								+ f.implication(lhs, rhs) + " (equivalency: " + equivalency + ")");
-						if (!equivalency) {
-							LOGGER.warn("NNF heuristic's suggestion is not equivalent to actual constraint formula, ignoring!");							
-						} else {
-							LOGGER.debug("Adding dependency for " + lhsNodes.getFirst().getName() + ": " + constraintFormula.toString());
-							implications.add(MutablePair.of(lhsNodes.getFirst().getName(), rhs));
-						}
-						// Skip debug message for non-matching clause
-						continue;
-					} else {
-						throw new IllegalStateException("NNF heuristic inconsistent for constraint " + constraintFormula.toString() + ", model is broken!");
-					}
-				}
-			}
-			LOGGER.debug("Cannot transform constraint (no matching heuristic), ignoring " + constraintFormula.toString());
-		}
-		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), f).place(implications);
+		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, f).write();
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
 		}

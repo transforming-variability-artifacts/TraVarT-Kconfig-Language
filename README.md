@@ -40,11 +40,33 @@ In short:
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|
 |Alternative group|`choice`|
-|Or group|`choice` with additional symbols (from UVL), `choice` with `tristate` (from Kconfig)|
+|Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|
 |Abstract feature with an optional group|`menu`|
+|Mandatory feature|`default y` without a prompt|
 |Constraint `A => B`|`depends on B` or `select B` at `A`|
+|Constraint `A \| B`|`B` is switched on if `A` is not selected|
 
-Not everything can be transformed yet. Both documents have a section "Not working".
+### How Constraints are Written to Kconfig
+In UVL, a constraint forbids configurations. Kconfig cannot do this: a symbol can only react to other symbols, with `depends on` or a default value. In addition, two symbols must not depend on each other. Therefore, the transformation writes the constraints in a fixed order:
+
+1. **Split:** all constraints are split into simple parts, e.g., `A | B` or `!A | C`. At least one side of each part has to be met.
+2. **Order:** all features get a fixed order. Each part is written at the feature that comes last, so a feature only reacts to earlier ones, and there are no loops. Either the feature depends on the others, or it is switched on when they are not selected.
+3. **Pass on:** sometimes one part switches a feature on, while another one forbids it. Then both are combined to a new condition for the earlier features, so that this never happens.
+
+For example, with the constraints `A | B` and `B => C`:
+
+|Order|Feature|In Kconfig|Reason|
+|--------|-------|-------|-------|
+|1|`A`|`bool "A"`|free choice|
+|2|`C`|`bool "C" if A` and `default y`|passed on from `B`: without `A`, `B` is needed, and `B` needs `C`|
+|3|`B`|`bool "B" if A`, `default y` and `depends on C`|the two constraints|
+
+So the Kconfig file allows **exactly the same configurations** as the feature model, and the same number of them. The tests check this with random models. The method is known as variable elimination (Davis and Putnam, 1960).
+
+Some symbols therefore have conditions that are not written in the feature model. They follow from its constraints. The details are described in the rules 1.2.1 to 1.2.6 of [UVL to Kconfig](docs/UVLToKconfig.md).
+
+### Limits
+Not everything can be transformed yet. With very many constraints between the same features, the number of new conditions is limited. Then some wrong configurations are possible, and a warning is logged. Both documents have a section "Not working".
 
 ## Reader and Writer
 Information about reading and writing Kconfig files can be found [here](docs/Parser.md).

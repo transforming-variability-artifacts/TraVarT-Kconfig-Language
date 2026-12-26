@@ -14,33 +14,48 @@
 package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
 import at.jku.cps.travart.core.io.UVLDeserializer;
+import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.vill.model.FeatureModel;
 
 /**
- * Checks random configurations of the Kconfig files that are written for the
- * large set of UVL models: they must be valid in the UVL model.
+ * Checks the transformation with random data:
+ * <ul>
+ * <li>all configurations of small random models</li>
+ * <li>random configurations of the large set of UVL models</li>
+ * </ul>
  */
 class UvlToKconfigRandomTest {
 
 	private static final int CONFIGURATIONS_PER_MODEL = 6;
 
-	/** Known defects. Lower the number if a fix makes more models correct. */
-	private static final int KNOWN_WRONG_MODELS = 83;
+	private static final int NUMBER_OF_SMALL_MODELS = 1000;
+
+	private static final int MAX_FEATURES = 9;
+
+	/**
+	 * Of these, 8 models have no valid configuration at all, and 3 contain names that
+	 * are not valid in Kconfig. Lower the number if a fix makes more models correct.
+	 */
+	private static final int KNOWN_WRONG_MODELS = 11;
 
 	private static boolean isCorrect(File file) throws Exception {
 		FeatureModel model = new UVLDeserializer().deserializeFromFile(file);
@@ -53,6 +68,76 @@ class UvlToKconfigRandomTest {
 			return false; // Dependency loop, found by the plugin or by the test
 		}
 		return configurations.stream().allMatch(c -> UvlConfigurations.isValid(model, c));
+	}
+
+	/** Adds a feature with up to two random groups. */
+	private static void addFeature(StringBuilder uvl, int depth, List<String> names, Random random) {
+		String indent = "\t".repeat(2 * depth + 1);
+		String name = "F" + names.size();
+		names.add(name);
+		uvl.append(indent).append(name).append('\n');
+		for (int g = depth == 0 ? 1 : 0; g <= random.nextInt(3) && depth < 3; g++) {
+			String group = List.of("optional", "mandatory", "alternative", "or", "[0..1]").get(random.nextInt(5));
+			uvl.append(indent).append('\t').append(group).append('\n');
+			for (int i = 0; i < 2 && names.size() < MAX_FEATURES; i++) {
+				addFeature(uvl, depth + 1, names, random);
+			}
+		}
+	}
+
+	private static String randomConstraint(List<String> names, Random random) {
+		String[] features = Stream.generate(() -> names.get(1 + random.nextInt(names.size() - 1))).distinct().limit(3)
+				.toArray(String[]::new);
+		String form = List.of("%s => %s", "%s => !%s", "%s | %s", "!%s => %s", "%s <=> %s", "%s <=> %s | %s", "%s => %s | %s",
+				"%s & %s => %s", "%s | %s | !%s", "%s => (%s <=> %s)").get(random.nextInt(10));
+		return form.formatted((Object[]) features);
+	}
+
+	/** Compares all configurations, so the models are small. */
+	@Test
+	void smallModelsHaveTheSameConfigurations() throws Exception {
+		Random random = new Random(1);
+		for (int i = 0; i < NUMBER_OF_SMALL_MODELS; i++) {
+			StringBuilder uvl = new StringBuilder("features\n");
+			List<String> names = new ArrayList<>();
+			while (names.size() < 4) {
+				uvl.setLength("features\n".length());
+				names.clear();
+				addFeature(uvl, 0, names, random);
+			}
+			uvl.append("constraints\n");
+			for (int c = 0; c <= random.nextInt(4); c++) {
+				uvl.append('\t').append(randomConstraint(names, random)).append('\n');
+			}
+			// Empty groups are not valid
+			String text = uvl.toString().replaceAll("(?m)^\t+(optional|mandatory|alternative|or|\\[0\\.\\.1])\\n(?!\t+F)", "");
+			FeatureModel model = new UVLDeserializer().deserialize(text, UVLSerializer.UVL_FORMAT);
+			Set<Set<String>> expected = UvlConfigurations.of(model);
+			if (expected.isEmpty()) {
+				continue; // Kconfig always has a configuration
+			}
+			String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model));
+			assertEquals(expected, KconfigConfigurations.of(kconfig), () -> text + "\n" + kconfig);
+		}
+	}
+
+	/** Far more constraints than in real models: the result is not exact, but it must be there after a short time. */
+	@Test
+	void veryManyConstraintsAreStillWritten() throws Exception {
+		Random random = new Random(1);
+		List<String> names = IntStream.range(0, 60).mapToObj(i -> "F" + i).toList();
+		StringBuilder uvl = new StringBuilder("features\n\tF0\n\t\toptional\n");
+		names.stream().skip(1).forEach(n -> uvl.append("\t\t\t").append(n).append('\n'));
+		uvl.append("constraints\n");
+		for (int i = 0; i < 150; i++) {
+			// F1 to F59 can all be selected, so there is a valid configuration
+			String[] features = random.ints(1, 60).distinct().limit(3).mapToObj(names::get).toArray(String[]::new);
+			uvl.append('\t').append((i % 2 == 0 ? "!%s | %s | %s" : "!%s | !%s | %s").formatted((Object[]) features)).append('\n');
+		}
+		FeatureModel model = new UVLDeserializer().deserialize(uvl.toString(), UVLSerializer.UVL_FORMAT);
+		String kconfig = assertTimeout(Duration.ofSeconds(30),
+				() -> new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model)));
+		names.forEach(n -> assertTrue(kconfig.contains("config " + n + "\n")));
 	}
 
 	@Test

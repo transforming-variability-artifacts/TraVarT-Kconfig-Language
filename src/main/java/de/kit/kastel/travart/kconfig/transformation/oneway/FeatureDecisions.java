@@ -1,0 +1,203 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kaan Berk Yaman
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.transformation.oneway;
+
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.logicng.backbones.Backbone;
+import org.logicng.datastructures.Tristate;
+import org.logicng.formulas.CType;
+import org.logicng.formulas.Formula;
+import org.logicng.formulas.FormulaFactory;
+import org.logicng.formulas.Literal;
+import org.logicng.formulas.Variable;
+import org.logicng.solvers.MiniSat;
+import org.logicng.solvers.SATSolver;
+import org.logicng.solvers.SolverState;
+
+import de.vill.model.Feature;
+import de.vill.model.FeatureModel;
+import de.vill.model.Group;
+import de.vill.model.Group.GroupType;
+
+/**
+ * Finds the features that the user cannot really choose: they are selected in
+ * every configuration, in none, or always together with their parent. All other
+ * features are free.
+ */
+final class FeatureDecisions {
+
+	private static final Logger LOGGER = LogManager.getLogger();
+
+	private final FormulaFactory f;
+	private final Map<String, Feature> features = new LinkedHashMap<>();
+	/** Knows everything that the feature tree ensures in Kconfig without any constraint. */
+	private final SATSolver tree;
+	private final SolverState onlyTree;
+	private final Set<String> alwaysSelected = new HashSet<>();
+	private final Set<String> neverSelected = new HashSet<>();
+	private final Set<String> selectedWithParent = new HashSet<>();
+
+	/** @param constraints the cross-tree constraints */
+	FeatureDecisions(FeatureModel model, Collection<Formula> constraints, FormulaFactory f) {
+		this.f = f;
+		this.tree = MiniSat.miniSat(f);
+		String root = model.getRootFeature().getFeatureName();
+		tree.add(f.variable(root));
+		addToTree(model.getRootFeature());
+		this.onlyTree = tree.saveState();
+		features.values().forEach(parent -> parent.getChildren().stream().filter(FeatureDecisions::needsMember)
+				.forEach(g -> tree.add(f.implication(f.variable(parent.getFeatureName()), f.or(variables(g))))));
+		tree.add(constraints);
+		alwaysSelected.add(root);
+		if (tree.sat() == Tristate.TRUE) {
+			decide();
+		} else {
+			LOGGER.warn("The feature model has no valid configuration");
+		}
+		tree.loadState(onlyTree);
+	}
+
+	private void addToTree(Feature feature) {
+		features.put(feature.getFeatureName(), feature);
+		Variable parent = f.variable(feature.getFeatureName());
+		for (Group group : feature.getChildren()) {
+			List<Variable> members = variables(group);
+			members.forEach(m -> tree.add(f.implication(m, parent)));
+			switch (group.GROUPTYPE) {
+			case MANDATORY -> members.forEach(m -> tree.add(f.implication(parent, m)));
+			case ALTERNATIVE -> tree.add(f.amo(members));
+			case GROUP_CARDINALITY -> tree.add(f.cc(CType.LE, group.getCardinality().upper, members));
+			default -> {
+				// Members of an optional group only need their parent, an or group is a constraint
+			}
+			}
+			group.getFeatures().forEach(this::addToTree);
+		}
+	}
+
+	private List<Variable> variables(Group group) {
+		return group.getFeatures().stream().map(m -> f.variable(m.getFeatureName())).toList();
+	}
+
+	private static boolean needsMember(Group group) {
+		return group.GROUPTYPE == GroupType.OR || group.GROUPTYPE == GroupType.ALTERNATIVE;
+	}
+
+	private void decide() {
+		Backbone backbone = tree.backbone(features.keySet().stream().map(f::variable).toList());
+		backbone.getPositiveBackbone().forEach(v -> alwaysSelected.add(v.name()));
+		backbone.getNegativeBackbone().forEach(v -> neverSelected.add(v.name()));
+		features.values().stream().filter(x -> !isDecided(x.getFeatureName()))
+				.filter(x -> tree.sat(List.of(f.literal(x.getFeatureName(), false),
+						f.literal(x.getParentFeature().getFeatureName(), true))) == Tristate.FALSE)
+				.forEach(x -> selectedWithParent.add(x.getFeatureName()));
+	}
+
+	/** All features, every parent before its children. */
+	Collection<Feature> features() {
+		return features.values();
+	}
+
+	Feature feature(String name) {
+		return features.get(name);
+	}
+
+	boolean isAlwaysSelected(String name) {
+		return alwaysSelected.contains(name);
+	}
+
+	boolean isNeverSelected(String name) {
+		return neverSelected.contains(name);
+	}
+
+	private boolean isDecided(String name) {
+		return alwaysSelected.contains(name) || neverSelected.contains(name);
+	}
+
+	/** Whether a feature is always selected together with its parent, for example because it is mandatory. */
+	boolean isSelectedWithParent(Feature feature) {
+		Group group = feature.getParentGroup();
+		// The groups are needed for a model without a valid configuration, the solver finds nothing there
+		return group != null && (group.GROUPTYPE == GroupType.MANDATORY
+				|| selectedWithParent.contains(feature.getFeatureName())
+				|| group.GROUPTYPE == GroupType.OR && group.getFeatures().size() == 1);
+	}
+
+	/** Whether the feature can be selected or not, independent of its parent. */
+	boolean isFree(Feature feature) {
+		return !isDecided(feature.getFeatureName()) && !isSelectedWithParent(feature);
+	}
+
+	/** Returns the feature itself, or the first one above it that decides whether it is selected. */
+	String decidingFeature(String name) {
+		Feature feature = features.get(name);
+		while (isSelectedWithParent(feature)) {
+			feature = feature.getParentFeature();
+		}
+		return feature.getFeatureName();
+	}
+
+	/**
+	 * Replaces all features by free ones.
+	 *
+	 * @param clause literals, at least one of them must be true
+	 * @return the literals that are still open, or nothing if one of them is always
+	 *         true
+	 */
+	Optional<Set<Literal>> simplify(Collection<Literal> clause) {
+		Set<Literal> open = new LinkedHashSet<>();
+		for (Literal literal : clause) {
+			String name = alwaysSelected.contains(literal.name()) ? literal.name() : decidingFeature(literal.name());
+			boolean isAlways = alwaysSelected.contains(name);
+			if (isAlways || neverSelected.contains(name)) {
+				if (isAlways == literal.phase()) {
+					return Optional.empty();
+				}
+				continue;
+			}
+			Literal decisive = f.literal(name, literal.phase());
+			if (open.contains(decisive.negate())) {
+				return Optional.empty();
+			}
+			open.add(decisive);
+		}
+		return Optional.of(open);
+	}
+
+	/** Uses these clauses in addition to the feature tree for the next checks. */
+	void assume(Collection<Set<Literal>> clauses) {
+		tree.loadState(onlyTree);
+		clauses.forEach(this::assumeAlso);
+	}
+
+	void assumeAlso(Set<Literal> clause) {
+		tree.add(f.or(clause));
+	}
+
+	/** Checks whether the feature tree and the assumed clauses already ensure this one. */
+	boolean isImplied(Collection<Literal> clause) {
+		return tree.sat(clause.stream().map(Literal::negate).toList()) == Tristate.FALSE;
+	}
+}
