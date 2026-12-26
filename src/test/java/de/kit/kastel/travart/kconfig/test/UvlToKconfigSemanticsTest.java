@@ -47,13 +47,8 @@ class UvlToKconfigSemanticsTest {
 			""";
 
 	private static void assertSameConfigurations(String uvl) throws Exception {
-		assertSameConfigurations(uvl, true);
-	}
-
-	private static void assertSameConfigurations(String uvl, boolean onlyWithRoot) throws Exception {
 		FeatureModel model = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
 		Set<Set<String>> expected = UvlConfigurations.of(model);
-		String root = model.getRootFeature().getFeatureName();
 		Set<String> features = model.getFeatureMap().keySet();
 		String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model));
 
@@ -62,7 +57,7 @@ class UvlToKconfigSemanticsTest {
 			Set<String> selected = c.stream().map(s -> s.replaceFirst("^OPT_", "")).collect(Collectors.toCollection(TreeSet::new));
 			selected.retainAll(features);
 			return selected;
-		}).filter(c -> !onlyWithRoot || c.contains(root)).collect(Collectors.toSet());
+		}).collect(Collectors.toSet());
 		assertEquals(sorted(expected), sorted(actual), () -> uvl + "\n" + kconfig);
 	}
 
@@ -92,6 +87,28 @@ class UvlToKconfigSemanticsTest {
 							A
 								mandatory
 									M
+				""");
+	}
+
+	@Test
+	void nestedMandatoryFeatures() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						mandatory
+							M
+								mandatory
+									M1
+										mandatory
+											M2
+								optional
+									A
+										mandatory
+											A1
+												mandatory
+													A2
+												optional
+													B
 				""");
 	}
 
@@ -198,7 +215,7 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K17: dependency loop")
+	@Disabled("K17: the constraint switches M off instead of its parent")
 	void k17ConstraintOnMandatoryFeature() throws Exception {
 		assertSameConfigurations("""
 				features
@@ -213,13 +230,12 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K18: the user can switch the root feature off")
-	void k18RootFeatureIsAlwaysSelected() throws Exception {
+	void rootFeatureIsAlwaysSelected() throws Exception {
 		assertSameConfigurations("""
 				features
 					Root
 						optional
 							A
-				""", false);
+				""");
 	}
 }

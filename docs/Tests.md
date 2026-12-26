@@ -9,6 +9,7 @@
 |`KconfigMenuContentTest`|What menus and choices can contain, and clear errors for groups that Kconfig does not support|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
+|`UvlToKconfigRandomTest`|Random configurations of the Kconfig files that are written for 1,291 UVL models: all of them must be valid in UVL|
 |`KconfigHiddenSymbolTest`|Symbols that the user cannot choose, conditions of prompts, default values, and the way back, with the exact number of configurations|
 |`KconfigParallelTest`|Transformations that run at the same time do not change each other|
 |`KconfigModelStatisticsTest`|Number of elements and constraints|
@@ -29,7 +30,7 @@ To run the disabled tests as well, use:
 
 `mvn test -Djunit.jupiter.conditions.deactivate=org.junit.*DisabledCondition`
 
-`KconfigTest` contains the number of UVL models that cannot be transformed yet (`KNOWN_FAILURES`). When a fix makes more models work, the test fails and the number has to be lowered.
+`KconfigTest` contains the number of UVL models that cannot be transformed yet (`KNOWN_FAILURES`). `UvlToKconfigRandomTest` contains the number of models with a wrong result (`KNOWN_WRONG_MODELS`). When a fix makes more models work, the tests fail and the numbers have to be lowered.
 
 ## Linux Files
 `src/test/resources/linux269_clean` contains 106 Kconfig files of Linux 2.6.9. Each file is used on its own, so symbols from other files are missing. They were added at the end of the files as placeholders.

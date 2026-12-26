@@ -46,6 +46,41 @@ final class UvlConfigurations {
 				.collect(Collectors.toSet());
 	}
 
+	/** Checks one configuration, also for models that are too large to list all of them. */
+	static boolean isValid(FeatureModel model, Set<String> selected) {
+		return selected.contains(model.getRootFeature().getFeatureName())
+				&& model.getFeatureMap().values().stream().allMatch(f -> isGroupMet(f, selected))
+				&& TraVarTUtils.getOwnConstraints(model).stream().allMatch(r -> isMet(r, selected));
+	}
+
+	private static boolean isGroupMet(Feature feature, Set<String> selected) {
+		boolean isSelected = selected.contains(feature.getFeatureName());
+		for (Group group : feature.getChildren()) {
+			long number = group.getFeatures().stream().filter(f -> selected.contains(f.getFeatureName())).count();
+			if (isSelected ? number < lower(group) || number > upper(group) : number > 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static int lower(Group group) {
+		return switch (group.GROUPTYPE) {
+		case OPTIONAL -> 0;
+		case MANDATORY -> group.getFeatures().size();
+		case OR, ALTERNATIVE -> 1;
+		case GROUP_CARDINALITY -> group.getCardinality().lower;
+		};
+	}
+
+	private static int upper(Group group) {
+		return switch (group.GROUPTYPE) {
+		case OPTIONAL, MANDATORY, OR -> group.getFeatures().size();
+		case ALTERNATIVE -> 1;
+		case GROUP_CARDINALITY -> group.getCardinality().upper;
+		};
+	}
+
 	private static List<Set<String>> withFeature(Feature feature) {
 		List<Set<String>> result = List.of(Set.of(feature.getFeatureName()));
 		for (Group group : feature.getChildren()) {
@@ -56,21 +91,10 @@ final class UvlConfigurations {
 
 	private static List<Set<String>> ofGroup(Group group) {
 		int size = group.getFeatures().size();
-		int lower = switch (group.GROUPTYPE) {
-		case OPTIONAL -> 0;
-		case MANDATORY -> size;
-		case OR, ALTERNATIVE -> 1;
-		case GROUP_CARDINALITY -> group.getCardinality().lower;
-		};
-		int upper = switch (group.GROUPTYPE) {
-		case OPTIONAL, MANDATORY, OR -> size;
-		case ALTERNATIVE -> 1;
-		case GROUP_CARDINALITY -> group.getCardinality().upper;
-		};
 		List<Set<String>> result = new ArrayList<>();
 		for (int selection = 0; selection < 1 << size; selection++) {
 			int selected = Integer.bitCount(selection);
-			if (selected < lower || selected > upper) {
+			if (selected < lower(group) || selected > upper(group)) {
 				continue;
 			}
 			List<Set<String>> options = List.of(Set.of());

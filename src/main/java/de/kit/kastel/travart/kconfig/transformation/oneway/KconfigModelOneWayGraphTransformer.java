@@ -111,7 +111,7 @@ public class KconfigModelOneWayGraphTransformer {
 		Feature root = model.getRootFeature();
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
 		LOGGER.debug("Source model size: " + new FeatureModelStatistics().getVariabilityElementsCount(model));
-		processFeature(root, null, kmodel.getInnerGraph());
+		setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
 		// Attempt best-effort transformation for feature model constraints
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
@@ -272,18 +272,27 @@ public class KconfigModelOneWayGraphTransformer {
 			Set<Feature> mandatoryFeatures = TraVarTUtils.getChildren(current, GroupType.MANDATORY);
 			for (Feature feature : mandatoryFeatures) {
 				KconfigNode child = processFeature(feature, enclosing, graph);
-				// Add B <- A reverse dependency for each group member
-				graph.dependencies().put(initial, MutablePair.of(f.variable(child.getName()), true));
-				// Mandatory nodes visible only when selected through parent
-				graph.dependencies().put(child, MutablePair.of(f.falsum(), false));
+				setAlwaysSelected(child);
+				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 				post(new AdditionalConstraintEvent(Instant.now(), child.getName(), this.hashCode(), 1), Level.DEBUG);
-				// FIXME Does `select` recursively enable an entire chain of mandatory features?
 			}
 		}
 		graph.nodes().put(current.getFeatureName(), initial);
 		return initial;
 	}
 	
+	/**
+	 * The user cannot change the symbol, it is selected whenever its
+	 * <code>depends on</code> lines are met. A <code>select</code> in the parent
+	 * would not be enough: Kconfig ignores it if the <code>depends on</code> lines
+	 * of the parent are not met.
+	 */
+	private static void setAlwaysSelected(KconfigNode node) {
+		node.setPrompt(null);
+		node.setPromptCondition(null);
+		node.setDefaults(List.of("y"));
+	}
+
 	// FIXME How to move this to an abstract superclass?
 	private void post(IBenchmarkingEvent<?> event, Level visibility) {
 		if (Objects.nonNull(emitTo) && (this.verbosity.compareTo(visibility) >= 0)) {

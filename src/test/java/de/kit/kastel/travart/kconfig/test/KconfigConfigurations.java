@@ -22,12 +22,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * Lists all configurations that a user can create for a small Kconfig file. It
@@ -90,6 +92,26 @@ final class KconfigConfigurations {
 
 	static Set<Set<String>> of(String kconfig) {
 		return new KconfigConfigurations(kconfig).enumerate();
+	}
+
+	/**
+	 * Creates some random configurations, also for files that are too large to list
+	 * all of them.
+	 */
+	static List<Set<String>> random(String kconfig, int number, Random random) {
+		KconfigConfigurations model = new KconfigConfigurations(kconfig);
+		return IntStream.range(0, number).mapToObj(i -> {
+			// From few to many selected symbols
+			double probability = (i + 1.0) / number;
+			Set<String> wanted = new TreeSet<>();
+			// Sorted, so that the result does not depend on the order in the file
+			model.symbols.keySet().stream().sorted().filter(s -> model.symbols.get(s).choice == null)
+					.filter(s -> random.nextDouble() < probability).forEach(wanted::add);
+			for (Entry choice : model.choices) {
+				wanted.add(choice.members.get(random.nextInt(choice.members.size())));
+			}
+			return model.evaluate(wanted);
+		}).toList();
 	}
 
 	private void read(String kconfig) {
@@ -241,11 +263,12 @@ final class KconfigConfigurations {
 		throw new IllegalArgumentException("Dependency loop in the test model");
 	}
 
+	/** A <code>select</code> has no effect if the <code>depends on</code> lines of its own symbol are not met. */
 	private boolean isSelected(Entry symbol, Set<String> wanted, Set<String> selected) {
 		for (Entry other : symbols.values()) {
 			for (Rule select : other.selects) {
 				if (select.value().equals(symbol.name) && selected.contains(other.name)
-						&& select.condition().test(selected)) {
+						&& other.dependenciesMet(selected) && select.condition().test(selected)) {
 					return true;
 				}
 			}

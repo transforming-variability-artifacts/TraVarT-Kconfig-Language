@@ -14,6 +14,7 @@ The rules for the transformation are the following. For models that come from Kc
 > - $f$ has the attribute `hidden`: no prompt, the user cannot see the symbol
 > - otherwise: the name of $f$
 >
+> The root feature is always selected. Therefore, its symbol has no prompt and gets the line `default y`.\
 > The attribute `visible` becomes the condition of the prompt, e.g., `visible 'A'` becomes `bool "Text" if A`. Its constraint from rule 2.2.7 is not needed anymore and is left out.\
 > The attribute `default` becomes the `default` lines of the symbol, e.g., `default 'y if A; n'` becomes `default y if A` and `default n`.
 
@@ -32,7 +33,8 @@ The rules for the transformation are the following. For models that come from Kc
 > is transformed to:
 > ```kconfig
 > config Root
->     bool "Root"
+>     bool
+>     default y
 >
 > config A
 >     bool "A"
@@ -49,7 +51,7 @@ The rules for the transformation are the following. For models that come from Kc
 
 > ## Rule 1.1.3: Mandatory Group
 > Let $f$ be a feature in a mandatory group and $p$ the parent feature of the group.\
-> Then $p$ selects $f$, and `depends on n` prevents that the user changes $f$.\
+> Then the symbol of $f$ has no prompt, gets the line `default y` and depends on $p$. So $f$ is selected exactly when $p$ is, and the user cannot change it. On the way back, rule 2.2.6 makes it mandatory again.\
 > E.g., the feature model:
 > ```uvl
 > features
@@ -60,12 +62,13 @@ The rules for the transformation are the following. For models that come from Kc
 > is transformed to:
 > ```kconfig
 > config Root
->     bool "Root"
->     select A
+>     bool
+>     default y
 >
 > config A
->     bool "A"
->     depends on n
+>     bool
+>     default y
+>     depends on Root
 > ```
 
 > ## Rule 1.1.4: Alternative Group
@@ -83,7 +86,8 @@ The rules for the transformation are the following. For models that come from Kc
 > is transformed to:
 > ```kconfig
 > config Root
->     bool "Root"
+>     bool
+>     default y
 >
 > choice ALT_0_Root
 >     bool "ALT_0_Root"
@@ -118,7 +122,8 @@ The rules for the transformation are the following. For models that come from Kc
 > is transformed to:
 > ```kconfig
 > config Root
->     bool "Root"
+>     bool
+>     default y
 >
 > config CH_0_Root_OPT
 >     bool
@@ -166,7 +171,8 @@ The rules for the transformation are the following. For models that come from Kc
 > is transformed to:
 > ```kconfig
 > config Root
->     bool "Root"
+>     bool
+>     default y
 >
 > config A
 >     bool "A"
@@ -207,9 +213,10 @@ Lost without a message:
 - Attributes other than `prompt`, `visible`, `hidden` and `default`
 
 Stops with an error:
-- Constraints on mandatory features ("Dependency loop")
+- Constraints that depend on each other, e.g., `A => B` and `B => A` ("Dependency loop")
 - Constraints with numbers, texts or attributes
 
 Other known problems:
-- The user can switch the root feature off in the Kconfig file
+- A constraint on a mandatory feature (e.g., `M => B`) switches this feature off instead of its parent feature
+- The prompt of the root and of mandatory features is lost
 - Feature names with characters such as `+` or `-` are not valid in Kconfig

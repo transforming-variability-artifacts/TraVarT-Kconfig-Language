@@ -202,7 +202,6 @@ class KconfigHiddenSymbolTest {
 		String kconfig = SYMBOLS + "config H\n\tbool \"H\" if B\n\tdefault y\n";
 		String back = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(toUvl(kconfig)));
 		assertEquals(KconfigConfigurations.of(kconfig), KconfigConfigurations.of(back).stream()
-				.filter(c -> c.contains("Kconfig")) // The root can be switched off (K18)
 				.map(c -> c.stream().filter(s -> !s.equals("Kconfig")).collect(Collectors.toSet()))
 				.collect(Collectors.toSet()));
 		assertTrue(back.contains("\tbool \"H\" if B\n"));
