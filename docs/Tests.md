@@ -1,0 +1,27 @@
+# Tests
+
+|Test|What it checks|
+|--------|-------|
+|`KconfigSyntaxTest`|Reading and writing Kconfig syntax|
+|`KconfigPromptTest`|Prompts and `select` on the way to UVL and back, also through a UVL file|
+|`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
+|`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
+|`KconfigModelStatisticsTest`|Number of elements and constraints|
+|`KconfigTest`|106 Kconfig files of Linux 2.6.9 to UVL and back, and 1,291 UVL models to Kconfig|
+
+## Comparing the Configurations
+The two semantics tests do not compare texts. They list all valid configurations of a small model before and after the transformation, and both lists must be the same.
+- `UvlConfigurations` lists the configurations of a UVL model
+- `KconfigConfigurations` lists the configurations of a Kconfig file. It follows the rules of Kconfig and does not use code of the plugin
+
+Only bool symbols are supported.
+
+## Known Defects
+A test with `@Disabled` shows a known defect. Its name starts with the number of the defect.\
+When you fix a defect, enable its test. When you find a new one, add a small test for it.
+
+To run the disabled tests as well, use:
+
+`mvn test -Djunit.jupiter.conditions.deactivate=org.junit.*DisabledCondition`
+
+`KconfigTest` contains the number of UVL models that cannot be transformed yet (`KNOWN_FAILURES`). When a fix makes more models work, the test fails and the number has to be lowered.

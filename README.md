@@ -2,68 +2,52 @@
 
 [![DOI](https://zenodo.org/badge/844437079.svg)](https://doi.org/10.5281/zenodo.18508035)
 
-This repository contains an adaptation of
-[Kfeature](https://codeberg.org/6b6279/Kfeature) as a plugin for
-[TraVarT](https://github.com/SECPS/TraVarT).
+This plugin for the [TraVarT](https://github.com/transforming-variability-artifacts/TraVarT) ecosystem transforms UVL feature models to Kconfig files and Kconfig files to UVL feature models.
+It started as an adaptation of [Kfeature](https://codeberg.org/6b6279/Kfeature). The grammar for Kconfig files is based on [kconfig-g](https://code.google.com/archive/p/kconfig-g/) by Steven She.
 
-Transformations from the original Kfeature are re-implemented, alongside with completely new transformations:
-- Backward transformation from Kconfig to UVL (roundtrip transformation)
-- Forward transformation from UVL to Kconfig
+## Getting Started
+The project is built with Maven and uses JDK 21.\
+The plugin needs `travart-core` in the local Maven repository. If it is not there, clone [TraVarT](https://github.com/transforming-variability-artifacts/TraVarT) and run `mvn install` there first.\
+To check the installation, run `mvn verify` in the project root. Skipped tests are expected: they show known defects.
 
-This plugin provides an intermediate model format for Kconfig files
-(`KconfigModel`), which is based on a directed graph structure
-(`KconfigGraph`), the nodes being confsyms (or equivalent blocks,
-menus, choices...) and the edges being dependencies. `KconfigReader`
-is also implemented, which delivers `KconfigModel`s for a given
-Kconfig file. The node types used in `KconfigGraph` are implemented
-with generics and coupled polymorphism. We utilize LogicNG (which is
-also used by UVL internally) to allow composite dependency
-expressions, through which we also provide a novel transformation for
-such expressions into respective UVL constraints. We use mintcoffee's
-ANTLR3 parser grammar for Kconfig files, which was also used in the
-original Kfeature implementation, although with few changes (see
-below).
+The entry point into the code is the class `KconfigPluginImpl`. From there, you get access to the transformer, the serializer and the deserializer.
+- `KconfigModelTransformer` transforms a UVL feature model to a Kconfig model and back
+- `KconfigModelSerializer` writes a Kconfig model as text
+- `KconfigModelDeserializer` reads a Kconfig file and creates a Kconfig model
+- `KconfigModel` is the Kconfig model: a graph with symbols, choices and menus as nodes, and `depends on` and `select` as edges
 
-The round-trip transformer supports following Kconfig structures (`KconfigModelTwoWayGraphTransformer` with `processGraph` and `processToGraph`):
+## Transformations
+The transformation has two parts:
+1. UVL to Kconfig
+2. Kconfig to UVL
 
-- Choice blocks, tristate and boolean
-- Menu blocks
-- Tristate and boolean confsyms
-- Forward and reverse dependencies (`select`), regardless of dependee expression
+There are also two strategies:
+1. ONEWAY - The result can be used on its own in the target language.
+2. ROUNDTRIP - The result can be transformed back. This is supported for models that come from Kconfig (Kconfig to UVL to Kconfig). A model that was written in UVL can only be transformed with ONEWAY.
 
-...although with certain caveats:
+For Kconfig to UVL, both strategies give the same result.
 
-- The parser grammar for dependee expressions is slightly altered to match with the LogicNG syntax (`$false` instead of `false`, `|` and `&` instead of `||` and `&&`, `~` instead of `!`)
-- Due to typing issues, menuconfig confsyms are reduced to regular boolean confsyms
-- `modules` for reducing tristate confsyms to boolean confsyms is ignored, Kconfig files without a respective `modules` confsym are processed regardless
+The transformations are rule-based. All rules are described with examples:
+- [UVL to Kconfig](docs/UVLToKconfig.md)
+- [Kconfig to UVL](docs/KconfigToUVL.md)
 
-Certain transformations are trivial, but not implemented due to parser/time restrictions:
+In short:
 
-- There is a rudimentary one-way transformation for `if` blocks, but the backward transformation is missing
-- String-, integer- and decimal-valued confsyms (trivial due to UVL allowing arbitrary feature attributes)
-- `imply` and `default` (or in general, all structs refering to confsym default values)
+|UVL|Kconfig|
+|--------|-------|
+|Feature|`config` with `bool`|
+|Attribute `prompt`|Text shown to the user, `bool "Text"`|
+|Attribute `hidden`|Symbol without a prompt|
+|Attribute `active`|`tristate`|
+|Alternative group|`choice`|
+|Or group|`choice` with additional symbols (from UVL), `choice` with `tristate` (from Kconfig)|
+|Abstract feature with an optional group|`menu`|
+|Constraint `A => B`|`depends on B` or `select B` at `A`|
 
-The partial round-trip transformation (Kconfig -> UVL) is bootstrapped
-in the one-way transformer. This might produce some redundant
-attributes (`active` and `hasSelectDep`) if unsupported constructs are
-transformed.
+Not everything can be transformed yet. Both documents have a section "Not working".
 
-The one-way transformer supports following UVL structures (`KconfigModelOneWayGraphTransformer` with `processToGraph`):
+## Reader and Writer
+Information about reading and writing Kconfig files can be found [here](docs/Parser.md).
 
-- Mandatory and optional features
-- Alt and or groups
-- Feature model constraints
-
-...although with certain caveats:
-
-- Only simple implication constraints are supported, and these might break the produced model used alongside with or groups
-- Only 1..* or groups are supported
-- Chains of mandatory features might result in unsatisfiable Kconfig models (depending on the used Kconfig backend)
-
-The code is mostly self-documented. For implementing own unit tests,
-copy one of the tests in `KconfigTest` and replace the URI given to
-`KconfigReader` with your respective Kconfig file. For testing the
-one-way UVL to Kconfig transformation, you have to build your UVL
-feature model by hand (see `oneWayOrTest`) and compare it with the
-expected result, using AssertJ. You might have to ignore certain
-fields, see already implemented tests for pointers.
+## Tests
+Information about the tests and the known defects can be found [here](docs/Tests.md).
