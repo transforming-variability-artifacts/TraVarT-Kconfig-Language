@@ -16,7 +16,7 @@ menu "Menu block M"
 
 		config SYMBOL_D
 			bool "Configuration symbol D"
-	
+
 	endchoice
 
 	choice CHOICE_E

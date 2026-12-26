@@ -14,7 +14,7 @@ config IP_MULTIPLE_TABLES
 
 config IP_ROUTE_FWMARK
 	bool "IP: use netfilter MARK value as routing key"
-	depends on IP_MULTIPLE_TABLES & NETFILTER
+	depends on IP_MULTIPLE_TABLES && NETFILTER
 
 config IP_ROUTE_MULTIPATH
 	bool "IP: equal cost multipath"
@@ -52,7 +52,7 @@ config NET_IPGRE
 
 config NET_IPGRE_BROADCAST
 	bool "IP: broadcast GRE over IP"
-	depends on IP_MULTICAST & NET_IPGRE
+	depends on IP_MULTICAST && NET_IPGRE
 
 config IP_MROUTE
 	bool "IP: multicast routing"
@@ -68,7 +68,7 @@ config IP_PIMSM_V2
 
 config ARPD
 	bool "IP: ARP daemon support (EXPERIMENTAL)"
-	depends on INET & EXPERIMENTAL
+	depends on INET && EXPERIMENTAL
 
 config SYN_COOKIES
 	bool "IP: TCP syncookie support (disabled per default)"
@@ -77,15 +77,27 @@ config SYN_COOKIES
 # These config symbols with multiple select dependencies were folded with &
 config INET_AH
 	tristate "IP: AH transformation"
-	select XFRM & CRYPTO & CRYPTO_HMAC & CRYPTO_MD5 & CRYPTO_SHA1
+	select XFRM
+	select CRYPTO
+	select CRYPTO_HMAC
+	select CRYPTO_MD5
+	select CRYPTO_SHA1
 
 config INET_ESP
 	tristate "IP: ESP transformation"
-	select XFRM & CRYPTO & CRYPTO_HMAC & CRYPTO_MD5 & CRYPTO_SHA1 & CRYPTO_DES
+	select XFRM
+	select CRYPTO
+	select CRYPTO_HMAC
+	select CRYPTO_MD5
+	select CRYPTO_SHA1
+	select CRYPTO_DES
 
 config INET_IPCOMP
 	tristate "IP: IPComp transformation"
-	select XFRM & INET_TUNNEL & CRYPTO & CRYPTO_DEFLATE
+	select XFRM
+	select INET_TUNNEL
+	select CRYPTO
+	select CRYPTO_DEFLATE
 
 config INET_TUNNEL
 	tristate "IP: tunnel transformation"

@@ -32,11 +32,11 @@ config AMIGA_PARTITION
 	bool "Amiga partition table support"
 
 config ATARI_PARTITION
-	bool "Atari partition table support"	
+	bool "Atari partition table support"
 
 config IBM_PARTITION
 	bool "IBM disk label and partition support"
-	depends on PARTITION_ADVANCED & ARCH_S390
+	depends on PARTITION_ADVANCED && ARCH_S390
 
 config MAC_PARTITION
 	bool "Macintosh partition map support"
@@ -46,19 +46,19 @@ config MSDOS_PARTITION
 
 config BSD_DISKLABEL
 	bool "BSD disklabel (FreeBSD partition tables) support"
-	depends on PARTITION_ADVANCED & MSDOS_PARTITION
+	depends on PARTITION_ADVANCED && MSDOS_PARTITION
 
 config MINIX_SUBPARTITION
 	bool "Minix subpartition support"
-	depends on PARTITION_ADVANCED & MSDOS_PARTITION
+	depends on PARTITION_ADVANCED && MSDOS_PARTITION
 
 config SOLARIS_X86_PARTITION
 	bool "Solaris (x86) partition table support"
-	depends on PARTITION_ADVANCED & MSDOS_PARTITION
+	depends on PARTITION_ADVANCED && MSDOS_PARTITION
 
 config UNIXWARE_DISKLABEL
 	bool "Unixware slices support"
-	depends on PARTITION_ADVANCED & MSDOS_PARTITION
+	depends on PARTITION_ADVANCED && MSDOS_PARTITION
 
 config LDM_PARTITION
 	bool "Windows Logical Disk Manager (Dynamic Disk) support"

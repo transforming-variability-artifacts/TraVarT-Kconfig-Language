@@ -1,5 +1,5 @@
 
-mainmenu MENU_LKC
+mainmenu "MENU_LKC"
 
 config M32R
 	bool
@@ -16,7 +16,7 @@ config GENERIC_ISA_DMA
 	bool
 	default y
 
-menu MENU_PROC
+menu "MENU_PROC"
 
 choice PLAT_TYPE
 	bool "Platform Type"
@@ -62,7 +62,7 @@ endchoice
 
 config MMU
 	bool "Support for memory management hardware"
-	depends on CHIP_M32700 | CHIP_VDEC2 | CHIP_OPSP
+	depends on CHIP_M32700 || CHIP_VDEC2 || CHIP_OPSP
 	default y
 
 config ISA_M32R
@@ -72,17 +72,17 @@ config ISA_M32R
 
 config ISA_M32R2
 	bool
-	depends on CHIP_M32700 | CHIP_VDEC2 | CHIP_OPSP
+	depends on CHIP_M32700 || CHIP_VDEC2 || CHIP_OPSP
 	default y
 
 config ISA_DSP_LEVEL2
 	bool
-	depends on CHIP_M32700 | CHIP_OPSP
+	depends on CHIP_M32700 || CHIP_OPSP
 	default y
 
 config ISA_DUAL_ISSUE
 	bool
-	depends on CHIP_M32700 | CHIP_OPSP
+	depends on CHIP_M32700 || CHIP_OPSP
 	default y
 
 config CPU_LITTLE_ENDIAN
@@ -95,7 +95,7 @@ config NOHIGHMEM
 
 config DISCONTIGMEM
 	bool "Internal RAM Support"
-	depends on CHIP_M32700 | CHIP_M32102 | CHIP_VDEC2 | CHIP_OPSP
+	depends on CHIP_M32700 || CHIP_M32102 || CHIP_VDEC2 || CHIP_OPSP
 	default y
 
 config RWSEM_GENERIC_SPINLOCK
@@ -112,7 +112,7 @@ config PREEMPT
 
 config HAVE_DEC_LOCK
 	bool
-	depends on (SMP | PREEMPT)
+	depends on (SMP || PREEMPT)
 	default n
 
 config SMP
@@ -120,7 +120,7 @@ config SMP
 
 config CHIP_M32700_TS1
 	bool "Workaround code for the M32700 TS1 chip's bug"
-	depends on (CHIP_M32700 & SMP)
+	depends on (CHIP_M32700 && SMP)
 	default n
 
 config NUMA
@@ -135,7 +135,7 @@ config BOOT_IOREMAP
 
 endmenu
 
-menu MENU_BUS
+menu "MENU_BUS"
 
 config PCI
 	bool "PCI support"
@@ -159,12 +159,12 @@ endchoice
 
 config PCI_BIOS
 	bool
-	depends on PCI & (PCI_GOBIOS | PCI_GOANY)
+	depends on PCI && (PCI_GOBIOS || PCI_GOANY)
 	default y
 
 config PCI_DIRECT
 	bool
-	depends on PCI & (PCI_GODIRECT | PCI_GOANY)
+	depends on PCI && (PCI_GODIRECT || PCI_GOANY)
 	default y
 
 
@@ -173,7 +173,7 @@ config ISA
 
 endmenu
 
-menu MENU_KERNEL_HACK
+menu "MENU_KERNEL_HACK"
 
 config DEBUG_KERNEL
 	bool "Kernel debugging"

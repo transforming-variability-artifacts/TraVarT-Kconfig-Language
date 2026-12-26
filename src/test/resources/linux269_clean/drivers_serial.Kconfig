@@ -1,8 +1,8 @@
-menu MENU_SERIAL
+menu "MENU_SERIAL"
 
 config SERIAL_8250
 	tristate "8250/16550 and compatible serial support"
-	depends on (BROKEN | ~SPARC64)
+	depends on (BROKEN || !SPARC64)
 	select SERIAL_CORE
 
 config SERIAL_8250_CONSOLE
@@ -12,12 +12,12 @@ config SERIAL_8250_CONSOLE
 
 config SERIAL_8250_CS
 	tristate "8250/16550 PCMCIA device support"
-	depends on PCMCIA & SERIAL_8250
+	depends on PCMCIA && SERIAL_8250
 
 config SERIAL_8250_ACPI
 	bool "8250/16550 device discovery via ACPI namespace"
 	default y
-	depends on ACPI_BUS & SERIAL_8250
+	depends on ACPI_BUS && SERIAL_8250
 
 config SERIAL_8250_EXTENDED
 	bool "Extended 8250/16550 serial driver options"
@@ -25,7 +25,7 @@ config SERIAL_8250_EXTENDED
 
 config SERIAL_8250_MANY_PORTS
 	bool "Support more than 4 legacy serial ports"
-	depends on SERIAL_8250_EXTENDED & ~IA64
+	depends on SERIAL_8250_EXTENDED && !IA64
 
 config SERIAL_8250_SHARE_IRQ
 	bool "Support for sharing serial interrupts"
@@ -47,7 +47,7 @@ comment "Non-8250 serial port support"
 
 config SERIAL_8250_ACORN
 	tristate "Acorn expansion card serial port support"
-	depends on ARM & ARCH_ACORN & SERIAL_8250
+	depends on ARM && ARCH_ACORN && SERIAL_8250
 
 config SERIAL_AMBA_PL010
 	tristate "ARM AMBA PL010 serial port support"
@@ -71,7 +71,7 @@ config SERIAL_AMBA_PL011_CONSOLE
 
 config SERIAL_CLPS711X
 	tristate "CLPS711X serial port support"
-	depends on ARM & ARCH_CLPS711X
+	depends on ARM && ARCH_CLPS711X
 	select SERIAL_CORE
 
 config SERIAL_CLPS711X_CONSOLE
@@ -81,7 +81,7 @@ config SERIAL_CLPS711X_CONSOLE
 
 config SERIAL_S3C2410
 	tristate "Samsung S3C2410 Serial port support"
-	depends on ARM & ARCH_S3C2410
+	depends on ARM && ARCH_S3C2410
 	select SERIAL_CORE
 
 config SERIAL_S3C2410_CONSOLE
@@ -91,11 +91,11 @@ config SERIAL_S3C2410_CONSOLE
 
 config SERIAL_BAST_SIO
 	bool "Support for BAST SuperIO serial ports"
-	depends on ARCH_BAST & SERIAL_8250
+	depends on ARCH_BAST && SERIAL_8250
 
 config SERIAL_DZ
 	bool "DECstation DZ serial driver"
-	depends on MACH_DECSTATION & MIPS32
+	depends on MACH_DECSTATION && MIPS32
 	select SERIAL_CORE
 
 config SERIAL_DZ_CONSOLE
@@ -105,7 +105,7 @@ config SERIAL_DZ_CONSOLE
 
 config SERIAL_21285
 	tristate "DC21285 serial port support"
-	depends on ARM & FOOTBRIDGE
+	depends on ARM && FOOTBRIDGE
 	select SERIAL_CORE
 
 config SERIAL_21285_CONSOLE
@@ -115,7 +115,7 @@ config SERIAL_21285_CONSOLE
 
 config SERIAL_UART00
 	bool "Excalibur serial port (uart00) support"
-	depends on ARM & ARCH_CAMELOT
+	depends on ARM && ARCH_CAMELOT
 	select SERIAL_CORE
 
 config SERIAL_UART00_CONSOLE
@@ -125,7 +125,7 @@ config SERIAL_UART00_CONSOLE
 
 config SERIAL_PXA
 	bool "PXA serial port support"
-	depends on ARM & ARCH_PXA
+	depends on ARM && ARCH_PXA
 	select SERIAL_CORE
 
 config SERIAL_PXA_CONSOLE
@@ -135,7 +135,7 @@ config SERIAL_PXA_CONSOLE
 
 config SERIAL_SA1100
 	bool "SA1100 serial port support"
-	depends on ARM & ARCH_SA1100
+	depends on ARM && ARCH_SA1100
 	select SERIAL_CORE
 
 config SERIAL_SA1100_CONSOLE
@@ -145,13 +145,14 @@ config SERIAL_SA1100_CONSOLE
 
 config SERIAL_SUNCORE
 	bool
-	depends on SPARC32 | SPARC64
-	select SERIAL_CORE & SERIAL_CORE_CONSOLE
+	depends on SPARC32 || SPARC64
+	select SERIAL_CORE
+	select SERIAL_CORE_CONSOLE
 	default y
 
 config SERIAL_SUNZILOG
 	tristate "Sun Zilog8530 serial support"
-	depends on SPARC32 | SPARC64
+	depends on SPARC32 || SPARC64
 
 config SERIAL_SUNZILOG_CONSOLE
 	bool "Console on Sun Zilog8530 serial port"
@@ -159,7 +160,7 @@ config SERIAL_SUNZILOG_CONSOLE
 
 config SERIAL_SUNSU
 	tristate "Sun SU serial support"
-	depends on (SPARC32 | SPARC64) & PCI
+	depends on (SPARC32 || SPARC64) && PCI
 
 config SERIAL_SUNSU_CONSOLE
 	bool "Console on Sun SU serial port"
@@ -179,12 +180,12 @@ config SERIAL_MUX_CONSOLE
 
 config PDC_CONSOLE
 	bool "PDC software console support"
-	depends on PARISC & ~SERIAL_MUX & VT
+	depends on PARISC && !SERIAL_MUX && VT
 	default n
 
 config SERIAL_SUNSAB
 	tristate "Sun Siemens SAB82532 serial support"
-	depends on (SPARC32 | SPARC64) & PCI
+	depends on (SPARC32 || SPARC64) && PCI
 
 config SERIAL_SUNSAB_CONSOLE
 	bool "Console on Sun Siemens SAB82532 serial port"
@@ -202,13 +203,13 @@ config SERIAL_IP22_ZILOG_CONSOLE
 
 config V850E_UART
 	bool "NEC V850E on-chip UART support"
-	depends on V850E_MA1 | V850E_ME2 | V850E_TEG | V850E2_ANNA | V850E_AS85EP1
+	depends on V850E_MA1 || V850E_ME2 || V850E_TEG || V850E2_ANNA || V850E_AS85EP1
 	select SERIAL_CORE
 	default y
 
 config V850E_UARTB
 		bool
-	depends V850E_UART & V850E_ME2
+	depends on V850E_UART && V850E_ME2
 	default y
 
 config V850E_UART_CONSOLE
@@ -218,7 +219,7 @@ config V850E_UART_CONSOLE
 
 config SERIAL_SH_SCI
 	tristate "SH SCI(F) serial port support"
-	depends on SUPERH | H8300
+	depends on SUPERH || H8300
 	select SERIAL_CORE
 
 config SERIAL_SH_SCI_CONSOLE
@@ -228,7 +229,7 @@ config SERIAL_SH_SCI_CONSOLE
 
 config SERIAL_AU1X00
 	bool "Enable Au1x00 UART Support"
-	depends on MIPS & SOC_AU1X00
+	depends on MIPS && SOC_AU1X00
 	select SERIAL_CORE
 
 config SERIAL_AU1X00_CONSOLE
@@ -244,7 +245,7 @@ config SERIAL_CORE_CONSOLE
 
 config SERIAL_68328
 	bool "68328 serial support"
-	depends on M68328 | M68EZ328 | M68VZ328
+	depends on M68328 || M68EZ328 || M68VZ328
 
 config SERIAL_68328_RTS_CTS
 	bool "Support RTS/CTS on 68328 serial port"
@@ -264,7 +265,7 @@ config SERIAL_68360_SCC
 
 config SERIAL_68360
 	bool
-	depends on SERIAL_68360_SMC | SERIAL_68360_SCC
+	depends on SERIAL_68360_SMC || SERIAL_68360_SCC
 	default y
 
 config SERIAL_PMACZILOG
@@ -279,7 +280,7 @@ config SERIAL_PMACZILOG_CONSOLE
 
 config SERIAL_LH7A40X
 	tristate "Sharp LH7A40X embedded UART support"
-	depends on ARM & ARCH_LH7A40X
+	depends on ARM && ARCH_LH7A40X
 	select SERIAL_CORE
 
 config SERIAL_LH7A40X_CONSOLE
@@ -289,7 +290,7 @@ config SERIAL_LH7A40X_CONSOLE
 
 config SERIAL_CPM
 	tristate "CPM SCC/SMC serial port support"
-	depends on CPM2 | NET_8XX
+	depends on CPM2 || NET_8XX
 	select SERIAL_CORE
 
 config SERIAL_CPM_CONSOLE
@@ -323,8 +324,9 @@ config SERIAL_CPM_SMC2
 
 config SERIAL_SGI_L1_CONSOLE
 	bool "SGI Altix L1 serial console support"
-	depends on IA64_GENERIC | IA64_SGI_SN2
-	select SERIAL_CORE & SERIAL_CORE_CONSOLE
+	depends on IA64_GENERIC || IA64_SGI_SN2
+	select SERIAL_CORE
+	select SERIAL_CORE_CONSOLE
 
 config SERIAL_MPC52xx
 	tristate "Freescale MPC52xx family PSC serial support"
@@ -338,7 +340,7 @@ config SERIAL_MPC52xx_CONSOLE
 
 config SERIAL_ICOM
 	tristate "IBM Multiport Serial Adapter"
-	depends on PPC_ISERIES | PPC_PSERIES
+	depends on PPC_ISERIES || PPC_PSERIES
 	select SERIAL_CORE
 
 endmenu

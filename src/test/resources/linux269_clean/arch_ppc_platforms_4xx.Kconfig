@@ -10,10 +10,10 @@ config ARCH_44X
 
 config ARCH_4XX
 	bool
-	depends on ARCH_40X | ARCH_44X
+	depends on ARCH_40X || ARCH_44X
 	default y
 
-menu MENU_IBM_4XX
+menu "MENU_IBM_4XX"
 	depends on ARCH_4XX
 
 choice MACHINE
@@ -94,12 +94,12 @@ config ARCH_440A
 
 config IBM405_ERR77
 	bool
-	depends on ARCH_40X & ~ARCH_403GCX & ~ARCH_405GPR
+	depends on ARCH_40X && !ARCH_403GCX && !ARCH_405GPR
 	default y
 
 config IBM405_ERR51
 	bool
-	depends on ARCH_40X & ~ARCH_405GPR
+	depends on ARCH_40X && !ARCH_405GPR
 	default y
 
 config BOOKE
@@ -109,7 +109,7 @@ config BOOKE
 
 config IBM_OCP
 	bool
-	depends on ASH | BUBINGA | CPCI405 | EBONY | EP405 | OCOTEA | REDWOOD_5 | REDWOOD_6 | SYCAMORE | WALNUT
+	depends on ASH || BUBINGA || CPCI405 || EBONY || EP405 || OCOTEA || REDWOOD_5 || REDWOOD_6 || SYCAMORE || WALNUT
 	default y
 
 config IBM_EMAC4
@@ -119,7 +119,7 @@ config IBM_EMAC4
 
 config BIOS_FIXUP
 	bool
-	depends on BUBINGA | EP405 | SYCAMORE | WALNUT
+	depends on BUBINGA || EP405 || SYCAMORE || WALNUT
 	default y
 
 config ARCH_403GCX
@@ -134,7 +134,7 @@ config ARCH_405EP
 
 config ARCH_405GP
 	bool
-	depends on CPCI405 | EP405 | WALNUT
+	depends on CPCI405 || EP405 || WALNUT
 	default y
 
 config ARCH_405GPR
@@ -144,7 +144,7 @@ config ARCH_405GPR
 
 config STB03xxx
 	bool
-	depends on REDWOOD_5 | REDWOOD_6
+	depends on REDWOOD_5 || REDWOOD_6
 	default y
 
 config EMBEDDEDBOOT
@@ -154,7 +154,7 @@ config EMBEDDEDBOOT
 
 config IBM_OPENBIOS
 	bool
-	depends on ASH | BUBINGA | REDWOOD_5 | REDWOOD_6 | SYCAMORE | WALNUT
+	depends on ASH || BUBINGA || REDWOOD_5 || REDWOOD_6 || SYCAMORE || WALNUT
 	default y
 
 config PPC4xx_DMA
@@ -163,12 +163,12 @@ config PPC4xx_DMA
 
 config PPC4xx_EDMA
 	bool
-	depends on ~STB03xxx & PPC4xx_DMA
+	depends on !STB03xxx && PPC4xx_DMA
 	default y
 
 config PM
 	bool "Power Management support (EXPERIMENTAL)"
-	depends on ARCH_4XX & EXPERIMENTAL
+	depends on ARCH_4XX && EXPERIMENTAL
 
 choice UART0_DEV
 	bool "TTYS0 device and default console"
@@ -189,12 +189,12 @@ config SERIAL_SICC
 
 config UART1_DFLT_CONSOLE
 	bool
-	depends on SERIAL_SICC & UART0_TTYS1
+	depends on SERIAL_SICC && UART0_TTYS1
 	default y
 
 config SERIAL_SICC_CONSOLE
 	bool
-	depends on SERIAL_SICC & UART0_TTYS1
+	depends on SERIAL_SICC && UART0_TTYS1
 	default y
 endmenu
 

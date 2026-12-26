@@ -1,4 +1,4 @@
-menu MENU_USB_SERIAL
+menu "MENU_USB_SERIAL"
 	depends on USB
 
 config USB_SERIAL
@@ -8,7 +8,7 @@ config USB_SERIAL
 # `=y` omitted
 config USB_SERIAL_CONSOLE
 	bool "USB Serial Console device support (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_SERIAL_GENERIC
 	bool "USB Generic Serial Driver"
@@ -20,7 +20,7 @@ config USB_SERIAL_BELKIN
 
 config USB_SERIAL_WHITEHEAT
 	tristate "USB ConnectTech WhiteHEAT Serial Driver"
-	depends on USB_SERIAL & BROKEN_ON_SMP
+	depends on USB_SERIAL && BROKEN_ON_SMP
 
 config USB_SERIAL_DIGI_ACCELEPORT
 	tristate "USB Digi International AccelePort USB Serial Driver"
@@ -32,7 +32,7 @@ config USB_SERIAL_EMPEG
 
 config USB_SERIAL_FTDI_SIO
 	tristate "USB FTDI Single Port Serial Driver (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_SERIAL_VISOR
 	tristate "USB Handspring Visor / Palm m50x / Sony Clie Driver"
@@ -44,7 +44,7 @@ config USB_SERIAL_IPAQ
 
 config USB_SERIAL_IR
 	tristate "USB IR Dongle Serial Driver (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_SERIAL_EDGEPORT
 	tristate "USB Inside Out Edgeport Serial Driver"
@@ -112,7 +112,7 @@ config USB_SERIAL_KEYSPAN_USA49WLC
 
 config USB_SERIAL_KLSI
 	tristate "USB KL5KUSB105 (Palmconnect) Driver (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_SERIAL_KOBIL_SCT
 	tristate "USB KOBIL chipcard reader"
@@ -128,7 +128,7 @@ config USB_SERIAL_PL2303
 
 config USB_SERIAL_SAFE
 	tristate "USB Safe Serial (Encapsulated) Driver (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_SERIAL_SAFE_PADDED
 	bool "USB Secure Encapsulated Driver - Padded"
@@ -136,7 +136,7 @@ config USB_SERIAL_SAFE_PADDED
 
 config USB_SERIAL_CYBERJACK
 	tristate "USB REINER SCT cyberJack pinpad/e-com chipcard reader (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_SERIAL_XIRCOM
 	tristate "USB Xircom / Entregra Single Port Serial Driver"
@@ -144,11 +144,11 @@ config USB_SERIAL_XIRCOM
 
 config USB_SERIAL_OMNINET
 	tristate "USB ZyXEL omni.net LCD Plus Driver (EXPERIMENTAL)"
-	depends on USB_SERIAL & EXPERIMENTAL
+	depends on USB_SERIAL && EXPERIMENTAL
 
 config USB_EZUSB
 	bool
-	depends on USB_SERIAL_KEYSPAN_PDA | USB_SERIAL_XIRCOM | USB_SERIAL_KEYSPAN | USB_SERIAL_WHITEHEAT
+	depends on USB_SERIAL_KEYSPAN_PDA || USB_SERIAL_XIRCOM || USB_SERIAL_KEYSPAN || USB_SERIAL_WHITEHEAT
 	default y
 
 endmenu

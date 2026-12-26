@@ -8,36 +8,36 @@ config INPUT_KEYBOARD
 config KEYBOARD_ATKBD
 	tristate "AT keyboard support"
 	default y
-	depends on INPUT & INPUT_KEYBOARD
+	depends on INPUT && INPUT_KEYBOARD
 	select SERIO
 
 config KEYBOARD_SUNKBD
 	tristate "Sun Type 4 and Type 5 keyboard support"
-	depends on INPUT & INPUT_KEYBOARD
+	depends on INPUT && INPUT_KEYBOARD
 	select SERIO
 
 config KEYBOARD_LKKBD
 	tristate "DECstation/VAXstation LK201/LK401 keyboard support"
-	depends on INPUT & INPUT_KEYBOARD
+	depends on INPUT && INPUT_KEYBOARD
 	select SERIO
 
 config KEYBOARD_XTKBD
 	tristate "XT Keyboard support"
-	depends on INPUT & INPUT_KEYBOARD
+	depends on INPUT && INPUT_KEYBOARD
 	select SERIO
 
 config KEYBOARD_NEWTON
 	tristate "Newton keyboard"
-	depends on INPUT & INPUT_KEYBOARD
+	depends on INPUT && INPUT_KEYBOARD
 	select SERIO
 
 config KEYBOARD_MAPLE
 	tristate "Maple bus keyboard support"
-	depends on SH_DREAMCAST & INPUT & INPUT_KEYBOARD & MAPLE
+	depends on SH_DREAMCAST && INPUT && INPUT_KEYBOARD && MAPLE
 
 config KEYBOARD_AMIGA
 	tristate "Amiga keyboard"
-	depends on AMIGA & INPUT & INPUT_KEYBOARD
+	depends on AMIGA && INPUT && INPUT_KEYBOARD
 
 config AMIGA
 	bool

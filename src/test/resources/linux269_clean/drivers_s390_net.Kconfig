@@ -1,9 +1,9 @@
 menu "S390_NET"
-	depends on NETDEVICES & ARCH_S390
+	depends on NETDEVICES && ARCH_S390
 
 config LCS
 	tristate "Lan Channel Station Interface"
-	depends on NETDEVICES & (NET_ETHERNET | TR | FDDI)
+	depends on NETDEVICES && (NET_ETHERNET || TR || FDDI)
 
 config CTC
 	tristate "CTC device support"
@@ -14,7 +14,7 @@ config IUCV
 
 config NETIUCV
 	tristate "IUCV network device support (VM only)"
-	depends on IUCV & NETDEVICES
+	depends on IUCV && NETDEVICES
 
 config SMSGIUCV
 	tristate "IUCV special message support (VM only)"
@@ -22,18 +22,18 @@ config SMSGIUCV
 
 config QETH
 	tristate "Gigabit Ethernet device support"
-	depends on NETDEVICES & IP_MULTICAST & QDIO
+	depends on NETDEVICES && IP_MULTICAST && QDIO
 
 comment "Gigabit Ethernet default settings"
 	depends on QETH
 
 config QETH_IPV6
 	bool "IPv6 support for gigabit ethernet"
-	depends on ((QETH & IPV6) | (~QETH & ~IPV6)) | (QETH & IPV6)
+	depends on ((QETH && IPV6) || (!QETH && !IPV6)) || (QETH && IPV6)
 
 config QETH_VLAN
 	bool "VLAN support for gigabit ethernet"
-	depends on ((QETH & VLAN_8021Q) | (~QETH & ~VLAN_8021Q)) | (QETH & VLAN_8021Q)
+	depends on ((QETH && VLAN_8021Q) || (!QETH && !VLAN_8021Q)) || (QETH && VLAN_8021Q)
 
 config QETH_PERF_STATS
 	bool "Performance statistics in /proc"

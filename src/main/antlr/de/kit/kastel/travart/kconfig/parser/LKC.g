@@ -24,10 +24,16 @@ options {
 }
 
 tokens {
-  INDENT;
   BLOCK;
   HEX='hex';
-  DASH='-';
+  BOOL='bool';
+  BOOLEAN='boolean';
+  TRISTATE='tristate';
+  AND='&&';
+  OR='||';
+  NOT='!';
+  EQUAL='=';
+  UNEQUAL='!=';
 }
 
 @header {
@@ -39,10 +45,20 @@ import java.io.IOException;
 @members {
   public String baseDir;
 
+  private final List<String> errors = new ArrayList<String>();
+
+  public List<String> getErrors() {
+    return errors;
+  }
+
+  @Override
+  public void emitErrorMessage(String msg) {
+    errors.add(msg);
+  }
+
   public String getErrorHeader(RecognitionException e) {
     String msg = super.getErrorHeader(e);
-    msg = getSourceName() + ": " + msg;
-    return msg;
+    return getSourceName() == null ? msg : getSourceName() + ": " + msg;
   }
 }
 
@@ -50,52 +66,24 @@ import java.io.IOException;
 package de.kit.kastel.travart.kconfig.parser;
 }
 @lexer::members {
-  protected int startPos=-1;
-  protected int helpMargin=-1, nextMargin=-1;
-
-  private int wsLength(Token t) {
-    if (t == null) return 0;
-    int spaces = 0;
-    for (char c : t.getText().toCharArray()) {
-      if (c == '\t') {
-        spaces += 8 - ((spaces - 8 *  (spaces / 8)));
-      }
-      else {
-        spaces++;
-      }
-    }
-    //System.out.println("Checking wsLength: " + spaces);
-    return spaces;
-  }
-
-  //Emit Multiple Tokens per rule
-  //Needed for HEX_OR_HELP
-  List<Token> tokens = new ArrayList<Token>();
-  public void emit(Token token) {
-     state.token = token;
-     tokens.add(token);
-  }
-  public Token nextToken() {
-    super.nextToken();
-    if ( tokens.size()==0 ) {
-      return getEOFToken();
-    }
-    return (Token)tokens.remove(0);
-  }
-
   public String getErrorHeader(RecognitionException e) {
     String msg = super.getErrorHeader(e);
-    msg = getSourceName() + ": " + msg;
-    return msg;
+    return getSourceName() == null ? msg : getSourceName() + ": " + msg;
    }
-   
+
+  private final List<String> errors = new ArrayList<String>();
+
+  public List<String> getErrors() {
+    return errors;
+  }
+
   @Override
-  public void reportError(RecognitionException e) {
-	// Suppress lexer errors, i.e., "no viable alternative"
+  public void emitErrorMessage(String msg) {
+    errors.add(msg);
   }
 }
 
-input: stmts+;
+input: stmts+ EOF!;
 
 stmts:
      common_stmt
@@ -131,27 +119,27 @@ mainmenu_stmt
 FIXME rewrite rule
 **/
 menu_stmt
-    : MENU prompt NEWLINE depends_stmt* block ENDMENU
+    : INDENT* MENU prompt NEWLINE depends_stmt* block INDENT* ENDMENU
     -> ^(MENU prompt depends_stmt* block)
     ;
 
 choice_stmt
-    : CHOICE WORD? NEWLINE option_stmt+ common_stmt* ENDCHOICE
+    : INDENT* CHOICE WORD? NEWLINE option_stmt+ common_stmt* INDENT* ENDCHOICE
     -> ^(CHOICE WORD? option_stmt+ common_stmt*)
     ;
 
 depends_stmt
-    : INDENT!? DEPENDS^ ON! expr NEWLINE!
+    : INDENT!* DEPENDS^ ON!? expr NEWLINE!
     ;
 
 comment_stmt
-    : COMMENT^ prompt NEWLINE! depends_stmt*
+    : INDENT!* COMMENT^ prompt NEWLINE! depends_stmt*
     ;
 
 source_stmt
 @init { CommonTree includetree = null; }
  :
-  INDENT? 'source' include_filename=prompt NEWLINE {
+  INDENT* 'source' include_filename=prompt NEWLINE {
 //    System.out.println($include_filename.text);
     try {
       CharStream inputstream = null;
@@ -170,23 +158,22 @@ source_stmt
 
 
 if_stmt
-    : if_expr^ NEWLINE! block ENDIF
+    : INDENT!* if_expr^ NEWLINE! block INDENT!* ENDIF
     ;
 
 config_stmt
-    : INDENT!? (CONFIG|MENUCONFIG)^ WORD NEWLINE! option_stmt+
+    : INDENT!* (CONFIG|MENUCONFIG)^ WORD NEWLINE! option_stmt+
     ;
 
 option_stmt
-    : INDENT! config_option^ if_expr? NEWLINE!
-    | HELP_TEXT
+    : INDENT!+ config_option^ if_expr? NEWLINE!
     ;
 
 config_option
     : type^      (WORD | WORD_QUOTE)? ';'!?
-    | DEPENDS^  ON! expr
+    | DEPENDS^  ON!? expr
     | PROMPT^   (WORD | WORD_QUOTE)
-    | SELECT^   expr
+    | SELECT^   WORD
     | DEFAULT^  expr
     | RANGE^    WORD WORD
     | OPTION^   misc_option
@@ -194,7 +181,7 @@ config_option
     ;
 
 fragment
-type        :  'tristate' | 'bool' | 'boolean' | 'int' | 'string' | HEX;
+type        :  TRISTATE | BOOL | BOOLEAN | 'int' | 'string' | HEX;
 
 fragment
 prompt
@@ -214,24 +201,24 @@ if_expr
     ;
 
 expr
-    : or_expr expr?
+    : or_expr
     ;
 
 or_expr
-    : and_expr ('|'^ and_expr)*
+    : and_expr (OR^ and_expr)*
     ;
 
 and_expr
-    : unary_expr ('&'^ unary_expr)*
+    : unary_expr (AND^ unary_expr)*
     ;
 
 unary_expr
-    : '~'^ unary_expr
+    : NOT^ unary_expr
     | equals_expr
     ;
 
 equals_expr
-    : primary (('='|'!=')^ primary)?
+    : primary ((EQUAL|UNEQUAL)^ primary)?
     ;
 
 /**
@@ -242,7 +229,7 @@ primary
     | '('! expr ')'!
     ;
 
-atom: WORD | WORD_QUOTE | FALSE | TRUE;
+atom: WORD | WORD_QUOTE;
 
 MAINMENU    : 'mainmenu';
 CHOICE      : 'choice';
@@ -260,59 +247,28 @@ ON          : 'on';
 SELECT      : 'select';
 DEFAULT     : 'default' | 'def_bool' | 'def_tristate';
 RANGE       : 'range';
-HELP        : 'help';
 PROMPT      : 'prompt';
 OPTION      : 'option';
 ENV         : 'env';
 DEFCONFIG_LIST: 'defconfig_list';
 OPTIONAL    : 'optional';
-FALSE : '$false';
-TRUE : '$true';
 
 
 NEWLINE
     : ('\r'? '\n')+
-    {
-      if (startPos==0) {
-        $channel=HIDDEN;
-      }
-    }
+    ;
+
+// Only white space at the start of a line has a meaning
+INDENT
+    : {getCharPositionInLine()==0}?=> (' '|'\t')+
     ;
 
 WS
-    : {startPos>0}?=>(' '|'\t')+
+    : {getCharPositionInLine()>0}?=> (' '|'\t')+
     {
       $channel=HIDDEN;
     }
     ;
-
-
-LEADING_WS
-@init {
-  int spaces = 0;
-  char[] indentation = null;
-}
-    : {startPos==0}?=>
-      ( ' '   { spaces++; }
-        | '\t'  {spaces += 8 - (spaces \% 8); }
-      )+
-      {
-        indentation = new char[spaces];
-        for (int i=0; i<spaces; i++) {
-            indentation[i] = ' ';
-        }
-      }
-      // kill trailing newline / comment if present and then ignore
-      ( (('\r')? '\n' | SL_COMMENT) {$channel=HIDDEN; })*
-      {
-        Token t = new ClassicToken(INDENT, new String(indentation));
-        t.setChannel($channel);
-        emit(t);
-      }
-    ;
-
-// Required as a workaround until the WS_LEADING rule is fixed
-INDENT: '\t';
 
 WORD
     :
@@ -337,77 +293,4 @@ ESC
     : '\\' ('"'|'\'')
     ;
 
-CONTINUE
-    : '\\' NEWLINE WS
-    {
-      $channel=HIDDEN;
-    }
-    ;
-
-DASHES
-    : '-'
-      ({input.LA(1)=='-'}? '-')
-      ({input.LA(1)=='-'}? '-')?
-    ;
-
-/**
-Disambiguate between the 'hex' or 'help' keywords
-**/
-HEX_OR_HELP
-    : (LEADING_WS HEX)=> LEADING_WS HEX
-      {
-        //INDENT is emitted by LEADING_WS rule
-        //HEX is emitted by this rule
-        emit(new ClassicToken(HEX, "hex"));
-      }
-    | HELP_TEXT
-    ;
-
-/**
- * Handles the following cases:
- *  - help with no help text
- *  - --- help --- / --- help --
- *
- * TODO gather help text and emit in HELP_TEXT token
- **/
-fragment
-HELP_TEXT
-@init {
-  helpMargin = -1;
-}
-    :
-        (
-          //Disambiguate between a single dash (WORD) and multiple
-          (HELP_WS DASHES)=>
-           HELP_WS DASHES HELP_WS HELP HELP_WS DASHES HELP_WS NEWLINE
-        |
-          //Dashes not present
-          HELP_WS HELP HELP_WS NEWLINE
-        )
-        (
-           //If there is some leading space on the next line, take it
-           //Otherwise, we allow empty new lines only if helpMargin has been initialized
-           ( next=HELP_WS { wsLength($next) > 0 && wsLength($next) >= helpMargin }?
-           | {helpMargin > 0}? HELP_WS '\n'
-           )
-           => next=HELP_WS (options {greedy=false;}:.)* '\n'
-           {
-             if (helpMargin < 0)
-               helpMargin = wsLength($next);
-           }
-        )*
-        {
-          emit (new ClassicToken(HELP_TEXT, new String("<help text>")));
-        }
-    ;
-
-fragment
-HELP_WS : (' '|'\t')*;
-
-SL_COMMENT
-@init{
-  $channel=HIDDEN;
-}
-    : {startPos==0}?=> '#' ~('\n')* '\n'+
-    | '#' ~('\n')*
-    ;
+// KconfigPreprocessor removes help texts and comments and joins continued lines

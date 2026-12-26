@@ -1,6 +1,6 @@
 config DVB_TWINHAN_DST
 	tristate "TWINHAN DST based DVB-S frontend (QPSK)"
-	depends on DVB_CORE & DVB_BT8XX
+	depends on DVB_CORE && DVB_BT8XX
 
 config DVB_STV0299
 	tristate "STV0299 based DVB-S frontend (QPSK)"

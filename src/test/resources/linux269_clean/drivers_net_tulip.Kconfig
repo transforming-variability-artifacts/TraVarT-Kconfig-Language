@@ -1,23 +1,23 @@
 
-menu MENU_NET_TULIP
-	depends on NET_ETHERNET & (PCI | EISA | CARDBUS)
+menu "MENU_NET_TULIP"
+	depends on NET_ETHERNET && (PCI || EISA || CARDBUS)
 
 config NET_TULIP
 	bool "\"Tulip\" family network device support"
 
 config DE2104X
 	tristate "Early DECchip Tulip (dc2104x) PCI support (EXPERIMENTAL)"
-	depends on NET_TULIP & PCI & EXPERIMENTAL
+	depends on NET_TULIP && PCI && EXPERIMENTAL
 	select CRC32
 
 config TULIP
 	tristate "DECchip Tulip (dc2114x) PCI support"
-	depends on NET_TULIP & PCI
+	depends on NET_TULIP && PCI
 	select CRC32
 
 config TULIP_MWI
 	bool "New bus configuration (EXPERIMENTAL)"
-	depends on TULIP & EXPERIMENTAL
+	depends on TULIP && EXPERIMENTAL
 
 config TULIP_MMIO
 	bool "Use PCI shared mem for NIC registers"
@@ -33,26 +33,27 @@ config TULIP_NAPI_HW_MITIGATION
 
 config DE4X5
 	tristate "Generic DECchip & DIGITAL EtherWORKS PCI/EISA"
-	depends on NET_TULIP & (PCI | EISA)
+	depends on NET_TULIP && (PCI || EISA)
 	select CRC32
 
 config WINBOND_840
 	tristate "Winbond W89c840 Ethernet support"
-	depends on NET_TULIP & PCI
-	select CRC32 & MII
+	depends on NET_TULIP && PCI
+	select CRC32
+	select MII
 
 config DM9102
 	tristate "Davicom DM910x/DM980x support"
-	depends on NET_TULIP & PCI
+	depends on NET_TULIP && PCI
 	select CRC32
 
 config PCMCIA_XIRCOM
 	tristate "Xircom CardBus support (new driver)"
-	depends on NET_TULIP & CARDBUS
+	depends on NET_TULIP && CARDBUS
 
 config PCMCIA_XIRTULIP
 	tristate "Xircom Tulip-like CardBus support (old driver)"
-	depends on NET_TULIP & CARDBUS & BROKEN_ON_SMP
+	depends on NET_TULIP && CARDBUS && BROKEN_ON_SMP
 	select CRC32
 
 endmenu

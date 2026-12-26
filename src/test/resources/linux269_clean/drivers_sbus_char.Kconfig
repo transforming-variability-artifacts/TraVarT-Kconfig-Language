@@ -1,4 +1,4 @@
-menu MENU_SBUS
+menu "MENU_SBUS"
 
 config SUN_OPENPROMIO
 	tristate "/dev/openprom device support"
@@ -16,28 +16,28 @@ config SUN_BPP
 
 config SUN_VIDEOPIX
 	tristate "Videopix Frame Grabber (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & (BROKEN | ~ARCH_64BIT)
+	depends on EXPERIMENTAL && (BROKEN || !ARCH_64BIT)
 
 config SUN_AURORA
 	tristate "Aurora Multiboard 1600se (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & BROKEN
+	depends on EXPERIMENTAL && BROKEN
 
 config TADPOLE_TS102_UCTRL
 	tristate "Tadpole TS102 Microcontroller support (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & SPARC32
+	depends on EXPERIMENTAL && SPARC32
 
 config SUN_JSFLASH
 	tristate "JavaStation OS Flash SIMM (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & SPARC32
+	depends on EXPERIMENTAL && SPARC32
 
 config APM_RTC_IS_GMT
 	bool
-	depends on EXPERIMENTAL & SPARC32 & PCI
+	depends on EXPERIMENTAL && SPARC32 && PCI
 	default y
 
 config RTC
 	tristate "PC-style Real Time Clock Support"
-	depends on PCI & EXPERIMENTAL & SPARC32
+	depends on PCI && EXPERIMENTAL && SPARC32
 
 endmenu
 

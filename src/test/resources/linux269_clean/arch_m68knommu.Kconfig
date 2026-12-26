@@ -1,5 +1,5 @@
 
-mainmenu MENU_M68KNOMMU
+mainmenu "MENU_M68KNOMMU"
 
 config M68KNOMMU
 	bool
@@ -25,7 +25,7 @@ config RWSEM_XCHGADD_ALGORITHM
 	bool
 	default n
 
-menu MENU_CPU
+menu "MENU_CPU"
 
 choice CPU_TYPE
 	bool "CPU"
@@ -68,7 +68,7 @@ endchoice
 
 config COLDFIRE
 	bool
-	depends on (M5206 | M5206e | M5249 | M5272 | M5282 | M5307 | M5407)
+	depends on (M5206 || M5206e || M5249 || M5272 || M5282 || M5307 || M5407)
 	default y
 
 choice CLOCK_FREQ
@@ -154,11 +154,11 @@ config DRAGEN2
 
 config DIRECT_IO_ACCESS
 	bool "  Allow user to access IO directly"
-	depends on (UCSIMM | UCDIMM | DRAGEN2)
+	depends on (UCSIMM || UCDIMM || DRAGEN2)
 
 config INIT_LCD
 	bool "  Initialize LCD"
-	depends on (UCSIMM | UCDIMM | DRAGEN2)
+	depends on (UCSIMM || UCDIMM || DRAGEN2)
 
 config UCQUICC
 	bool "Lineo uCquicc board support"
@@ -218,11 +218,11 @@ config M5407C3
 
 config CLEOPATRA
 	bool "Feith CLEOPATRA board support"
-	depends on (M5307 | M5407)
+	depends on (M5307 || M5407)
 
 config NETtel
 	bool "SecureEdge/NETtel board support"
-	depends on (M5206e | M5272 | M5307)
+	depends on (M5206e || M5272 || M5307)
 
 config SNAPGEAR
 	bool "SnapGear router board support"
@@ -230,27 +230,27 @@ config SNAPGEAR
 
 config ROMFS_FROM_ROM
 	bool "  ROMFS image not RAM resident"
-	depends on (NETtel | SNAPGEAR)
+	depends on (NETtel || SNAPGEAR)
 
 config PILOT
 	bool
 	default y
-	depends on (PILOT3 | PILOT5)
+	depends on (PILOT3 || PILOT5)
 
 config ARNEWSH
 	bool
 	default y
-	depends on (ARN5206 | ARN5307)
+	depends on (ARN5206 || ARN5307)
 
 config MOTOROLA
 	bool
 	default y
-	depends on (M5206eC3 | M5249C3 | M5272C3 | M5282C3 | M5307C3 | M5407C3)
+	depends on (M5206eC3 || M5249C3 || M5272C3 || M5282C3 || M5307C3 || M5407C3)
 
 config senTec
 	bool
 	default y
-	depends on (COBRA5272 | COBRA5282)
+	depends on (COBRA5272 || COBRA5282)
 
 config LARGE_ALLOCS
 	bool "Allow allocating large blocks (> 1MB) of memory"
@@ -310,18 +310,18 @@ endchoice
 
 endmenu
 
-menu MENU_BUS
+menu "MENU_BUS"
 
 config PCI
 	bool "PCI support"
 
 config COMEMPCI
 	bool "CO-MEM lite PCI controller support"
-	depends on (M5307 | M5407)
+	depends on (M5307 || M5407)
 
 endmenu
 
-menu MENU_PM
+menu "MENU_PM"
 
 config PM
 	bool "Power Management support"

@@ -39,7 +39,7 @@ config PARIDE_BPCK
 
 config PARIDE_BPCK6
 	tristate "MicroSolutions backpack (Series 6) protocol"
-	depends on PARIDE & ~ARCH_64BIT
+	depends on PARIDE && !ARCH_64BIT
 
 config PARIDE_COMM
 	tristate "DataStor Commuter protocol"
@@ -63,7 +63,7 @@ config PARIDE_EPAT
 
 config PARIDE_EPATC8
 	bool "Support c7/c8 chips (EXPERIMENTAL)"
-	depends on PARIDE_EPAT & EXPERIMENTAL
+	depends on PARIDE_EPAT && EXPERIMENTAL
 
 config PARIDE_EPIA
 	tristate "Shuttle EPIA protocol"

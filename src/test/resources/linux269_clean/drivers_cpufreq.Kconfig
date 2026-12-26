@@ -2,7 +2,7 @@
 
 config CPU_FREQ_PROC_INTF
 	tristate "/proc/cpufreq interface (deprecated)"
-	depends on CPU_FREQ & PROC_FS
+	depends on CPU_FREQ && PROC_FS
 
 choice CPU_FREQ_DEFAULT_GOV
 	bool "Default CPUFreq governor"
@@ -29,7 +29,7 @@ config CPU_FREQ_GOV_POWERSAVE
 
 config CPU_FREQ_GOV_USERSPACE
 	tristate "'userspace' governor for userspace frequency scaling"
-	depends on CPU_FREQ 
+	depends on CPU_FREQ
 
 config CPU_FREQ_GOV_ONDEMAND
 	tristate "'ondemand' cpufreq policy governor"
@@ -37,7 +37,7 @@ config CPU_FREQ_GOV_ONDEMAND
 
 config CPU_FREQ_24_API
 	bool "/proc/sys/cpu/ interface (2.4. / OLD)"
-	depends on CPU_FREQ & SYSCTL & CPU_FREQ_GOV_USERSPACE
+	depends on CPU_FREQ && SYSCTL && CPU_FREQ_GOV_USERSPACE
 
 config CPU_FREQ
 	bool

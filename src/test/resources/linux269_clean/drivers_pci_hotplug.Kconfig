@@ -1,9 +1,9 @@
-menu MENU_HOTPLUG_PCI
+menu "MENU_HOTPLUG_PCI"
 	depends on HOTPLUG
 
 config HOTPLUG_PCI
 	tristate "Support for PCI Hotplug (EXPERIMENTAL)"
-	depends on PCI & EXPERIMENTAL
+	depends on PCI && EXPERIMENTAL
 
 config HOTPLUG_PCI_FAKE
 	tristate "Fake PCI Hotplug driver"
@@ -11,7 +11,7 @@ config HOTPLUG_PCI_FAKE
 
 config HOTPLUG_PCI_COMPAQ
 	tristate "Compaq PCI Hotplug driver"
-	depends on HOTPLUG_PCI & X86 & PCI_BIOS
+	depends on HOTPLUG_PCI && X86 && PCI_BIOS
 
 config HOTPLUG_PCI_COMPAQ_NVRAM
 	bool "Save configuration into NVRAM on Compaq servers"
@@ -19,11 +19,11 @@ config HOTPLUG_PCI_COMPAQ_NVRAM
 
 config HOTPLUG_PCI_IBM
 	tristate "IBM PCI Hotplug driver"
-	depends on HOTPLUG_PCI & X86_IO_APIC & X86 & PCI_BIOS
+	depends on HOTPLUG_PCI && X86_IO_APIC && X86 && PCI_BIOS
 
 config HOTPLUG_PCI_ACPI
 	tristate "ACPI PCI Hotplug driver"
-	depends on ACPI_BUS & HOTPLUG_PCI
+	depends on ACPI_BUS && HOTPLUG_PCI
 
 config HOTPLUG_PCI_ACPI_IBM
 	tristate "ACPI PCI Hotplug driver IBM extensions"
@@ -35,11 +35,11 @@ config HOTPLUG_PCI_CPCI
 
 config HOTPLUG_PCI_CPCI_ZT5550
 	tristate "Ziatech ZT5550 CompactPCI Hotplug driver"
-	depends on HOTPLUG_PCI & HOTPLUG_PCI_CPCI & X86
+	depends on HOTPLUG_PCI && HOTPLUG_PCI_CPCI && X86
 
 config HOTPLUG_PCI_CPCI_GENERIC
 	tristate "Generic port I/O CompactPCI Hotplug driver"
-	depends on HOTPLUG_PCI & HOTPLUG_PCI_CPCI & X86
+	depends on HOTPLUG_PCI && HOTPLUG_PCI_CPCI && X86
 
 config HOTPLUG_PCI_PCIE
 	tristate "PCI Express Hotplug driver"
@@ -59,11 +59,11 @@ config HOTPLUG_PCI_SHPC_POLL_EVENT_MODE
 
 config HOTPLUG_PCI_SHPC_PHPRM_LEGACY
 	bool "For AMD SHPC only: Use $HRT for resource/configuration"
-	depends on HOTPLUG_PCI_SHPC & ~ACPI_BUS 
+	depends on HOTPLUG_PCI_SHPC && !ACPI_BUS
 
 config HOTPLUG_PCI_RPA
 	tristate "RPA PCI Hotplug driver"
-	depends on HOTPLUG_PCI & PPC_PSERIES & PPC64 & ~HOTPLUG_PCI_FAKE
+	depends on HOTPLUG_PCI && PPC_PSERIES && PPC64 && !HOTPLUG_PCI_FAKE
 
 config HOTPLUG_PCI_RPA_DLPAR
 	tristate "RPA Dynamic Logical Partitioning for I/O slots"
@@ -71,7 +71,7 @@ config HOTPLUG_PCI_RPA_DLPAR
 
 config HOTPLUG_PCI_SGI
 	tristate "SGI PCI Hotplug Support"
-	depends on HOTPLUG_PCI & IA64_SGI_SN2
+	depends on HOTPLUG_PCI && IA64_SGI_SN2
 
 endmenu
 

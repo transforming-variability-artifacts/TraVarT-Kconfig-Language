@@ -1,4 +1,4 @@
-menu MENU_NET
+menu "MENU_NET"
 
 config NET
 	bool "Networking support"
@@ -29,7 +29,7 @@ config INET
 # Removed multiple default statements with auxiliary if
 config IPV6
 	tristate "The IPv6 protocol (EXPERIMENTAL)"
-	depends on INET & EXPERIMENTAL	
+	depends on INET && EXPERIMENTAL
 
 menuconfig NETFILTER
 	bool "Network packet filtering (replaces ipchains)"
@@ -42,7 +42,7 @@ config NETFILTER_DEBUG
 
 config BRIDGE_NETFILTER
 	bool "Bridged IP/ARP packets filtering"
-	depends on BRIDGE & NETFILTER & INET
+	depends on BRIDGE && NETFILTER && INET
 	default y
 
 config ATM
@@ -51,7 +51,7 @@ config ATM
 
 config ATM_CLIP
 	tristate "Classical IP over ATM (EXPERIMENTAL)"
-	depends on ATM & INET
+	depends on ATM && INET
 
 config ATM_CLIP_NO_ICMP
 	bool "Do NOT send ICMP if no neighbour (EXPERIMENTAL)"
@@ -63,11 +63,11 @@ config ATM_LANE
 
 config ATM_MPOA
 	tristate "Multi-Protocol Over ATM (MPOA) support (EXPERIMENTAL)"
-	depends on ATM & INET & ATM_LANE
+	depends on ATM && INET && ATM_LANE
 
 config ATM_BR2684
 	tristate "RFC1483/2684 Bridged protocols"
-	depends on ATM & INET
+	depends on ATM && INET
 
 config ATM_BR2684_IPFILTER
 	bool "Per-VC IP filter kludge"
@@ -104,7 +104,7 @@ config NET_DIVERT
 
 config ECONET
 	tristate "Acorn Econet/AUN protocols (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & INET
+	depends on EXPERIMENTAL && INET
 
 config ECONET_AUNUDP
 	bool "AUN over UDP"
@@ -122,14 +122,14 @@ config NET_HW_FLOWCONTROL
 	bool "Forwarding between high speed interfaces"
 	depends on EXPERIMENTAL
 
-menu MENU_QOS
+menu "MENU_QOS"
 
 config NET_SCHED
 	bool "QoS and/or fair queueing"
 
 endmenu
 
-menu MENU_NETTEST
+menu "MENU_NETTEST"
 
 config NET_PKTGEN
 	tristate "Packet Generator (USE WITH CAUTION)"

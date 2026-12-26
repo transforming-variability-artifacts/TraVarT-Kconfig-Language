@@ -16,12 +16,12 @@ config ARCH_64BIT
 
 config MIPS32
 	bool
-	depends on ~MIPS64
+	depends on !MIPS64
 	default y
 
-mainmenu MENU_ARCH_MIPS
+mainmenu "MENU_ARCH_MIPS"
 
-menu MENU_MACH
+menu "MENU_MACH"
 
 config MACH_JAZZ
 	bool "Support for the Jazz family of machines"
@@ -29,7 +29,7 @@ config MACH_JAZZ
 
 config ACER_PICA_61
 	bool "Support for Acer PICA 1 chipset (EXPERIMENTAL)"
-	depends on MACH_JAZZ & EXPERIMENTAL
+	depends on MACH_JAZZ && EXPERIMENTAL
 	select DMA_NONCOHERENT
 
 config MIPS_MAGNUM_4000
@@ -44,7 +44,7 @@ config OLIVETTI_M700
 
 config BAGET_MIPS
 	bool "Support for BAGET MIPS series (EXPERIMENTAL)"
-	depends on MIPS32 & EXPERIMENTAL
+	depends on MIPS32 && EXPERIMENTAL
 
 config MACH_VR41XX
 	bool "Support for NEC VR41XX-based machines"
@@ -52,64 +52,81 @@ config MACH_VR41XX
 config CASIO_E55
 	bool "Support for CASIO CASSIOPEIA E-10/15/55/65"
 	depends on MACH_VR41XX
-	select DMA_NONCOHERENT & IRQ_CPU & ISA
+	select DMA_NONCOHERENT
+	select IRQ_CPU
+	select ISA
 
 config IBM_WORKPAD
 	bool "Support for IBM WorkPad z50"
 	depends on MACH_VR41XX
-	select DMA_NONCOHERENT & IRQ_CPU & ISA
+	select DMA_NONCOHERENT
+	select IRQ_CPU
+	select ISA
 
 config TANBAC_TB0226
 	bool "Support for TANBAC TB0226 (Mbase)"
 	depends on MACH_VR41XX
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 
 config TANBAC_TB0229
 	bool "Support for TANBAC TB0229 (VR4131DIMM)"
 	depends on MACH_VR41XX
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 
 config VICTOR_MPC30X
 	bool "Support for Victor MP-C303/304"
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 	depends on MACH_VR41XX
 
 config ZAO_CAPCELLA
 	bool "Support for ZAO Networks Capcella"
 	depends on MACH_VR41XX
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 
 config PCI_VR41XX
 	bool "Add PCI control unit support of NEC VR4100 series"
-	depends on MACH_VR41XX & PCI
+	depends on MACH_VR41XX && PCI
 
 config VRC4171
 	tristate "Add NEC VRC4171 companion chip support"
-	depends on MACH_VR41XX & ISA
+	depends on MACH_VR41XX && ISA
 
 config VRC4173
 	tristate "Add NEC VRC4173 companion chip support"
-	depends on MACH_VR41XX & PCI_VR41XX
+	depends on MACH_VR41XX && PCI_VR41XX
 
 config TOSHIBA_JMR3927
 	bool "Support for Toshiba JMR-TX3927 board"
 	depends on MIPS32
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_COBALT
 	bool "Support for Cobalt Server (EXPERIMENTAL)"
 	depends on EXPERIMENTAL
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 
 config MACH_DECSTATION
 	bool "Support for DECstations"
-	select DMA_NONCOHERENT & IRQ_CPU
-	depends on MIPS32 | EXPERIMENTAL
+	select DMA_NONCOHERENT
+	select IRQ_CPU
+	depends on MIPS32 || EXPERIMENTAL
 
 config MIPS_EV64120
 	bool "Support for Galileo EV64120 Evaluation board (EXPERIMENTAL)"
 	depends on EXPERIMENTAL
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config EVB_PCI1
 	bool "Enable Second PCI (PCI1)"
@@ -118,15 +135,22 @@ config EVB_PCI1
 config MIPS_EV96100
 	bool "Support for Galileo EV96100 Evaluation board (EXPERIMENTAL)"
 	depends on EXPERIMENTAL
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU & MIPS_GT96100 & RM7000_CPU_SCACHE
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select MIPS_GT96100
+	select RM7000_CPU_SCACHE
 
 config MIPS_IVR
 	bool "Support for Globespan IVR board"
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config LASAT
 	bool "Support for LASAT Networks platforms"
-	select DMA_NONCOHERENT & HW_HAS_PCI & R5000_CPU_SCACHE
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select R5000_CPU_SCACHE
 
 config PICVUE
 	tristate "PICVUE LCD display driver"
@@ -147,11 +171,14 @@ config LASAT_SYSCTL
 config HP_LASERJET
 	bool "Support for Hewlett Packard LaserJet board"
 	depends on BROKEN
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 
 config MIPS_ITE8172
 	bool "Support for ITE 8172G board"
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config IT8172_REVC
 	bool "Support for older IT8172 (Rev C)"
@@ -159,32 +186,57 @@ config IT8172_REVC
 
 config MIPS_ATLAS
 	bool "Support for MIPS Atlas board"
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_MALTA
 	bool "Support for MIPS Malta board"
-	select HAVE_STD_PC_SERIAL_PORT & DMA_NONCOHERENT & HW_HAS_PCI
+	select HAVE_STD_PC_SERIAL_PORT
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_SEAD
 	bool "Support for MIPS SEAD board (EXPERIMENTAL)"
 	depends on EXPERIMENTAL
-	select IRQ_CPU & DMA_NONCOHERENT
+	select IRQ_CPU
+	select DMA_NONCOHERENT
 
 config MOMENCO_OCELOT
 	bool "Support for Momentum Ocelot board"
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU & IRQ_CPU_RM7K & RM7000_CPU_SCACHE
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select IRQ_CPU_RM7K
+	select RM7000_CPU_SCACHE
 
 config MOMENCO_OCELOT_C
 	bool "Support for Momentum Ocelot-C board"
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU & IRQ_MV64340 & PCI_MARVELL & RM7000_CPU_SCACHE
-	
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select IRQ_MV64340
+	select PCI_MARVELL
+	select RM7000_CPU_SCACHE
+
 config MOMENCO_OCELOT_G
 	bool "Support for Momentum Ocelot-G board"
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU & IRQ_CPU_RM7K & PCI_MARVELL & RM7000_CPU_SCACHE
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select IRQ_CPU_RM7K
+	select PCI_MARVELL
+	select RM7000_CPU_SCACHE
 
 config MOMENCO_JAGUAR_ATX
 	bool "Support for Momentum Jaguar board"
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU & IRQ_CPU_RM7K & IRQ_MV64340 & LIMITED_DMA & PCI_MARVELL & RM7000_CPU_SCACHE
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select IRQ_CPU_RM7K
+	select IRQ_MV64340
+	select LIMITED_DMA
+	select PCI_MARVELL
+	select RM7000_CPU_SCACHE
 
 config JAGUAR_DMALOW
 	bool "Low DMA Mode"
@@ -192,7 +244,10 @@ config JAGUAR_DMALOW
 
 config PMC_YOSEMITE
 	bool "Support for PMC-Sierra Yosemite eval board"
-	select DMA_COHERENT & HW_HAS_PCI & IRQ_CPU & IRQ_CPU_RM7K
+	select DMA_COHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select IRQ_CPU_RM7K
 
 config HYPERTRANSPORT
 	bool "Hypertransport Support for PMC-Sierra Yosemite"
@@ -201,28 +256,42 @@ config HYPERTRANSPORT
 config DDB5074
 	bool "Support for NEC DDB Vrc-5074 (EXPERIMENTAL)"
 	depends on EXPERIMENTAL
-	select DMA_NONCOHERENT & HAVE_STD_PC_SERIAL_PORT & HW_HAS_PCI & IRQ_CPU & ISA
+	select DMA_NONCOHERENT
+	select HAVE_STD_PC_SERIAL_PORT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select ISA
 
 config DDB5476
 	bool "Support for NEC DDB Vrc-5476"
-	select DMA_NONCOHERENT & HAVE_STD_PC_SERIAL_PORT & HW_HAS_PCI & IRQ_CPU & ISA
+	select DMA_NONCOHERENT
+	select HAVE_STD_PC_SERIAL_PORT
+	select HW_HAS_PCI
+	select IRQ_CPU
+	select ISA
 
 config DDB5477
 	bool "Support for NEC DDB Vrc-5477"
-	select DMA_NONCOHERENT & HW_HAS_PCI & IRQ_CPU
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select IRQ_CPU
 
 config NEC_OSPREY
 	bool "Support for NEC Osprey board"
-	select DMA_NONCOHERENT & IRQ_CPU
+	select DMA_NONCOHERENT
+	select IRQ_CPU
 
 config SGI_IP22
 	bool "Support for SGI IP22 (Indy/Indigo2)"
-	select DMA_NONCOHERENT & IP22_CPU_SCACHE & IRQ_CPU
+	select DMA_NONCOHERENT
+	select IP22_CPU_SCACHE
+	select IRQ_CPU
 
 config SGI_IP27
 	bool "Support for SGI IP27 (Origin200/2000)"
 	depends on MIPS64
-	select DMA_IP27 & HW_HAS_PCI
+	select DMA_IP27
+	select HW_HAS_PCI
 
 config SGI_SN0_N_MODE
 	bool "IP27 N-Mode"
@@ -251,7 +320,10 @@ config REPLICATE_EXHANDLERS
 config SGI_IP32
 	bool "Support for SGI IP32 (O2) (EXPERIMENTAL)"
 	depends on EXPERIMENTAL
-	select DMA_NONCOHERENT & HW_HAS_PCI & R5000_CPU_SCACHE & RM7000_CPU_SCACHE
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select R5000_CPU_SCACHE
+	select RM7000_CPU_SCACHE
 
 config SOC_AU1X00
 	bool "Support for AMD/Alchemy Au1X00 SOCs"
@@ -279,27 +351,32 @@ choice MIPS_AMD
 config MIPS_PB1000
 	bool "PB1000 board"
 	depends on SOC_AU1000
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_PB1100
 	bool "PB1100 board"
 	depends on SOC_AU1100
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_PB1500
 	bool "PB1500 board"
 	depends on SOC_AU1500
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_PB1550
 	bool "PB1550 board"
 	depends on SOC_AU1550
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_DB1000
 	bool "DB1000 board"
 	depends on SOC_AU1000
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_DB1100
 	bool "DB1100 board"
@@ -309,11 +386,12 @@ config MIPS_DB1100
 config MIPS_DB1500
 	bool "DB1500 board"
 	depends on SOC_AU1500
-	select DMA_NONCOHERENT & HW_HAS_PCI
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
 
 config MIPS_DB1550
 	bool "DB1550 board"
-	depends on SOC_AU1550:
+	depends on SOC_AU1550
 	select HW_HAS_PCI
 
 config MIPS_BOSPORUS
@@ -387,7 +465,7 @@ endchoice
 
 config SIBYTE_BOARD
 	bool
-	depends on SIBYTE_SB1xxx_SOC & ~SIBYTE_UNKNOWN
+	depends on SIBYTE_SB1xxx_SOC && !SIBYTE_UNKNOWN
 	default y
 
 choice SIBYTE_UNK_TYPE
@@ -423,11 +501,13 @@ config SIBYTE_BCM1120
 
 config SIBYTE_BCM1125
 	bool
-	select HW_HAS_PCI & SIBYTE_BCM112X
+	select HW_HAS_PCI
+	select SIBYTE_BCM112X
 
 config SIBYTE_BCM1125H
 	bool
-	select HW_HAS_PCI & SIBYTE_BCM112X
+	select HW_HAS_PCI
+	select SIBYTE_BCM112X
 
 config SIBYTE_BCM112X
 	bool
@@ -469,7 +549,7 @@ config CPU_SB1_PASS_2
 
 config SIBYTE_HAS_LDT
 	bool
-	depends on PCI & (SIBYTE_SB1250 | SIBYTE_BCM1125H)
+	depends on PCI && (SIBYTE_SB1250 || SIBYTE_BCM1125H)
 	default y
 
 config SIMULATION
@@ -486,7 +566,7 @@ config SIBYTE_CFE_CONSOLE
 
 config SIBYTE_STANDALONE
 	bool
-	depends on SIBYTE_SB1xxx_SOC & ~SIBYTE_CFE
+	depends on SIBYTE_SB1xxx_SOC && !SIBYTE_CFE
 	default y
 
 config SIBYTE_BUS_WATCHER
@@ -507,12 +587,17 @@ config SIBYTE_TBPROF
 
 config SNI_RM200_PCI
 	bool "Support for SNI RM200 PCI"
-	select DMA_NONCOHERENT & HAVE_STD_PC_SERIAL_PORT & HW_HAS_PCI & ISA
+	select DMA_NONCOHERENT
+	select HAVE_STD_PC_SERIAL_PORT
+	select HW_HAS_PCI
+	select ISA
 
 config TOSHIBA_RBTX4927
 	bool "Support for Toshiba TBTX49[23]7 board"
 	depends on MIPS32
-	select DMA_NONCOHERENT & HW_HAS_PCI & ISA
+	select DMA_NONCOHERENT
+	select HW_HAS_PCI
+	select ISA
 
 config RWSEM_GENERIC_SPINLOCK
 	bool
@@ -527,7 +612,7 @@ config HAVE_DEC_LOCK
 
 config ARC
 	bool
-	depends on SNI_RM200_PCI | SGI_IP32 | SGI_IP27 | SGI_IP22 | MIPS_MAGNUM_4000 | OLIVETTI_M700 | ACER_PICA_61
+	depends on SNI_RM200_PCI || SGI_IP32 || SGI_IP27 || SGI_IP22 || MIPS_MAGNUM_4000 || OLIVETTI_M700 || ACER_PICA_61
 	default y
 
 config DMA_COHERENT
@@ -546,12 +631,12 @@ config EARLY_PRINTK
 
 config GENERIC_ISA_DMA
 	bool
-	depends on SNI_RM200_PCI | MIPS_MAGNUM_4000 | OLIVETTI_M700 | ACER_PICA_61 | MIPS_MALTA
+	depends on SNI_RM200_PCI || MIPS_MAGNUM_4000 || OLIVETTI_M700 || ACER_PICA_61 || MIPS_MALTA
 	default y
 
 config I8259
 	bool
-	depends on SNI_RM200_PCI | DDB5477 | DDB5476 | DDB5074 | MACH_JAZZ | MIPS_MALTA | MIPS_COBALT
+	depends on SNI_RM200_PCI || DDB5477 || DDB5476 || DDB5074 || MACH_JAZZ || MIPS_MALTA || MIPS_COBALT
 	default y
 
 config LIMITED_DMA
@@ -560,12 +645,12 @@ config LIMITED_DMA
 
 config MIPS_BONITO64
 	bool
-	depends on MIPS_ATLAS | MIPS_MALTA
+	depends on MIPS_ATLAS || MIPS_MALTA
 	default y
 
 config MIPS_MSC
 	bool
-	depends on MIPS_ATLAS | MIPS_MALTA
+	depends on MIPS_ATLAS || MIPS_MALTA
 	default y
 
 config MIPS_NILE4
@@ -588,12 +673,12 @@ config IRQ_MV64340
 
 config DDB5XXX_COMMON
 	bool
-	depends on DDB5074 | DDB5476 | DDB5477
+	depends on DDB5074 || DDB5476 || DDB5477
 	default y
 
 config MIPS_BOARDS_GEN
 	bool
-	depends on MIPS_ATLAS | MIPS_MALTA | MIPS_SEAD
+	depends on MIPS_ATLAS || MIPS_MALTA || MIPS_SEAD
 	default y
 
 config MIPS_GT64111
@@ -603,7 +688,7 @@ config MIPS_GT64111
 
 config MIPS_GT64120
 	bool
-	depends on MIPS_EV64120 | MIPS_EV96100 | LASAT | MIPS_ATLAS | MIPS_MALTA | MOMENCO_OCELOT
+	depends on MIPS_EV64120 || MIPS_EV96100 || LASAT || MIPS_ATLAS || MIPS_MALTA || MOMENCO_OCELOT
 	default y
 
 config MIPS_TX3927
@@ -616,19 +701,19 @@ config PCI_MARVELL
 
 config ITE_BOARD_GEN
 	bool
-	depends on MIPS_IVR | MIPS_ITE8172
+	depends on MIPS_IVR || MIPS_ITE8172
 	default y
 
 config SWAP_IO_SPACE
 	bool
-	depends on TOSHIBA_JMR3927 | TOSHIBA_RBTX4927 | SIBYTE_SB1xxx_SOC | SGI_IP22 | MOMENCO_OCELOT_C | MOMENCO_OCELOT_G | MOMENCO_OCELOT | MOMENCO_JAGUAR_ATX | MIPS_MALTA | MIPS_ATLAS | MIPS_EV96100 | MIPS_PB1100 | MIPS_PB1000
+	depends on TOSHIBA_JMR3927 || TOSHIBA_RBTX4927 || SIBYTE_SB1xxx_SOC || SGI_IP22 || MOMENCO_OCELOT_C || MOMENCO_OCELOT_G || MOMENCO_OCELOT || MOMENCO_JAGUAR_ATX || MIPS_MALTA || MIPS_ATLAS || MIPS_EV96100 || MIPS_PB1100 || MIPS_PB1000
 	default y
 
 # Omitted if in default statement
 # Omitted double default statement
 choice GALILEO_SYSCLK
 	bool "Galileo Chip Clock"
-	depends on MIPS_EV64120 | MOMENCO_OCELOT | MOMENCO_OCELOT_G
+	depends on MIPS_EV64120 || MOMENCO_OCELOT || MOMENCO_OCELOT_G
 	default SYSCLK_83
 
 # Visibility if transformed to dependency in this choice block
@@ -642,13 +727,13 @@ config SYSCLK_83
 
 config SYSCLK_100
 	bool "100"
-	depends on MIPS_EV64120 | MOMENCO_OCELOT | MOMENCO_OCELOT_G
+	depends on MIPS_EV64120 || MOMENCO_OCELOT || MOMENCO_OCELOT_G
 
 endchoice
 
 config AU1000_USB_DEVICE
 	bool
-	depends on MIPS_PB1500 | MIPS_PB1100 | MIPS_PB1000
+	depends on MIPS_PB1500 || MIPS_PB1100 || MIPS_PB1000
 	default n
 
 config MIPS_GT96100
@@ -658,7 +743,7 @@ config MIPS_GT96100
 
 config IT8172_CIR
 	bool
-	depends on MIPS_ITE8172 | MIPS_IVR
+	depends on MIPS_ITE8172 || MIPS_IVR
 	default y
 
 config IT8712
@@ -668,22 +753,22 @@ config IT8712
 
 config BOOT_ELF32
 	bool
-	depends on MACH_DECSTATION | MIPS_ATLAS | MIPS_MALTA | MOMENCO_JAGUAR_ATX | SIBYTE_SB1xxx_SOC | SGI_IP32 | SGI_IP22 | SNI_RM200_PCI
+	depends on MACH_DECSTATION || MIPS_ATLAS || MIPS_MALTA || MOMENCO_JAGUAR_ATX || SIBYTE_SB1xxx_SOC || SGI_IP32 || SGI_IP22 || SNI_RM200_PCI
 	default y
 
 config ARC32
 	bool
-	depends on MACH_JAZZ | SNI_RM200_PCI | SGI_IP22 | SGI_IP32
+	depends on MACH_JAZZ || SNI_RM200_PCI || SGI_IP22 || SGI_IP32
 	default y
 
 config FB
 	bool
-	depends on MIPS_MAGNUM_4000 | OLIVETTI_M700
+	depends on MIPS_MAGNUM_4000 || OLIVETTI_M700
 	default y
 
 config FB_G364
 	bool
-	depends on MIPS_MAGNUM_4000 | OLIVETTI_M700
+	depends on MIPS_MAGNUM_4000 || OLIVETTI_M700
 	default y
 
 config HAVE_STD_PC_SERIAL_PORT
@@ -696,16 +781,16 @@ config VR4181
 
 config ARC_CONSOLE
 	bool "ARC console support"
-	depends on SGI_IP22 | SNI_RM200_PCI
+	depends on SGI_IP22 || SNI_RM200_PCI
 
 config ARC_MEMORY
 	bool
-	depends on MACH_JAZZ | SNI_RM200_PCI | SGI_IP32
+	depends on MACH_JAZZ || SNI_RM200_PCI || SGI_IP32
 	default y
 
 config ARC_PROMLIB
 	bool
-	depends on MACH_JAZZ | SNI_RM200_PCI | SGI_IP22 | SGI_IP32
+	depends on MACH_JAZZ || SNI_RM200_PCI || SGI_IP22 || SGI_IP32
 	default y
 
 config ARC64
@@ -726,7 +811,7 @@ config QL_ISP_A64
 
 config TOSHIBA_BOARDS
 	bool
-	depends on TOSHIBA_JMR3927 | TOSHIBA_RBTX4927
+	depends on TOSHIBA_JMR3927 || TOSHIBA_RBTX4927
 	default y
 
 config TANBAC_TB0219
@@ -735,7 +820,7 @@ config TANBAC_TB0219
 
 endmenu
 
-menu MENU_CPU
+menu "MENU_CPU"
 
 choice CPU_TYPE
 	bool "CPU type"
@@ -775,14 +860,14 @@ config CPU_R5432
 
 config CPU_R6000
 	bool "R6000"
-	depends on MIPS32 & EXPERIMENTAL
+	depends on MIPS32 && EXPERIMENTAL
 
 config CPU_NEVADA
 	bool "R52xx"
 
 config CPU_R8000
 	bool "R8000"
-	depends on MIPS64 & EXPERIMENTAL
+	depends on MIPS64 && EXPERIMENTAL
 
 config CPU_R10000
 	bool "R10000"
@@ -807,15 +892,15 @@ config PAGE_SIZE_4KB
 
 config PAGE_SIZE_8KB
 	bool "8kB"
-	depends on EXPERIMENTAL & CPU_R8000
+	depends on EXPERIMENTAL && CPU_R8000
 
 config PAGE_SIZE_16KB
 	bool "16kB"
-	depends on EXPERIMENTAL & ~CPU_R3000 & ~CPU_TX39XX
+	depends on EXPERIMENTAL && !CPU_R3000 && !CPU_TX39XX
 
 config PAGE_SIZE_64KB
 	bool "64kB"
-	depends on EXPERIMENTAL & ~CPU_R3000 & ~CPU_TX39XX
+	depends on EXPERIMENTAL && !CPU_R3000 && !CPU_TX39XX
 
 endchoice
 
@@ -853,18 +938,18 @@ config SB1_PASS_1_WORKAROUNDS
 
 config SB1_PASS_2_WORKAROUNDS
 	bool
-	depends on CPU_SB1 & (CPU_SB1_PASS_2_2 | CPU_SB1_PASS_2)
+	depends on CPU_SB1 && (CPU_SB1_PASS_2_2 || CPU_SB1_PASS_2)
 	default y
 
 config SB1_PASS_2_1_WORKAROUNDS
 	bool
-	depends on CPU_SB1 & CPU_SB1_PASS_2
+	depends on CPU_SB1 && CPU_SB1_PASS_2
 	default y
 
 # Renamed to MEM_*
 config MEM_64BIT_PHYS_ADDR
 	bool "Support for 64-bit physical address space"
-	depends on (CPU_R4X00 | CPU_R5000 | CPU_RM7000 | CPU_RM9000 | CPU_R10000 | CPU_SB1 | CPU_MIPS32 | CPU_MIPS64) & MIPS32
+	depends on (CPU_R4X00 || CPU_R5000 || CPU_RM7000 || CPU_RM9000 || CPU_R10000 || CPU_SB1 || CPU_MIPS32 || CPU_MIPS64) && MIPS32
 
 config CPU_ADVANCED
 	bool "Override CPU Options"
@@ -878,40 +963,40 @@ config CPU_HAS_LLSC
 # Omitted if in default statement
 config CPU_HAS_LLDSCD
 	bool "lld/scd Instructions available" if CPU_ADVANCED
-	default y 
+	default y
 
 # Omitted if in default statement
 config CPU_HAS_WB
 	bool "Writeback Buffer available" if CPU_ADVANCED
-	default y 
+	default y
 
 config CPU_HAS_SYNC
 	bool
-	depends on ~CPU_R3000
+	depends on !CPU_R3000
 	default y
 
 config HIGHMEM
 	bool "High Memory Support"
-	depends on MIPS32 & (CPU_R3000 | CPU_SB1 | CPU_R7000 | CPU_RM9000 | CPU_R10000) & ~(BAGET_MIPS | MACH_DECSTATION | MOMENCO_JAGUAR_ATX)
+	depends on MIPS32 && (CPU_R3000 || CPU_SB1 || CPU_R7000 || CPU_RM9000 || CPU_R10000) && !(BAGET_MIPS || MACH_DECSTATION || MOMENCO_JAGUAR_ATX)
 
 config SMP
 	bool "Multi-Processing support"
-	depends on CPU_RM9000 | (SIBYTE_SB1250 & ~SIBYTE_STANDALONE) | SGI_IP27
+	depends on CPU_RM9000 || (SIBYTE_SB1250 && !SIBYTE_STANDALONE) || SGI_IP27
 
 config PREEMPT
 	bool "Preemptible Kernel"
 
 config RTC_DS1742
 	bool "DS1742 BRAM/RTC support"
-	depends on TOSHIBA_JMR3927 | TOSHIBA_RBTX4927
+	depends on TOSHIBA_JMR3927 || TOSHIBA_RBTX4927
 
 config MIPS_INSANE_LARGE
 	bool "Support for large 64-bit configurations"
-	depends on CPU_R10000 & MIPS64
+	depends on CPU_R10000 && MIPS64
 
 endmenu
 
-menu MENU_BUS
+menu "MENU_BUS"
 
 config HW_HAS_PCI
 	bool
@@ -925,7 +1010,7 @@ config ISA
 
 config EISA
 	bool "EISA support"
-	depends on SGI_IP22 | SNI_RM200_PCI
+	depends on SGI_IP22 || SNI_RM200_PCI
 	select ISA
 
 config TC
@@ -944,7 +1029,7 @@ config SBUS
 
 endmenu
 
-menu MENU_EXE
+menu "MENU_EXE"
 
 config TRAD_SIGNALS
 	bool
@@ -952,7 +1037,7 @@ config TRAD_SIGNALS
 
 config BINFMT_IRIX
 	bool "Include IRIX binary compatibility"
-	depends on ~CPU_LITTLE_ENDIAN & MIPS32
+	depends on !CPU_LITTLE_ENDIAN && MIPS32
 
 config MIPS32_COMPAT
 	bool "Kernel support for Linux/MIPS 32-bit binary compatibility"
@@ -978,11 +1063,11 @@ config BINFMT_ELF32
 
 config PM
 	bool "Power Management support (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & MACH_AU1X00
+	depends on EXPERIMENTAL && MACH_AU1X00
 
 endmenu
 
-menu MIPS_INITRD
+menu "MIPS_INITRD"
 	depends on BLK_DEV_INITRD
 
 config EMBEDDED_RAMDISK

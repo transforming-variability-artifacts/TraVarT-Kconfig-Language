@@ -1,5 +1,5 @@
 
-menu MENU_NLS
+menu "MENU_NLS"
 
 config NLS
 	tristate "Base native language support"

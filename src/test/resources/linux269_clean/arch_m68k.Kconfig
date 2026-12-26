@@ -17,9 +17,9 @@ config RWSEM_GENERIC_SPINLOCK
 config RWSEM_XCHGADD_ALGORITHM
 	bool
 
-mainmenu MENU_LKC
+mainmenu "MENU_LKC"
 
-menu MENU_PLATFORM
+menu "MENU_PLATFORM"
 
 config EISA
 	bool
@@ -33,19 +33,20 @@ config PCMCIA
 # Auxiliary if replaced with implication
 config SUN3
 	bool "Sun3 support"
-	select M68020 & (~MMU | MMU_SUN3)
+	select M68020
+	select MMU_SUN3 if MMU
 
 config AMIGA
 	bool "Amiga support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config ATARI
 	bool "Atari support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config HADES
 	bool "Hades support"
-	depends on ATARI & BROKEN
+	depends on ATARI && BROKEN
 
 config PCI
 	bool
@@ -54,7 +55,7 @@ config PCI
 
 config MAC
 	bool "Macintosh support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config NUBUS
 	bool
@@ -68,11 +69,11 @@ config M68K_L2_CACHE
 
 config APOLLO
 	bool "Apollo support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config VME
 	bool "VME (Motorola and BVM) support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config MVME147
 	bool "MVME147 support"
@@ -88,7 +89,7 @@ config BVME6000
 
 config HP300
 	bool "HP9000/300 support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config DIO
 	bool "DIO bus support"
@@ -96,31 +97,31 @@ config DIO
 
 config SUN3X
 	bool "Sun3x support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 	select M68030
 
 config Q40
 	bool "Q40/Q60 support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config M68020
 	bool "68020 support"
 
 config M68030
 	bool "68030 support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config M68040
 	bool "68040 support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config M68060
 	bool "68060 support"
-	depends on ~MMU_SUN3
+	depends on !MMU_SUN3
 
 config MMU_MOTOROLA
 	bool
-	depends on MMU & ~MMU_SUN3
+	depends on MMU && !MMU_SUN3
 	default y
 
 config MMU_SUN3
@@ -147,16 +148,16 @@ config RMW_INSNS
 
 config SINGLE_MEMORY_CHUNK
 	bool "Use one physical chunk of memory only"
-	depends on ADVANCED & ~SUN3
+	depends on ADVANCED && !SUN3
 
 # Symbol renamed
 config M060_WRITETHROUGH
 	bool "Use write-through caching for 68060 supervisor accesses"
-	depends on ADVANCED & M68060
+	depends on ADVANCED && M68060
 
 endmenu
 
-menu MENU_SETUP
+menu "MENU_SETUP"
 
 config ZORRO
 	bool "Amiga Zorro (AutoConfig) bus support"
@@ -164,11 +165,11 @@ config ZORRO
 
 config AMIGA_PCMCIA
 	bool "Amiga 1200/600 PCMCIA support (EXPERIMENTAL)"
-	depends on AMIGA & EXPERIMENTAL
+	depends on AMIGA && EXPERIMENTAL
 
 config STRAM_SWAP
 	bool "Support for ST-RAM as swap space"
-	depends on ATARI & BROKEN
+	depends on ATARI && BROKEN
 
 config STRAM_PROC
 	bool "ST-RAM statistics in /proc"
@@ -184,17 +185,17 @@ config PROC_HARDWARE
 
 config ISA
 	bool
-	depends on Q40 | AMIGA_PCMCIA | GG2
+	depends on Q40 || AMIGA_PCMCIA || GG2
 	default y
 
 config GENERIC_ISA_DMA
 	bool
-	depends on Q40 | AMIGA_PCMCIA | GG2
+	depends on Q40 || AMIGA_PCMCIA || GG2
 	default y
 
 endmenu
 
-menu MENU_CHARDEV
+menu "MENU_CHARDEV"
 
 config ATARI_MFPSER
 	tristate "Atari MFP serial support"
@@ -214,7 +215,7 @@ config ATARI_MIDI
 
 config ATARI_DSP56K
 	tristate "Atari DSP56k support (EXPERIMENTAL)"
-	depends on ATARI & EXPERIMENTAL
+	depends on ATARI && EXPERIMENTAL
 
 config AMIGA_BUILTIN_SERIAL
 	tristate "Amiga builtin serial support"
@@ -230,7 +231,7 @@ config MULTIFACE_III_TTY
 
 config GVPIOEXT
 	tristate "GVP IO-Extender support"
-	depends on ~PARPORT & ZORRO
+	depends on !PARPORT && ZORRO
 
 config GVPIOEXT_LP
 	tristate "GVP IO-Extender parallel printer support"
@@ -255,7 +256,7 @@ config MAC_ADBKEYCODES
 
 config ADB_KEYBOARD
 	bool "Support for ADB keyboard (old driver)"
-	depends on MAC & ~INPUT_ADBHID
+	depends on MAC && !INPUT_ADBHID
 
 config HPDCA
 	tristate "HP DCA serial support"
@@ -267,7 +268,7 @@ config MVME147_SCC
 
 config SERIAL167
 	bool "CD2401 support for MVME166/7 serial ports"
-	depends on MVME16x & BROKEN
+	depends on MVME16x && BROKEN
 
 config MVME162_SCC
 	bool "SCC support for MVME162 serial ports"
@@ -284,7 +285,7 @@ config DN_SERIAL
 # `=y` removed in dependency expression
 config SERIAL_CONSOLE
 	bool "Support for serial port console"
-	depends on (AMIGA | ATARI | MAC | HP300 | SUN3 | SUN3X | VME | APOLLO) & (ATARI_MFPSER | ATARI_SCC | ATARI_MIDI | MAC_SCC | AMIGA_BUILTIN_SERIAL | GVPIOEXT | MULTIFACE_III_TTY | HPDCA | SERIAL | MVME147_SCC | SERIAL167 | MVME162_SCC | BVME6000_SCC | DN_SERIAL)
+	depends on (AMIGA || ATARI || MAC || HP300 || SUN3 || SUN3X || VME || APOLLO) && (ATARI_MFPSER || ATARI_SCC || ATARI_MIDI || MAC_SCC || AMIGA_BUILTIN_SERIAL || GVPIOEXT || MULTIFACE_III_TTY || HPDCA || SERIAL || MVME147_SCC || SERIAL167 || MVME162_SCC || BVME6000_SCC || DN_SERIAL)
 
 endmenu
 

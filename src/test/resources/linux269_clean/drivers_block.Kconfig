@@ -1,8 +1,8 @@
-menu BLK_DEV
+menu "BLK_DEV"
 
 config BLK_DEV_FD
 	tristate "Normal floppy disk support"
-	depends on (~ARCH_S390 & ~M68K & ~IA64) | Q40 | (SUN3X & BROKEN)
+	depends on (!ARCH_S390 && !M68K && !IA64) || Q40 || (SUN3X && BROKEN)
 
 config AMIGA_FLOPPY
 	tristate "Amiga floppy support"
@@ -14,15 +14,15 @@ config ATARI_FLOPPY
 
 config BLK_DEV_SWIM_IOP
 	bool "Macintosh IIfx/Quadra 900/Quadra 950 floppy support (EXPERIMENTAL)"
-	depends on MAC & EXPERIMENTAL & BROKEN
+	depends on MAC && EXPERIMENTAL && BROKEN
 
 config MAC_FLOPPY
 	tristate "Support for PowerMac floppy"
-	depends on PPC_PMAC & ~PPC_PMAC64
+	depends on PPC_PMAC && !PPC_PMAC64
 
 config BLK_DEV_PS2
 	tristate "PS/2 ESDI hard disk support"
-	depends on MCA & MCA_LEGACY
+	depends on MCA && MCA_LEGACY
 
 config AMIGA_Z2RAM
 	tristate "Amiga Zorro II ramdisk support"
@@ -30,10 +30,10 @@ config AMIGA_Z2RAM
 
 config ATARI_ACSI
 	tristate "Atari ACSI support"
-	depends on ATARI & BROKEN
+	depends on ATARI && BROKEN
 
 comment "Some devices (e.g. CD jukebox) support multiple LUNs"
-	depends on ATARI & ATARI_ACSI
+	depends on ATARI && ATARI_ACSI
 
 config ACSI_MULTI_LUN
 	bool "Probe all LUNs on each ACSI device"
@@ -41,7 +41,7 @@ config ACSI_MULTI_LUN
 
 config ATARI_SLM
 	tristate "Atari SLM laser printer support"
-	depends on ATARI & ATARI_ACSI
+	depends on ATARI && ATARI_ACSI
 
 config BLK_DEV_XD
 	tristate "XT hard disk support"
@@ -61,7 +61,7 @@ config BLK_CPQ_CISS_DA
 
 config CISS_SCSI_TAPE
 	bool "SCSI tape drive support for Smart Array 5xxx"
-	depends on BLK_CPQ_CISS_DA & SCSI & PROC_FS
+	depends on BLK_CPQ_CISS_DA && SCSI && PROC_FS
 
 config BLK_DEV_DAC960
 	tristate "Mylex DAC960/DAC1100 PCI RAID Controller support"
@@ -69,7 +69,7 @@ config BLK_DEV_DAC960
 
 config BLK_DEV_UMEM
 	tristate "Micro Memory MM5415 Battery Backed RAM support (EXPERIMENTAL)"
-	depends on PCI & EXPERIMENTAL
+	depends on PCI && EXPERIMENTAL
 
 config BLK_DEV_LOOP
 	tristate "Loopback device support"
@@ -100,7 +100,7 @@ config BLK_DEV_INITRD
 
 config LBD
 	bool "Support for Large Block Devices"
-	depends on X86 | MIPS32 | PPC32 | ARCH_S390_31 | SUPERH
+	depends on X86 || MIPS32 || PPC32 || ARCH_S390_31 || SUPERH
 
 endmenu
 

@@ -37,6 +37,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigIfNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.*;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 
 public class KconfigModelSerializer implements ISerializer<KconfigModel> {
@@ -71,7 +72,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					writer.append("\t".repeat(tabulation) + "endchoice\n\n");
 					break;
 				case KconfigIfNode cond:
-					writer.append("\t".repeat(tabulation) + "if " + detoxDependencyExpression(cond.getCondition().toString()) + "\n");
+					writer.append("\t".repeat(tabulation) + "if " + KconfigExpressions.write(cond.getCondition()) + "\n");
 					for (KconfigNode child : getDefinitionOrder(cond.getSubgraph(km))) {
 						LOGGER.info("Calculated subgraph for " + cond.getName() + ", now serializing " + child.getName() + " from subgraph!");
 						serialize(km, writer, child, tabulation+1);
@@ -83,7 +84,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					break;
 				default:
 					LOGGER.debug("Matched default case for KconfigMenuNode, hoping for actual menu block...");
-					writer.append("menu " + node.getName() + "\n");
+					writer.append("\t".repeat(tabulation) + "menu " + quote(node.getName()) + "\n");
 					processDependencies(km, menuNode, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(menuNode.getSubgraph(km))) {
 						LOGGER.info("Calculated subgraph for " + node.getName() + ", now serializing " + child.getName() + " from subgraph!");
@@ -123,9 +124,11 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 			if (km.getDependencies().keySet().contains(node)) {
 				for (MutablePair<Formula, Boolean> dep : km.getDependencies().get(node)) {
 					if (dep.right) {
-						writer.append("\t".repeat(tabulation) + "select " + detoxDependencyExpression(dep.left.toString()) + "\n");
+						for (String select : KconfigExpressions.writeSelects(dep.left)) {
+							writer.append("\t".repeat(tabulation) + select + "\n");
+						}
 					} else {
-						writer.append("\t".repeat(tabulation) + "depends on " + detoxDependencyExpression(dep.left.toString()) + "\n");
+						writer.append("\t".repeat(tabulation) + "depends on " + KconfigExpressions.write(dep.left) + "\n");
 					}
 				}
 				writer.append("\n");
@@ -139,13 +142,11 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 		if (node.getPrompt() == null) {
 			return type;
 		}
-		return type + " \"" + node.getPrompt().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+		return type + " " + quote(node.getPrompt());
 	}
 
-	private String detoxDependencyExpression(String dependencyExpression) {
-		// TODO Find all discrepancies between LogicNG and Kconfig expression syntax
-		return dependencyExpression.replace('~', '!').replace("$", "");
-
+	private static String quote(String text) {
+		return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
 	}
 
 	private List<KconfigNode> getDefinitionOrderWithoutChildren(KconfigGraph graph) {

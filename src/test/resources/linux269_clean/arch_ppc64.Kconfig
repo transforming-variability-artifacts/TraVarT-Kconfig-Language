@@ -39,10 +39,10 @@ config FRAME_POINTER
 
 config SYSVIPC_COMPAT
 	bool
-	depends on COMPAT & SYSVIPC
+	depends on COMPAT && SYSVIPC
 	default y
 
-menu MENU_PLATFORM
+menu "MENU_PLATFORM"
 
 choice PLATFORM_TYPE
 	bool "Platform Type"
@@ -65,7 +65,8 @@ config PPC_PMAC
 	bool "  Apple G5 based machines"
 	depends on PPC_MULTIPLATFORM
 	default y
-	select ADB_PMU & U3_DART
+	select ADB_PMU
+	select U3_DART
 
 config PPC
 	bool
@@ -91,7 +92,7 @@ config PPC_SPLPAR
 	default n
 
 config U3_DART
-	bool 
+	bool
 	depends on PPC_MULTIPLATFORM
 	default n
 
@@ -118,15 +119,15 @@ config SMP
 
 config IRQ_ALL_CPUS
 	bool "Distribute interrupts on all CPUs by default"
-	depends on SMP & PPC_MULTIPLATFORM
+	depends on SMP && PPC_MULTIPLATFORM
 
 config HMT
 	bool "Hardware multithreading"
-	depends on SMP & PPC_PSERIES
+	depends on SMP && PPC_PSERIES
 
 config DISCONTIGMEM
 	bool "Discontiguous Memory Support"
-	depends on SMP & PPC_PSERIES
+	depends on SMP && PPC_PSERIES
 
 config NUMA
 	bool "NUMA support"
@@ -159,11 +160,11 @@ config SCANLOG
 
 config LPARCFG
 	tristate "LPAR Configuration Data"
-	depends on PPC_PSERIES | PPC_ISERIES
+	depends on PPC_PSERIES || PPC_ISERIES
 
 endmenu
 
-menu MENU_GENERAL
+menu "MENU_GENERAL"
 
 config ISA
 	bool
@@ -187,15 +188,15 @@ config PCI_DOMAINS
 
 config HOTPLUG_CPU
 	bool "Support for hot-pluggable CPUs"
-	depends on SMP & HOTPLUG & EXPERIMENTAL & PPC_PSERIES
+	depends on SMP && HOTPLUG && EXPERIMENTAL && PPC_PSERIES
 
 config PROC_DEVICETREE
 	bool "Support for Open Firmware device tree in /proc"
-	depends on ~PPC_ISERIES
+	depends on !PPC_ISERIES
 
 config CMDLINE_BOOL
 	bool "Default bootloader kernel arguments"
-	depends on ~PPC_ISERIES
+	depends on !PPC_ISERIES
 
 endmenu
 
@@ -206,8 +207,8 @@ config MENU_ISERIES_DUMMY
 # Buggy roundtrip: PPC_ISERIES is inside a choice block, direct dependency
 # Menu may end up enclosed inside PPC_ISERIES
 # Use above dummy confsym to ensure enclosure doesn't happen
-menu MENU_ISERIES
-	depends on PPC_ISERIES & MENU_ISERIES_DUMMY
+menu "MENU_ISERIES"
+	depends on PPC_ISERIES && MENU_ISERIES_DUMMY
 
 config VIOCONS
 	tristate "iSeries Virtual Console Support"
@@ -225,7 +226,7 @@ endmenu
 
 config VIOPATH
 	bool
-	depends on VIOCONS | VIODASD | VIOCD | VIOTAPE | VETH
+	depends on VIOCONS || VIODASD || VIOCD || VIOTAPE || VETH
 	default y
 
 config ADB_PMU

@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
-import org.antlr.runtime.TokenStream;
 import org.antlr.runtime.tree.CommonTree;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.ListUtils;
@@ -29,10 +28,10 @@ import org.apache.commons.collections4.PredicateUtils;
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.tuple.MutablePair;
+import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Variable;
-import org.logicng.io.parsers.ParserException;
 
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
@@ -46,12 +45,8 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 // TODO: Refactor into KconfigPostProcessor
 public class TreeProcessor {
 	
-	public TreeProcessor(TokenStream tokens) {
-		this.underlyingTokenStream = tokens;
-	}
+	private final FormulaFactory factory = new FormulaFactory();
 
-	private final TokenStream underlyingTokenStream;
-	
 	private final KconfigGraph graph = new KconfigGraph(new HashMap<String, KconfigNode>(),
 			new ArrayListValuedHashMap<KconfigNode, MutablePair<Formula, Boolean>>());
 
@@ -200,13 +195,11 @@ public class TreeProcessor {
 			case LKCParser.SELECT:
 				processDependency(cs, option, true);
 				break;
-			case LKCParser.T__50:
-			case LKCParser.T__51:
-				// "bool" is an alias for "boolean" (nevertheless valid syntax)
+			case LKCParser.BOOL, LKCParser.BOOLEAN:
 				cs = new KconfigBooleanChoice(nodeName, enclosingNode);
 				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
-			case LKCParser.T__54:
+			case LKCParser.TRISTATE:
 				cs = new KconfigTristateChoice(nodeName, enclosingNode);
 				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
@@ -265,13 +258,11 @@ public class TreeProcessor {
 			case LKCParser.SELECT:
 				processDependency(cs, option, true);
 				break;
-			case LKCParser.T__50:
-			case LKCParser.T__51:
-				// "bool" is an alias for "boolean" (nevertheless valid syntax)
+			case LKCParser.BOOL, LKCParser.BOOLEAN:
 				cs = new KconfigBooleanNode(nodeName, enclosingNode);
 				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
-			case LKCParser.T__54:
+			case LKCParser.TRISTATE:
 				cs = new KconfigTristateNode(nodeName, enclosingNode);
 				prompt = ObjectUtils.firstNonNull(readPrompt(option), prompt);
 				break;
@@ -327,25 +318,27 @@ public class TreeProcessor {
 	 *                          symbols.
 	 */
 	private void processDependency(KconfigNode cs, CommonTree option, boolean reverseDependency) {
-		FormulaFactory f = new FormulaFactory();
-		var targetExpression = option.getChild(0);
-		int a = targetExpression.getTokenStartIndex();
-		int b = targetExpression.getTokenStopIndex();
-		var targetExpressionContent = underlyingTokenStream.toString(a, b);
-		Formula parsedTarget = null;
-		try {
-			parsedTarget = f.parse(targetExpressionContent);
-		} catch (ParserException e) {
-			e.printStackTrace();
-			throw new IllegalStateException("Invalid dependency expression in syntax tree! Check node " + cs.getName());
-		}
-		// var targetName = option.getChild(0).getText();
+		Formula parsedTarget = reverseDependency ? KconfigExpressions.readSelect(option, factory)
+				: KconfigExpressions.read(option.getChild(0), factory);
 		// Check if the target node is already present
 		for (Variable nodeVar : parsedTarget.variables()) {
 			if (graph.nodes().get(nodeVar.name()) == null) {
 				// Target node was not processed yet, create placeholder node with unknown type
 				var targetNode = new KconfigUnknownNode(nodeVar.name());
 				graph.nodes().put(nodeVar.name(), targetNode);
+			}
+		}
+		if (parsedTarget.type() == FType.TRUE) {
+			// "depends on y" restricts nothing
+			return;
+		}
+		if (reverseDependency) {
+			// All select statements of a node are kept in one formula
+			for (MutablePair<Formula, Boolean> existing : graph.dependencies().get(cs)) {
+				if (existing.getRight()) {
+					existing.setLeft(factory.and(existing.getLeft(), parsedTarget));
+					return;
+				}
 			}
 		}
 		graph.dependencies().put(cs, MutablePair.of(parsedTarget, reverseDependency));

@@ -1,6 +1,6 @@
 config SCSI_ACORNSCSI_3
 	tristate "Acorn SCSI card (aka30) support"
-	depends on ARCH_ACORN & SCSI
+	depends on ARCH_ACORN && SCSI
 
 config SCSI_ACORNSCSI_TAGGED_QUEUE
 	bool "Support SCSI 2 Tagged queueing"
@@ -12,34 +12,34 @@ config SCSI_ACORNSCSI_SYNC
 
 config SCSI_ARXESCSI
 	tristate "ARXE SCSI support"
-	depends on ARCH_ACORN & SCSI
+	depends on ARCH_ACORN && SCSI
 
 config SCSI_CUMANA_2
 	tristate "CumanaSCSI II support"
-	depends on ARCH_ACORN & SCSI
+	depends on ARCH_ACORN && SCSI
 
 config SCSI_EESOXSCSI
 	tristate "EESOX support"
-	depends on ARCH_ACORN & SCSI
+	depends on ARCH_ACORN && SCSI
 
 config SCSI_POWERTECSCSI
 	tristate "PowerTec support"
-	depends on ARCH_ACORN & SCSI
+	depends on ARCH_ACORN && SCSI
 
 comment "The following drivers are not fully supported"
-	depends on ARCH_ACORN & EXPERIMENTAL
+	depends on ARCH_ACORN && EXPERIMENTAL
 
 config SCSI_CUMANA_1
 	tristate "CumanaSCSI I support (EXPERIMENTAL)"
-	depends on ARCH_ACORN & EXPERIMENTAL & SCSI
+	depends on ARCH_ACORN && EXPERIMENTAL && SCSI
 
 config SCSI_ECOSCSI
 	tristate "EcoScsi support (EXPERIMENTAL)"
-	depends on ARCH_ACORN & EXPERIMENTAL & (ARCH_ARC | ARCH_A5K) & SCSI
+	depends on ARCH_ACORN && EXPERIMENTAL && (ARCH_ARC || ARCH_A5K) && SCSI
 
 config SCSI_OAK1
 	tristate "Oak SCSI support (EXPERIMENTAL)"
-	depends on ARCH_ACORN & EXPERIMENTAL & SCSI
+	depends on ARCH_ACORN && EXPERIMENTAL && SCSI
 
 config ARCH_A5K
 	bool

@@ -1,5 +1,5 @@
-menu MENU_ARCNET
-	depends on NETDEVICES & (ISA | PCI)
+menu "MENU_ARCNET"
+	depends on NETDEVICES && (ISA || PCI)
 
 config ARCNET
 	tristate "ARCnet support"
@@ -34,11 +34,11 @@ config ARCNET_COM20020
 
 config ARCNET_COM20020_ISA
 	tristate "Support for COM20020 on ISA"
-	depends on ARCNET_COM20020 & ISA
+	depends on ARCNET_COM20020 && ISA
 
 config ARCNET_COM20020_PCI
 	tristate "Support for COM20020 on PCI"
-	depends on ARCNET_COM20020 & PCI
+	depends on ARCNET_COM20020 && PCI
 
 endmenu
 

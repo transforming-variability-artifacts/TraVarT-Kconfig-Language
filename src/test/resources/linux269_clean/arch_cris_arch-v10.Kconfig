@@ -1,6 +1,6 @@
 config CRIS_LOW_MAP
 	bool
-	depends on ETRAX_ARCH_V10 & ETRAX100LX
+	depends on ETRAX_ARCH_V10 && ETRAX100LX
 	default y
 
 choice ETRAX_LEDS

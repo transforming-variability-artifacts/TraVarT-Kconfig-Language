@@ -1,4 +1,4 @@
-mainmenu LKC_SPARC
+mainmenu "LKC_SPARC"
 
 config MMU
 	bool
@@ -16,7 +16,7 @@ config GENERIC_ISA_DMA
 	bool
 	default y
 
-menu MENU_GENERAL
+menu "MENU_GENERAL"
 
 config VT
 	bool
@@ -83,9 +83,9 @@ config SUN_PM
 
 config SUN4
 	bool "Support for SUN4 machines (disables SUN4[CDM] support)"
-	depends on ~SMP
+	depends on !SMP
 
-if ~SUN4
+if !SUN4
 
 config PCI
 	bool "Support for PCI and PS/2 keyboard/mouse"
@@ -104,7 +104,7 @@ config PRINTER
 
 endmenu
 
-menu MENU_UNIX98_PTYS
+menu "MENU_UNIX98_PTYS"
 
 config UNIX98_PTYS
 	bool "Unix98 PTY support"

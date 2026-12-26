@@ -8,7 +8,7 @@ config SYMBOL_X
 
 choice CHOICE_B
 	bool "Choice block B"
-	depends on SYMBOL_A & SYMBOL_X
+	depends on SYMBOL_A && SYMBOL_X
 
 	config SYMBOL_C
 		bool "Config symbol C"
@@ -26,7 +26,7 @@ choice CHOICE_E
 
 	config SYMBOL_F
 		bool "Config symbol F"
-	
+
 	config SYMBOL_G
 		bool "Config symbol G"
 		depends on SYMBOL_C

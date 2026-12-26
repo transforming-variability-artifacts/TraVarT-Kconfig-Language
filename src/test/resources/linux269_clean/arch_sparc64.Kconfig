@@ -1,4 +1,4 @@
-mainmenu USPARC
+mainmenu "USPARC"
 
 config ARCH_64BIT
 	def_bool y
@@ -11,7 +11,7 @@ config TIME_INTERPOLATION
 	bool
 	default y
 
-menu MACHINE
+menu "MACHINE"
 
 config BBC_I2C
 	tristate "UltraSPARC-III bootbus i2c controller driver"
@@ -158,7 +158,7 @@ config SUNOS_EMUL
 
 config SOLARIS_EMUL
 	tristate "Solaris binary emulation (EXPERIMENTAL)"
-	depends on SPARC32_COMPAT & EXPERIMENTAL
+	depends on SPARC32_COMPAT && EXPERIMENTAL
 
 config PRINTER
 	tristate "Parallel printer support"
@@ -178,14 +178,14 @@ config CMDLINE_BOOL
 
 endmenu
 
-menu MENU_UNIX98_PTYS
+menu "MENU_UNIX98_PTYS"
 
 config UNIX98_PTYS
 	bool "Unix98 PTY support"
 
 endmenu
 
-menu MENU_XF86_DRI
+menu "MENU_XF86_DRI"
 
 config DRM
 	bool "Direct Rendering Manager (XFree86 DRI support)"

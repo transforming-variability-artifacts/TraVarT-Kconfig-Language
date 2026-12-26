@@ -6,12 +6,12 @@ config ZFTAPE
 
 config ZFT_COMPRESSOR
 	tristate
-	depends on FTAPE & ZFTAPE
+	depends on FTAPE && ZFTAPE
 	default m
 
 config FT_PROC_FS
 	bool "Enable procfs status report (+2kb)"
-	depends on FTAPE & PROC_FS
+	depends on FTAPE && PROC_FS
 
 choice FT_DEBUG
 	bool "Debugging output"

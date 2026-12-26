@@ -1,4 +1,4 @@
-menu MENU_CD_OLD
+menu "MENU_CD_OLD"
 	depends on ISA
 
 config CD_NO_IDESCSI
@@ -14,7 +14,7 @@ config GSCD
 
 config SBPCD
 	tristate "Matsushita/Panasonic/Creative, Longshine, TEAC CDROM support"
-	depends on CD_NO_IDESCSI & BROKEN_ON_SMP
+	depends on CD_NO_IDESCSI && BROKEN_ON_SMP
 
 config MCD
 	tristate "Mitsumi (standard) [no XA/Multisession] CDROM support"
@@ -30,7 +30,7 @@ config OPTCD
 
 config CM206
 	tristate "Philips/LMS CM206 CDROM support"
-	depends on CD_NO_IDESCSI & BROKEN_ON_SMP
+	depends on CD_NO_IDESCSI && BROKEN_ON_SMP
 
 config SJCD
 	tristate "Sanyo CDR-H94A CDROM support"
@@ -42,7 +42,7 @@ config ISP16_CDI
 
 config CDU31A
 	tristate "Sony CDU31A/CDU33A CDROM support"
-	depends on CD_NO_IDESCSI & BROKEN_ON_SMP
+	depends on CD_NO_IDESCSI && BROKEN_ON_SMP
 
 config CDU535
 	tristate "Sony CDU535 CDROM support"

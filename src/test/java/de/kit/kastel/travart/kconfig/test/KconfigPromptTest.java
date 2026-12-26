@@ -94,10 +94,10 @@ class KconfigPromptTest {
 
 	@Test
 	void roundTripKeepsSelect() throws Exception {
-		String kconfig = "config A\n\tbool\n\nconfig B\n\tbool \"B\"\n\tselect A\n\n";
+		String kconfig = "config A\n\tbool\n\nconfig B\n\tbool \"B\"\n\tselect A if C\n\tselect C\n\nconfig C\n\tbool\n\n";
 		KconfigModel back = new KconfigModelRoundtripTransformer().transform(toUvl(kconfig));
 		String written = new KconfigModelSerializer().serialize(back);
-		assertTrue(written.contains("select A"), written);
+		assertTrue(written.contains("\tselect A if C\n\tselect C\n"), written);
 	}
 
 	@Test

@@ -61,6 +61,13 @@ class KconfigModelStatisticsTest {
 	}
 
 	@Test
+	void countsEverySelectStatement() throws Exception {
+		KconfigModel model = new KconfigModelDeserializer().deserialize(
+				"config A\n\tbool\n\tselect B\n\tselect C if B\n\n", KconfigFormat.getInstance());
+		assertEquals(2, statistics.getConstraintsCount(model));
+	}
+
+	@Test
 	void logsAllStatistics() throws Exception {
 		final Map<String, String> values = new HashMap<>();
 		final Logger logger = (Logger) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Logger.class},

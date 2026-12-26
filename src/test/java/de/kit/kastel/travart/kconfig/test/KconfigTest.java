@@ -46,9 +46,6 @@ class KconfigTest {
 	/** Known failures, all from K17 (constraints on mandatory features). */
 	private static final int KNOWN_FAILURES = 90;
 
-	/** One file, from K12: "!USB_HID" is read as "SB_HID". */
-	private static final int KNOWN_IMPERFECT = 1;
-
 	@Test
 	void splotUVLtoKCTest() throws IOException, URISyntaxException,
 			NotSupportedVariabilityTypeException {
@@ -92,6 +89,13 @@ class KconfigTest {
 				() -> "Lower the number if a defect was fixed. Failed: " + failedFiles);
 	}
 
+	private static List<String> dependencies(KconfigModel model) {
+		return model.getInnerGraph().dependencies().entries().stream()
+				.map(e -> e.getKey().getName() + (e.getValue().getRight() ? " select " : " depends on ")
+						+ e.getValue().getLeft())
+				.sorted().toList();
+	}
+
 	@Test
 	void linux269RoundtripTest() throws IOException, URISyntaxException,
 			NotSupportedVariabilityTypeException {
@@ -120,6 +124,8 @@ class KconfigTest {
 					.ignoringCollectionOrder()
 					.ignoringFields("graph.dependencies.asMapView")
 					.isEqualTo(model);
+			// The comparison above does not look into the conditions
+			assertor.assertThat(dependencies(rtResult)).isEqualTo(dependencies(model));
 			if (assertor.assertionErrorsCollected().size() > strictness) {
 				System.err.println(
 						"Too main imperfect roundtrip transformations, throwing exception from last failure!");
@@ -131,8 +137,7 @@ class KconfigTest {
 		}
 		System.out.println("Imperfect roundtrip transformations: "
 				+ assertor.assertionErrorsCollected().size());
-		assertEquals(KNOWN_IMPERFECT, assertor.assertionErrorsCollected().size(),
-				() -> "Imperfect: " + assertor.assertionErrorsCollected());
+		assertor.assertAll();
 	}
 
 }

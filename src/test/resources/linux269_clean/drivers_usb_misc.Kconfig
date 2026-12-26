@@ -12,15 +12,15 @@ config USB_TIGL
 
 config USB_AUERSWALD
 	tristate "USB Auerswald ISDN support (EXPERIMENTAL)"
-	depends on USB & EXPERIMENTAL
+	depends on USB && EXPERIMENTAL
 
 config USB_RIO500
 	tristate "USB Diamond Rio500 support (EXPERIMENTAL)"
-	depends on USB & EXPERIMENTAL
+	depends on USB && EXPERIMENTAL
 
 config USB_LEGOTOWER
 	tristate "USB Lego Infrared Tower support (EXPERIMENTAL)"
-	depends on USB & EXPERIMENTAL
+	depends on USB && EXPERIMENTAL
 
 config USB_LCD
 	tristate "USB LCD driver support"
@@ -36,7 +36,7 @@ config USB_CYTHERM
 
 config USB_SPEEDTOUCH
 	tristate "Alcatel Speedtouch USB support"
-	depends on USB & ATM
+	depends on USB && ATM
 	select CRC32
 
 config USB_PHIDGETSERVO
@@ -45,7 +45,7 @@ config USB_PHIDGETSERVO
 
 config USB_TEST
 	tristate "USB testing driver (DEVELOPMENT)"
-	depends on USB & USB_DEVICEFS & EXPERIMENTAL
+	depends on USB && USB_DEVICEFS && EXPERIMENTAL
 
 config ATM
 	bool

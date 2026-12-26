@@ -20,6 +20,8 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 
+import org.antlr.runtime.tree.CommonTree;
+
 import at.jku.cps.travart.core.common.Format;
 import at.jku.cps.travart.core.common.IDeserializer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
@@ -48,10 +50,10 @@ public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 		KconfigParserDispatcher dispatcher = new KconfigParserDispatcher();
 		// Might throw IOException
 		try {
-			var parRes = dispatcher.parse(serial);
+			CommonTree tree = dispatcher.parse(serial);
 			// Process syntax tree to KconfigGraph
-			TreeProcessor tp = new TreeProcessor(parRes.getRight());
-			tp.processAST(parRes.getLeft(), null, false);
+			TreeProcessor tp = new TreeProcessor();
+			tp.processAST(tree, null, false);
 			// Insert graph into wrapper object
 			km.addAll(tp.getGraph());
 			return km;

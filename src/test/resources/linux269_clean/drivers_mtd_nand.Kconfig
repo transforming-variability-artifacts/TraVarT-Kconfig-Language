@@ -1,4 +1,4 @@
-menu MENU_NAND
+menu "MENU_NAND"
 	depends on MTD
 
 config MTD_NAND
@@ -11,19 +11,19 @@ config MTD_NAND_VERIFY_WRITE
 
 config MTD_NAND_AUTCPU12
 	tristate "SmartMediaCard on autronix autcpu12 board"
-	depends on ARM & MTD_NAND & ARCH_AUTCPU12
+	depends on ARM && MTD_NAND && ARCH_AUTCPU12
 
 config MTD_NAND_EDB7312
 	tristate "Support for Cirrus Logic EBD7312 evaluation board"
-	depends on ARM & MTD_NAND & ARCH_EDB7312
+	depends on ARM && MTD_NAND && ARCH_EDB7312
 
 config MTD_NAND_SPIA
 	tristate "NAND Flash device on SPIA board"
-	depends on ARM & ARCH_P720T & MTD_NAND
+	depends on ARM && ARCH_P720T && MTD_NAND
 
 config MTD_NAND_TOTO
 	tristate "NAND Flash device on TOTO board"
-	depends on ARM & ARCH_OMAP & MTD_NAND
+	depends on ARM && ARCH_OMAP && MTD_NAND
 
 config MTD_NAND_IDS
 	tristate
@@ -31,23 +31,23 @@ config MTD_NAND_IDS
 
 config MTD_NAND_TX4925NDFMC
 	tristate "SmartMedia Card on Toshiba RBTX4925 reference board"
-	depends on TOSHIBA_RBTX4925 & MTD_NAND & TOSHIBA_RBTX4925_MPLEX_NAND
+	depends on TOSHIBA_RBTX4925 && MTD_NAND && TOSHIBA_RBTX4925_MPLEX_NAND
 
 config MTD_NAND_TX4938NDFMC
 	tristate "NAND Flash device on Toshiba RBTX4938 reference board"
-	depends on TOSHIBA_RBTX4938 & MTD_NAND & TOSHIBA_RBTX4938_MPLEX_NAND 
+	depends on TOSHIBA_RBTX4938 && MTD_NAND && TOSHIBA_RBTX4938_MPLEX_NAND
 
 config MTD_NAND_AU1550
 	tristate "Au1550 NAND support"
-	depends on SOC_AU1550 & MTD_NAND
+	depends on SOC_AU1550 && MTD_NAND
 
 config MTD_NAND_PPCHAMELEONEVB
 	tristate "NAND Flash device on PPChameleonEVB board"
-	depends on PPCHAMELEONEVB & MTD_NAND
+	depends on PPCHAMELEONEVB && MTD_NAND
 
 config MTD_NAND_DISKONCHIP
 	tristate "DiskOnChip 2000, Millennium and Millennium Plus (NAND reimplementation) (EXPERIMENTAL)"
-	depends on MTD_NAND & EXPERIMENTAL
+	depends on MTD_NAND && EXPERIMENTAL
 
 config MTD_NAND_DISKONCHIP_PROBE_ADVANCED
 	bool "Advanced detection options for DiskOnChip"

@@ -1,4 +1,4 @@
-mainmenu MENU_LKC
+mainmenu "MENU_LKC"
 
 config ARM
 	bool
@@ -38,7 +38,7 @@ config GENERIC_IOMAP
 	bool
 	default y
 
-menu MENU_SYSTEM
+menu "MENU_SYSTEM"
 
 choice ARCH_TYPE
 	bool "ARM system type"
@@ -116,32 +116,32 @@ config ARCH_ACORN
 
 config TIMER_ACORN
 	bool
-	depends on ARCH_ACORN | ARCH_CLPS7500
+	depends on ARCH_ACORN || ARCH_CLPS7500
 	default y
 
 config FOOTBRIDGE
 	bool
-	depends on ARCH_CO285 | ARCH_FOOTBRIDGE
+	depends on ARCH_CO285 || ARCH_FOOTBRIDGE
 	default y
 
 config FOOTBRIDGE_HOST
 	bool
-	depends on ARCH_CATS | ARCH_EBSA285_HOST | ARCH_NETWINDER | ARCH_PERSONAL_SERVER
+	depends on ARCH_CATS || ARCH_EBSA285_HOST || ARCH_NETWINDER || ARCH_PERSONAL_SERVER
 	default y
 
 config FOOTBRIDGE_ADDIN
 	bool
-	depends on ARCH_CO285 | ARCH_EBSA285_ADDIN
+	depends on ARCH_CO285 || ARCH_EBSA285_ADDIN
 	default y
 
 config ARCH_EBSA285
 	bool
-	depends on ARCH_EBSA285_HOST | ARCH_EBSA285_ADDIN
+	depends on ARCH_EBSA285_HOST || ARCH_EBSA285_ADDIN
 	default y
 
 config SA1111
 	bool
-	depends on ASSABET_NEPONSET | SA1100_ADSBITSY | SA1100_BADGE4 | SA1100_CONSUS | SA1100_GRAPHICSMASTER | SA1100_JORNADA720 | ARCH_LUBBOCK | SA1100_PFS168 | SA1100_PT_SYSTEM3 | SA1100_XP860
+	depends on ASSABET_NEPONSET || SA1100_ADSBITSY || SA1100_BADGE4 || SA1100_CONSUS || SA1100_GRAPHICSMASTER || SA1100_JORNADA720 || ARCH_LUBBOCK || SA1100_PFS168 || SA1100_PT_SYSTEM3 || SA1100_XP860
 	default y
 
 config SHARP_LOCOMO
@@ -151,30 +151,30 @@ config SHARP_LOCOMO
 
 config DMABOUNCE
 	bool
-	depends on SA1111 | ARCH_IXP4XX
+	depends on SA1111 || ARCH_IXP4XX
 	default y
 
 config XSCALE_PMU
 	bool
-	depends on CPU_XSCALE & ~XSCALE_PMU_TIMER
+	depends on CPU_XSCALE && !XSCALE_PMU_TIMER
 	default y
 
 endmenu
 
-menu MENU_GENERAL
+menu "MENU_GENERAL"
 
 config DISCONTIGMEM
 	bool
-	depends on ARCH_EDB7211 | ARCH_SA1100 | (ARCH_LH7A40X & ~LH7A40X_CONTIGMEM)
+	depends on ARCH_EDB7211 || ARCH_SA1100 || (ARCH_LH7A40X && !LH7A40X_CONTIGMEM)
 	default y
 
 # Default statement omitted
 config PCI
-	bool "PCI support" if ARCH_INTEGRATOR_AP	
+	bool "PCI support" if ARCH_INTEGRATOR_AP
 
 config PCI_HOST_VIA82C505
 	bool
-	depends on PCI & ARCH_SHARK
+	depends on PCI && ARCH_SHARK
 	default y
 
 config ICST525
@@ -184,22 +184,22 @@ config ICST525
 
 config ARM_AMBA
 	bool
-	depends on ARCH_INTEGRATOR | ARCH_VERSATILE_PB
+	depends on ARCH_INTEGRATOR || ARCH_VERSATILE_PB
 	default y
 
 config ISA
 	bool
-	depends on FOOTBRIDGE_HOST | ARCH_SHARK | ARCH_CLPS7500 | ARCH_EBSA110 | ARCH_CDB89712 | ARCH_EDB7211 | ARCH_SA1100 | ARCH_MX1ADS
+	depends on FOOTBRIDGE_HOST || ARCH_SHARK || ARCH_CLPS7500 || ARCH_EBSA110 || ARCH_CDB89712 || ARCH_EDB7211 || ARCH_SA1100 || ARCH_MX1ADS
 	default y
 
 config ISA_DMA
 	bool
-	depends on FOOTBRIDGE_HOST | ARCH_SHARK
+	depends on FOOTBRIDGE_HOST || ARCH_SHARK
 	default y
 
 config FIQ
 	bool
-	depends on ARCH_ACORN | ARCH_L7200 | ARCH_LH7A400
+	depends on ARCH_ACORN || ARCH_L7200 || ARCH_LH7A400
 	default y
 
 config ZBOOT_ROM
@@ -207,25 +207,25 @@ config ZBOOT_ROM
 
 config CPU_FREQ
 	bool "Support CPU clock change (EXPERIMENTAL)"
-	depends on (ARCH_SA1100 | ARCH_INTEGRATOR) & EXPERIMENTAL
+	depends on (ARCH_SA1100 || ARCH_INTEGRATOR) && EXPERIMENTAL
 
 # Auxiliary if removed from select statement
 config CPU_FREQ_SA1100
 	bool
-	depends on CPU_FREQ & SA1100_LART
+	depends on CPU_FREQ && SA1100_LART
 	default y
 	select CPU_FREQ_24_API
 
 # Auxiliary if removed from select statement
 config CPU_FREQ_SA1110
 	bool
-	depends on CPU_FREQ & (SA1100_ASSABET | SA1100_CERF | SA1100_PT_SYSTEM3)
+	depends on CPU_FREQ && (SA1100_ASSABET || SA1100_CERF || SA1100_PT_SYSTEM3)
 	default y
 	select CPU_FREQ_24_API
 
 config CPU_FREQ_INTEGRATOR
 	tristate "CPUfreq driver for ARM Integrator CPUs"
-	depends on ARCH_INTEGRATOR & ICST525 & CPU_FREQ
+	depends on ARCH_INTEGRATOR && ICST525 && CPU_FREQ
 	default y
 
 # Remove empty if block
@@ -235,22 +235,22 @@ config FPE_NWFPE
 
 config FPE_NWFPE_XP
 	bool "Support extended precision"
-	depends on FPE_NWFPE & ~CPU_BIG_ENDIAN
+	depends on FPE_NWFPE && !CPU_BIG_ENDIAN
 
 config FPE_FASTFPE
 	bool "FastFPE math emulation (EXPERIMENTAL)"
-	depends on ~CPU_32v3 & EXPERIMENTAL
+	depends on !CPU_32v3 && EXPERIMENTAL
 
 config VFP
 	bool "VFP-format floating point maths"
-	depends on CPU_V6 | CPU_ARM926T
+	depends on CPU_V6 || CPU_ARM926T
 
 config PM
 	bool "Power Management support"
 
 config PREEMPT
 	bool "Preemptible Kernel (EXPERIMENTAL)"
-	depends on CPU_32 & EXPERIMENTAL
+	depends on CPU_32 && EXPERIMENTAL
 
 config APM
 	tristate "Advanced Power Management Emulation"
@@ -262,17 +262,17 @@ config ARTHUR
 
 config LEDS
 	bool "Timer and CPU usage LEDs"
-	depends on ARCH_NETWINDER | ARCH_EBSA110 | ARCH_EBSA285 | ARCH_SHARK | ARCH_CO285 | ARCH_SA1100 | ARCH_LUBBOCK | MACH_MAINSTONE | ARCH_PXA_IDP | ARCH_INTEGRATOR | ARCH_CDB89712 | ARCH_P720T | ARCH_OMAP | ARCH_VERSATILE_PB | ARCH_IMX
+	depends on ARCH_NETWINDER || ARCH_EBSA110 || ARCH_EBSA285 || ARCH_SHARK || ARCH_CO285 || ARCH_SA1100 || ARCH_LUBBOCK || MACH_MAINSTONE || ARCH_PXA_IDP || ARCH_INTEGRATOR || ARCH_CDB89712 || ARCH_P720T || ARCH_OMAP || ARCH_VERSATILE_PB || ARCH_IMX
 
 # Removed auxiliary ifs (visibility, default value)
 config LEDS_TIMER
 	bool "Timer LED"
-	depends on ARCH_NETWINDER | ARCH_EBSA110 | ARCH_EBSA285 | ARCH_SHARK | ARCH_CO285 | ARCH_SA1100 | ARCH_LUBBOCK | MACH_MAINSTONE | ARCH_PXA_IDP | ARCH_INTEGRATOR | ARCH_CDB89712 | ARCH_P720T | ARCH_OMAP | ARCH_VERSATILE_PB | ARCH_IMX
+	depends on ARCH_NETWINDER || ARCH_EBSA110 || ARCH_EBSA285 || ARCH_SHARK || ARCH_CO285 || ARCH_SA1100 || ARCH_LUBBOCK || MACH_MAINSTONE || ARCH_PXA_IDP || ARCH_INTEGRATOR || ARCH_CDB89712 || ARCH_P720T || ARCH_OMAP || ARCH_VERSATILE_PB || ARCH_IMX
 	default y
 
 config LEDS_CPU
 	bool "CPU usage LED"
-	depends on LEDS & (ARCH_NETWINDER | ARCH_EBSA285 | ARCH_SHARK | ARCH_CO285 | ARCH_SA1100 | ARCH_LUBBOCK | MACH_MAINSTONE | ARCH_PXA_IDP | ARCH_INTEGRATOR | ARCH_P720T | ARCH_VERSATILE_PB | ARCH_IMX)
+	depends on LEDS && (ARCH_NETWINDER || ARCH_EBSA285 || ARCH_SHARK || ARCH_CO285 || ARCH_SA1100 || ARCH_LUBBOCK || MACH_MAINSTONE || ARCH_PXA_IDP || ARCH_INTEGRATOR || ARCH_P720T || ARCH_VERSATILE_PB || ARCH_IMX)
 
 # Removed auxiliary if in default statement
 config ALIGNMENT_TRAP

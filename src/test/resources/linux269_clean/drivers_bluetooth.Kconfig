@@ -1,4 +1,4 @@
-menu MENU_BT_DRV
+menu "MENU_BT_DRV"
 	depends on BT
 
 config BT_HCIUSB

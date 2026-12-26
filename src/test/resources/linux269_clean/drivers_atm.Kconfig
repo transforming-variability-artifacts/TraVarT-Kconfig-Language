@@ -1,17 +1,17 @@
-menu MENU_ATM
-	depends on NETDEVICES & ATM
+menu "MENU_ATM"
+	depends on NETDEVICES && ATM
 
 config ATM_TCP
 	tristate "ATM over TCP"
-	depends on INET & ATM
+	depends on INET && ATM
 
 config ATM_LANAI
 	tristate "Efficient Networks Speedstream 3010"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_ENI
 	tristate "Efficient Networks ENI155P"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_ENI_DEBUG
 	bool "Enable extended debugging"
@@ -55,11 +55,11 @@ config ATM_ENI_BURST_RX_2W
 
 config ATM_FIRESTREAM
 	tristate "Fujitsu FireStream (FS50/FS155) "
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_ZATM
 	tristate "ZeitNet ZN1221/ZN1225"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_ZATM_DEBUG
 	bool "Enable extended debugging"
@@ -67,7 +67,7 @@ config ATM_ZATM_DEBUG
 
 config ATM_NICSTAR
 	tristate "IDT 77201 (NICStAR) (ForeRunnerLE)"
-	depends on PCI & ATM & ~ARCH_64BIT
+	depends on PCI && ATM && !ARCH_64BIT
 
 config ATM_NICSTAR_USE_SUNI
 	bool "Use suni PHY driver (155Mbps)"
@@ -79,7 +79,7 @@ config ATM_NICSTAR_USE_IDT77105
 
 config ATM_IDT77252
 	tristate "IDT 77252 (NICStAR II)"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_IDT77252_DEBUG
 	bool "Enable debugging messages"
@@ -96,7 +96,7 @@ config ATM_IDT77252_USE_SUNI
 
 config ATM_AMBASSADOR
 	tristate "Madge Ambassador (Collage PCI 155 Server)"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_AMBASSADOR_DEBUG
 	bool "Enable debugging messages"
@@ -104,7 +104,7 @@ config ATM_AMBASSADOR_DEBUG
 
 config ATM_HORIZON
 	tristate "Madge Horizon [Ultra] (Collage PCI 25 and Collage PCI 155 Client)"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_HORIZON_DEBUG
 	bool "Enable debugging messages"
@@ -112,7 +112,7 @@ config ATM_HORIZON_DEBUG
 
 config ATM_IA
 	tristate "Interphase ATM PCI x575/x525/x531"
-	depends on PCI & ATM & ~ARCH_64BIT
+	depends on PCI && ATM && !ARCH_64BIT
 
 config ATM_IA_DEBUG
 	bool "Enable debugging messages"
@@ -120,11 +120,11 @@ config ATM_IA_DEBUG
 
 config ATM_FORE200E_MAYBE
 	tristate "FORE Systems 200E-series"
-	depends on (PCI | SBUS) & ATM
+	depends on (PCI || SBUS) && ATM
 
 config ATM_FORE200E_PCA
 	bool "PCA-200E support"
-	depends on ATM_FORE200E_MAYBE & PCI
+	depends on ATM_FORE200E_MAYBE && PCI
 
 config ATM_FORE200E_PCA_DEFAULT_FW
 	bool "Use default PCA-200E firmware (normally enabled)"
@@ -132,7 +132,7 @@ config ATM_FORE200E_PCA_DEFAULT_FW
 
 config ATM_FORE200E_SBA
 	bool "SBA-200E support"
-	depends on ATM_FORE200E_MAYBE & SBUS
+	depends on ATM_FORE200E_MAYBE && SBUS
 
 config ATM_FORE200E_SBA_DEFAULT_FW
 	bool "Use default SBA-200E firmware (normally enabled)"
@@ -140,17 +140,17 @@ config ATM_FORE200E_SBA_DEFAULT_FW
 
 config ATM_FORE200E_USE_TASKLET
 	bool "Defer interrupt work to a tasklet"
-	depends on (PCI | SBUS) & (ATM_FORE200E_PCA | ATM_FORE200E_SBA)
+	depends on (PCI || SBUS) && (ATM_FORE200E_PCA || ATM_FORE200E_SBA)
 	default n
 
 # Default statements omitted
 config ATM_FORE200E
 	tristate
-	depends on (PCI | SBUS) & (ATM_FORE200E_PCA | ATM_FORE200E_SBA)
+	depends on (PCI || SBUS) && (ATM_FORE200E_PCA || ATM_FORE200E_SBA)
 
 config ATM_HE
 	tristate "ForeRunner HE Series"
-	depends on PCI & ATM
+	depends on PCI && ATM
 
 config ATM_HE_USE_SUNI
 	bool "Use S/UNI PHY driver"

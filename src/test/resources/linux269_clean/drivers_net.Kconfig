@@ -20,11 +20,11 @@ config TUN
 
 config ETHERTAP
 	tristate "Ethertap network tap"
-	depends on NETDEVICES & EXPERIMENTAL & NETLINK_DEV
+	depends on NETDEVICES && EXPERIMENTAL && NETLINK_DEV
 
 config NET_SB1000
 	tristate "General Instruments Surfboard 1000"
-	depends on NETDEVICES & PNP
+	depends on NETDEVICES && PNP
 
 # Empty if block removed
 
@@ -40,7 +40,7 @@ config MII
 
 config MACE
 	tristate "MACE (Power Mac ethernet) support"
-	depends on NET_ETHERNET & PPC_PMAC & PPC32
+	depends on NET_ETHERNET && PPC_PMAC && PPC32
 	select CRC32
 
 config MACE_AAUI_PORT
@@ -49,285 +49,287 @@ config MACE_AAUI_PORT
 
 config BMAC
 	tristate "BMAC (G3 ethernet) support"
-	depends on NET_ETHERNET & PPC_PMAC & PPC32
+	depends on NET_ETHERNET && PPC_PMAC && PPC32
 	select CRC32
 
 config OAKNET
 	tristate "National DP83902AV (Oak ethernet) support"
-	depends on NET_ETHERNET & PPC & BROKEN
+	depends on NET_ETHERNET && PPC && BROKEN
 	select CRC32
 
 config ARIADNE
 	tristate "Ariadne support"
-	depends on NET_ETHERNET & ZORRO
+	depends on NET_ETHERNET && ZORRO
 
 config A2065
 	tristate "A2065 support"
-	depends on NET_ETHERNET & ZORRO
+	depends on NET_ETHERNET && ZORRO
 	select CRC32
 
 config HYDRA
 	tristate "Hydra support"
-	depends on NET_ETHERNET & ZORRO
+	depends on NET_ETHERNET && ZORRO
 	select CRC32
 
 config ZORRO8390
 	tristate "Zorro NS8390-based Ethernet support"
-	depends on NET_ETHERNET & ZORRO
+	depends on NET_ETHERNET && ZORRO
 	select CRC32
 
 config APNE
 	tristate "PCMCIA NE2000 support"
-	depends on NETDEVICES & AMIGA_PCMCIA
+	depends on NETDEVICES && AMIGA_PCMCIA
 	select CRC32
 
 config APOLLO_ELPLUS
 	tristate "Apollo 3c505 support"
-	depends on NETDEVICES & APOLLO
+	depends on NETDEVICES && APOLLO
 
 config MAC8390
 	bool "Macintosh NS 8390 based ethernet cards"
-	depends on NETDEVICES & MAC
+	depends on NETDEVICES && MAC
 	select CRC32
 
 config MAC89x0
 	tristate "Macintosh CS89x0 based ethernet cards"
-	depends on NETDEVICES & MAC & BROKEN
+	depends on NETDEVICES && MAC && BROKEN
 
 config MACSONIC
 	tristate "Macintosh SONIC based ethernet (onboard, NuBus, LC, CS)"
-	depends on NETDEVICES & MAC
+	depends on NETDEVICES && MAC
 
 config MACMACE
 	bool "Macintosh (AV) onboard MACE ethernet (EXPERIMENTAL)"
-	depends on NETDEVICES & MAC & EXPERIMENTAL
+	depends on NETDEVICES && MAC && EXPERIMENTAL
 	select CRC32
 
 config MVME147_NET
 	tristate "MVME147 (Lance) Ethernet support"
-	depends on NETDEVICES & MVME147
+	depends on NETDEVICES && MVME147
 	select CRC32
 
 config MVME16x_NET
 	tristate "MVME16x Ethernet support"
-	depends on NETDEVICES & MVME16x
+	depends on NETDEVICES && MVME16x
 
 config BVME6000_NET
 	tristate "BVME6000 Ethernet support"
-	depends on NETDEVICES & BVME6000
+	depends on NETDEVICES && BVME6000
 
 config ATARILANCE
 	tristate "Atari Lance support"
-	depends on NETDEVICES & ATARI
+	depends on NETDEVICES && ATARI
 
 config ATARI_BIONET
 	tristate "BioNet-100 support"
-	depends on NETDEVICES & ATARI & ATARI_ACSI & BROKEN
+	depends on NETDEVICES && ATARI && ATARI_ACSI && BROKEN
 
 config ATARI_PAMSNET
 	tristate "PAMsNet support"
-	depends on NETDEVICES & ATARI & ATARI_ACSI & BROKEN
+	depends on NETDEVICES && ATARI && ATARI_ACSI && BROKEN
 
 config SUN3LANCE
 	tristate "Sun3/Sun3x on-board LANCE support"
-	depends on NETDEVICES & (SUN3 | SUN3X)
+	depends on NETDEVICES && (SUN3 || SUN3X)
 
 config SUN3_82586
 	tristate "Sun3 on-board Intel 82586 support"
-	depends on NETDEVICES & SUN3
+	depends on NETDEVICES && SUN3
 
 config HPLANCE
 	bool "HP on-board LANCE support"
-	depends on NETDEVICES & HP300
+	depends on NETDEVICES && HP300
 	select CRC32
 
 config LASI_82596
 	tristate "Lasi ethernet"
-	depends on NET_ETHERNET & PARISC & GSC_LASI
+	depends on NET_ETHERNET && PARISC && GSC_LASI
 
 config MIPS_JAZZ_SONIC
 	tristate "MIPS JAZZ onboard SONIC Ethernet support"
-	depends on NET_ETHERNET & MIPS_JAZZ
+	depends on NET_ETHERNET && MIPS_JAZZ
 
 config MIPS_GT96100ETH
 	bool "MIPS GT96100 Ethernet support"
-	depends on NET_ETHERNET & MIPS_GT96100
+	depends on NET_ETHERNET && MIPS_GT96100
 
 config MIPS_AU1X00_ENET
 	bool "MIPS AU1000 Ethernet support"
-	depends on NET_ETHERNET & SOC_AU1X00
+	depends on NET_ETHERNET && SOC_AU1X00
 	select CRC32
 
 config NET_SB1250_MAC
 	tristate "SB1250 Ethernet support"
-	depends on NET_ETHERNET & SIBYTE_SB1xxx_SOC
+	depends on NET_ETHERNET && SIBYTE_SB1xxx_SOC
 
 config SGI_IOC3_ETH
 	bool "SGI IOC3 Ethernet"
-	depends on NET_ETHERNET & SGI_IP27
-	select CRC32 & MII
+	depends on NET_ETHERNET && SGI_IP27
+	select CRC32
+	select MII
 
 config SGI_IOC3_ETH_HW_RX_CSUM
 	bool "Receive hardware checksums"
-	depends on SGI_IOC3_ETH & INET
+	depends on SGI_IOC3_ETH && INET
 	default y
 
 config SGI_IOC3_ETH_HW_TX_CSUM
 	bool "Transmit hardware checksums"
-	depends on SGI_IOC3_ETH & INET
+	depends on SGI_IOC3_ETH && INET
 	default y
 
 config SGI_O2MACE_ETH
 	tristate "SGI O2 MACE Fast Ethernet support"
-	depends on NET_ETHERNET & SGI_IP32
+	depends on NET_ETHERNET && SGI_IP32
 
 config STNIC
 	tristate "National DP83902AV  support"
-	depends on NET_ETHERNET & SUPERH
+	depends on NET_ETHERNET && SUPERH
 	select CRC32
 
 config SUNLANCE
 	tristate "Sun LANCE support"
-	depends on NET_ETHERNET & SBUS
+	depends on NET_ETHERNET && SBUS
 	select CRC32
 
 config HAPPYMEAL
 	tristate "Sun Happy Meal 10/100baseT support"
-	depends on NET_ETHERNET & (SBUS | PCI)
+	depends on NET_ETHERNET && (SBUS || PCI)
 	select CRC32
 
 config SUNBMAC
 	tristate "Sun BigMAC 10/100baseT support (EXPERIMENTAL)"
-	depends on NET_ETHERNET & SBUS & EXPERIMENTAL
+	depends on NET_ETHERNET && SBUS && EXPERIMENTAL
 	select CRC32
 
 config SUNQE
 	tristate "Sun QuadEthernet support"
-	depends on NET_ETHERNET & SBUS
+	depends on NET_ETHERNET && SBUS
 	select CRC32
 
 config SUNGEM
 	tristate "Sun GEM support"
-	depends on NET_ETHERNET & PCI
+	depends on NET_ETHERNET && PCI
 	select CRC32
 
 config NET_VENDOR_3COM
 	bool "3COM cards"
-	depends on NET_ETHERNET & (ISA | EISA | MCA | PCI)
+	depends on NET_ETHERNET && (ISA || EISA || MCA || PCI)
 
 config EL1
 	tristate "3c501 \"EtherLink\" support"
-	depends on NET_VENDOR_3COM & ISA
+	depends on NET_VENDOR_3COM && ISA
 
 config EL2
 	tristate "3c503 \"EtherLink II\" support"
-	depends on NET_VENDOR_3COM & ISA
+	depends on NET_VENDOR_3COM && ISA
 	select CRC32
 
 config ELPLUS
 	tristate "3c505 \"EtherLink Plus\" support"
-	depends on NET_VENDOR_3COM & ISA
+	depends on NET_VENDOR_3COM && ISA
 
 config EL16
 	tristate "3c507 \"EtherLink 16\" support (EXPERIMENTAL)"
-	depends on NET_VENDOR_3COM & ISA & EXPERIMENTAL
+	depends on NET_VENDOR_3COM && ISA && EXPERIMENTAL
 
 config EL3
 	tristate "3c509/3c529 (MCA)/3c569B (98)/3c579 \"EtherLink III\" support"
-	depends on NET_VENDOR_3COM & (ISA | EISA | MCA)
+	depends on NET_VENDOR_3COM && (ISA || EISA || MCA)
 
 config ISA_3C515
 	tristate "3c515 ISA \"Fast EtherLink\""
-	depends on NET_VENDOR_3COM & (ISA | EISA)
+	depends on NET_VENDOR_3COM && (ISA || EISA)
 
 config ELMC
 	tristate "3c523 \"EtherLink/MC\" support"
-	depends on NET_VENDOR_3COM & MCA_LEGACY
+	depends on NET_VENDOR_3COM && MCA_LEGACY
 
 config ELMC_II
 	tristate "3c527 \"EtherLink/MC 32\" support (EXPERIMENTAL)"
-	depends on NET_VENDOR_3COM & MCA & MCA_LEGACY
+	depends on NET_VENDOR_3COM && MCA && MCA_LEGACY
 
 config VORTEX
 	tristate "3c590/3c900 series (592/595/597) \"Vortex/Boomerang\" support"
-	depends on NET_VENDOR_3COM & (PCI | EISA)
+	depends on NET_VENDOR_3COM && (PCI || EISA)
 
 config TYPHOON
 	tristate "3cr990 series \"Typhoon\" support"
-	depends on NET_VENDOR_3COM & PCI
+	depends on NET_VENDOR_3COM && PCI
 	select CRC32
 
 config LANCE
 	tristate "AMD LANCE and PCnet (AT1500 and NE2100) support"
-	depends on NET_ETHERNET & ISA
+	depends on NET_ETHERNET && ISA
 
 config NET_VENDOR_SMC
 	bool "Western Digital/SMC cards"
-	depends on NET_ETHERNET & (ISA | MCA | EISA | MAC)
+	depends on NET_ETHERNET && (ISA || MCA || EISA || MAC)
 
 config WD80x3
 	tristate "WD80*3 support"
-	depends on NET_VENDOR_SMC & ISA
+	depends on NET_VENDOR_SMC && ISA
 	select CRC32
 
 config ULTRAMCA
 	tristate "SMC Ultra MCA support"
-	depends on NET_VENDOR_SMC & MCA
+	depends on NET_VENDOR_SMC && MCA
 	select CRC32
 
 config ULTRA
 	tristate "SMC Ultra support"
-	depends on NET_VENDOR_SMC & ISA
+	depends on NET_VENDOR_SMC && ISA
 	select CRC32
 
 config ULTRA32
 	tristate "SMC Ultra32 EISA support"
-	depends on NET_VENDOR_SMC & EISA
+	depends on NET_VENDOR_SMC && EISA
 	select CRC32
 
 config SMC91X
 	tristate "SMC 91C9x/91C1xxx support"
-	select CRC32 & MII
-	depends on NET_ETHERNET & (ARM | REDWOOD_5 | REDWOOD_6 | M32R)
+	select CRC32
+	select MII
+	depends on NET_ETHERNET && (ARM || REDWOOD_5 || REDWOOD_6 || M32R)
 
 config SMC9194
 	tristate "SMC 9194 support"
-	depends on NET_VENDOR_SMC & (ISA | MAC & BROKEN)
+	depends on NET_VENDOR_SMC && (ISA || MAC && BROKEN)
 	select CRC32
 
 config NET_VENDOR_RACAL
 	bool "Racal-Interlan (Micom) NI cards"
-	depends on NET_ETHERNET & ISA
+	depends on NET_ETHERNET && ISA
 
 config NI5010
 	tristate "NI5010 support (EXPERIMENTAL)"
-	depends on NET_VENDOR_RACAL & ISA & EXPERIMENTAL & BROKEN_ON_SMP
+	depends on NET_VENDOR_RACAL && ISA && EXPERIMENTAL && BROKEN_ON_SMP
 
 config NI52
 	tristate "NI5210 support"
-	depends on NET_VENDOR_RACAL & ISA
+	depends on NET_VENDOR_RACAL && ISA
 
 config NI65
 	tristate "NI6510 support"
-	depends on NET_VENDOR_RACAL & ISA
+	depends on NET_VENDOR_RACAL && ISA
 
 config AT1700
 	tristate "AT1700/1720/RE1000Plus(C-Bus) support (EXPERIMENTAL)"
-	depends on NET_ETHERNET & (ISA | MCA_LEGACY) & EXPERIMENTAL
+	depends on NET_ETHERNET && (ISA || MCA_LEGACY) && EXPERIMENTAL
 	select CRC32
 
 config DEPCA
 	tristate "DEPCA, DE10x, DE200, DE201, DE202, DE422 support"
-	depends on NET_ETHERNET & (ISA | EISA | MCA)
+	depends on NET_ETHERNET && (ISA || EISA || MCA)
 	select CRC32
 
 config HP100
 	tristate "HP 10/100VG PCLAN (ISA, EISA, PCI) support"
-	depends on NET_ETHERNET & (ISA | EISA | PCI)
+	depends on NET_ETHERNET && (ISA || EISA || PCI)
 
 config NET_ISA
 	bool "Other ISA cards"
-	depends on NET_ETHERNET & ISA
+	depends on NET_ETHERNET && ISA
 
 config E2100
 	tristate "Cabletron E21xx support"
@@ -349,7 +351,7 @@ config EEXPRESS_PRO
 
 config FMV18X
 	tristate "FMV-181/182/183/184 support (OBSOLETE)"
-	depends on NET_ISA & OBSOLETE
+	depends on NET_ISA && OBSOLETE
 
 config HPLAN_PLUS
 	tristate "HP PCLAN+ (27247B and 27252A) support"
@@ -372,37 +374,37 @@ config ETH16I
 # Omitted `m` from dependency expression
 config NE2000
 	tristate "NE2000/NE1000 support"
-	depends on NET_ISA | Q40 | M32R
+	depends on NET_ISA || Q40 || M32R
 	select CRC32
 
 config ZNET
 	tristate "Zenith Z-Note support (EXPERIMENTAL)"
-	depends on NET_ISA & EXPERIMENTAL
+	depends on NET_ISA && EXPERIMENTAL
 
 config SEEQ8005
 	tristate "SEEQ8005 support (EXPERIMENTAL)"
-	depends on NET_ISA & EXPERIMENTAL
+	depends on NET_ISA && EXPERIMENTAL
 
 config SK_G16
 	tristate "SK_G16 support (OBSOLETE)"
-	depends on NET_ISA & OBSOLETE
+	depends on NET_ISA && OBSOLETE
 
 config SKMC
 	tristate "SKnet MCA support"
-	depends on NET_ETHERNET & MCA & BROKEN
+	depends on NET_ETHERNET && MCA && BROKEN
 
 config NE2_MCA
 	tristate "NE/2 (ne2000 MCA version) support"
-	depends on NET_ETHERNET & MCA_LEGACY
+	depends on NET_ETHERNET && MCA_LEGACY
 	select CRC32
 
 config IBMLANA
 	tristate "IBM LAN Adapter/A support"
-	depends on NET_ETHERNET & MCA & MCA_LEGACY
+	depends on NET_ETHERNET && MCA && MCA_LEGACY
 
 config IBMVETH
 	tristate "IBM LAN Virtual Ethernet support"
-	depends on NETDEVICES & NET_ETHERNET & PPC_PSERIES
+	depends on NETDEVICES && NET_ETHERNET && PPC_PSERIES
 
 config IBM_EMAC
 	tristate "IBM PPC4xx EMAC driver support"
@@ -414,17 +416,19 @@ config IBM_EMAC_ERRMSG
 
 config NET_PCI
 	bool "EISA, VLB, PCI and on board controllers"
-	depends on NET_ETHERNET & (ISA | EISA | PCI)
+	depends on NET_ETHERNET && (ISA || EISA || PCI)
 
 config PCNET32
 	tristate "AMD PCnet32 PCI support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config AMD8111_ETH
 	tristate "AMD 8111 (new PCI lance) support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config AMD8111E_NAPI
 	bool "Enable NAPI support"
@@ -432,46 +436,47 @@ config AMD8111E_NAPI
 
 config ADAPTEC_STARFIRE
 	tristate "Adaptec Starfire/DuraLAN support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config ADAPTEC_STARFIRE_NAPI
 	bool "Use Rx Polling (NAPI) (EXPERIMENTAL)"
-	depends on ADAPTEC_STARFIRE & EXPERIMENTAL
+	depends on ADAPTEC_STARFIRE && EXPERIMENTAL
 
 config AC3200
 	tristate "Ansel Communications EISA 3200 support (EXPERIMENTAL)"
-	depends on NET_PCI & (ISA | EISA) & EXPERIMENTAL
+	depends on NET_PCI && (ISA || EISA) && EXPERIMENTAL
 	select CRC32
 
 config APRICOT
 	tristate "Apricot Xen-II on board Ethernet"
-	depends on NET_PCI & ISA
+	depends on NET_PCI && ISA
 
 config B44
 	tristate "Broadcom 4400 ethernet support (EXPERIMENTAL)"
-	depends on NET_PCI & PCI & EXPERIMENTAL
+	depends on NET_PCI && PCI && EXPERIMENTAL
 	select MII
 
 config FORCEDETH
 	tristate "Reverse Engineered nForce Ethernet support (EXPERIMENTAL)"
-	depends on NET_PCI & PCI & EXPERIMENTAL
+	depends on NET_PCI && PCI && EXPERIMENTAL
 
 config CS89x0
 	tristate "CS89x0 support"
-	depends on NET_PCI & (ISA | ARCH_IXDP2X01)
+	depends on NET_PCI && (ISA || ARCH_IXDP2X01)
 
 config TC35815
 	tristate "TOSHIBA TC35815 Ethernet support"
-	depends on NET_PCI & PCI & TOSHIBA_JMR3927
+	depends on NET_PCI && PCI && TOSHIBA_JMR3927
 
 config DGRS
 	tristate "Digi Intl. RightSwitch SE-X support"
-	depends on NET_PCI & (PCI | EISA)
+	depends on NET_PCI && (PCI || EISA)
 
 config EEPRO100
 	tristate "EtherExpressPro/100 support (eepro100, original Becker driver)"
-	depends on NET_PCI & PCI
+	depends on NET_PCI && PCI
 	select MII
 
 # Auxiliary if statements removed
@@ -482,7 +487,7 @@ config EEPRO100_PIO
 
 config E100
 	tristate "Intel(R) PRO/100+ support"
-	depends on NET_PCI & PCI
+	depends on NET_PCI && PCI
 	select MII
 
 config E100_NAPI
@@ -491,43 +496,46 @@ config E100_NAPI
 
 config LNE390
 	tristate "Mylex EISA LNE390A/B support (EXPERIMENTAL)"
-	depends on NET_PCI & EISA & EXPERIMENTAL
+	depends on NET_PCI && EISA && EXPERIMENTAL
 	select CRC32
 
 config FEALNX
 	tristate "Myson MTD-8xx PCI Ethernet support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config NATSEMI
 	tristate "National Semiconductor DP8381x series PCI Ethernet support"
-	depends on NET_PCI & PCI
+	depends on NET_PCI && PCI
 	select CRC32
 
 config NE2K_PCI
 	tristate "PCI NE2000 and clones support (see help)"
-	depends on NET_PCI & PCI
+	depends on NET_PCI && PCI
 	select CRC32
 
 config NE3210
 	tristate "Novell/Eagle/Microdyne NE3210 EISA support (EXPERIMENTAL)"
-	depends on NET_PCI & EISA & EXPERIMENTAL
+	depends on NET_PCI && EISA && EXPERIMENTAL
 	select CRC32
 
 config PCI_ES3210
 	tristate "Racal-Interlan EISA ES3210 support (EXPERIMENTAL)"
-	depends on NET_PCI & EISA & EXPERIMENTAL
+	depends on NET_PCI && EISA && EXPERIMENTAL
 	select CRC32
 
 config PCI_8139CP
 	tristate "RealTek RTL-8139 C+ PCI Fast Ethernet Adapter support (EXPERIMENTAL)"
-	depends on NET_PCI & PCI & EXPERIMENTAL
-	select CRC32 & MII
+	depends on NET_PCI && PCI && EXPERIMENTAL
+	select CRC32
+	select MII
 
 config PCI_8139TOO
 	tristate "RealTek RTL-8139 PCI Fast Ethernet Adapter support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config PCI_8139TOO_PIO
 	bool "Use PIO instead of MMIO"
@@ -548,18 +556,20 @@ config PCI_8139_OLD_RX_RESET
 
 config SIS900
 	tristate "SiS 900/7016 PCI Fast Ethernet Adapter support"
-	depends on NET_PCI & PCI
+	depends on NET_PCI && PCI
 	select CRC32
 
 config EPIC100
 	tristate "SMC EtherPower II"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config SUNDANCE
 	tristate "Sundance Alta support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config SUNDANCE_MMIO
 	bool "Use MMIO instead of PIO"
@@ -567,12 +577,13 @@ config SUNDANCE_MMIO
 
 config TLAN
 	tristate "TI ThunderLAN support"
-	depends on NET_PCI & (PCI | EISA) & ~ARCH_64BIT
+	depends on NET_PCI && (PCI || EISA) && !ARCH_64BIT
 
 config VIA_RHINE
 	tristate "VIA Rhine support"
-	depends on NET_PCI & PCI
-	select CRC32 & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select MII
 
 config VIA_RHINE_MMIO
 	bool "Use MMIO instead of PIO"
@@ -580,42 +591,44 @@ config VIA_RHINE_MMIO
 
 config VIA_VELOCITY
 	tristate "VIA Velocity support"
-	depends on NET_PCI & PCI
-	select CRC32 & CRC_CCITT & MII
+	depends on NET_PCI && PCI
+	select CRC32
+	select CRC_CCITT
+	select MII
 
 config LAN_SAA9730
 	bool "Philips SAA9730 Ethernet support (EXPERIMENTAL)"
-	depends on NET_PCI & EXPERIMENTAL & MIPS
+	depends on NET_PCI && EXPERIMENTAL && MIPS
 
 config NET_POCKET
 	bool "Pocket and portable adapters"
-	depends on NET_ETHERNET & ISA
+	depends on NET_ETHERNET && ISA
 
 config ATP
 	tristate "AT-LAN-TEC/RealTek pocket adapter support"
-	depends on NET_POCKET & ISA & X86
+	depends on NET_POCKET && ISA && X86
 	select CRC32
 
 config DE600
 	tristate "D-Link DE600 pocket adapter support"
-	depends on NET_POCKET & ISA
+	depends on NET_POCKET && ISA
 
 config DE620
 	tristate "D-Link DE620 pocket adapter support"
-	depends on NET_POCKET & ISA
+	depends on NET_POCKET && ISA
 
 config SGISEEQ
 	tristate "SGI Seeq ethernet controller support"
-	depends on NET_ETHERNET & SGI_IP22
+	depends on NET_ETHERNET && SGI_IP22
 
 config DECLANCE
 	tristate "DEC LANCE ethernet controller support"
-	depends on NET_ETHERNET & MACH_DECSTATION
+	depends on NET_ETHERNET && MACH_DECSTATION
 	select CRC32
 
 config BAGETLANCE
 	tristate "Baget AMD LANCE support"
-	depends on NET_ETHERNET & BAGET_MIPS
+	depends on NET_ETHERNET && BAGET_MIPS
 
 config 68360_ENET
 	bool "Motorola 68360 ethernet controller"
@@ -623,15 +636,15 @@ config 68360_ENET
 
 config FEC
 	bool "FEC ethernet controller (of ColdFire 5272)"
-	depends on M5272 | M5282
+	depends on M5272 || M5282
 
 config NE_H8300
 	tristate "NE2000 compatible support for H8/300"
-	depends on H8300 & NET_ETHERNET
+	depends on H8300 && NET_ETHERNET
 
 endmenu
 
-menu MENU_1000ETH
+menu "MENU_1000ETH"
 	depends on NETDEVICES
 
 config ACENIC
@@ -670,7 +683,7 @@ config HAMACHI
 
 config YELLOWFIN
 	tristate "Packet Engines Yellowfin Gigabit-NIC support (EXPERIMENTAL)"
-	depends on PCI & EXPERIMENTAL
+	depends on PCI && EXPERIMENTAL
 	select CRC32
 
 config R8169
@@ -680,7 +693,7 @@ config R8169
 
 config R8169_NAPI
 	bool "Use Rx and Tx Polling (NAPI) (EXPERIMENTAL)"
-	depends on R8169 & EXPERIMENTAL
+	depends on R8169 && EXPERIMENTAL
 
 config SK98LIN
 	tristate "Marvell Yukon Chipset / SysKonnect SK-98xx Support"
@@ -700,7 +713,7 @@ config GFAR_NAPI
 
 config MV643XX_ETH
 	tristate "MV-643XX Ethernet support"
-	depends on MOMENCO_OCELOT_C | MOMENCO_JAGUAR_ATX
+	depends on MOMENCO_OCELOT_C || MOMENCO_JAGUAR_ATX
 
 config MV643XX_ETH_0
 	bool "MV-643XX Port 0"
@@ -716,7 +729,7 @@ config MV643XX_ETH_2
 
 endmenu
 
-menu MENU_10000ETH
+menu "MENU_10000ETH"
 	depends on NETDEVICES
 
 config IXGB
@@ -725,7 +738,7 @@ config IXGB
 
 config IXGB_NAPI
 	bool "Use Rx Polling (NAPI) (EXPERIMENTAL)"
-	depends on IXGB & EXPERIMENTAL
+	depends on IXGB && EXPERIMENTAL
 
 config S2IO
 	tristate "S2IO 10Gbe XFrame NIC"
@@ -733,33 +746,33 @@ config S2IO
 
 config S2IO_NAPI
 	bool "Use Rx Polling (NAPI) (EXPERIMENTAL)"
-	depends on S2IO & EXPERIMENTAL
+	depends on S2IO && EXPERIMENTAL
 
 endmenu
 
 config ISERIES_VETH
 	tristate "iSeries Virtual Ethernet driver support"
-	depends on NETDEVICES & PPC_ISERIES
+	depends on NETDEVICES && PPC_ISERIES
 
 config FDDI
 	bool "FDDI driver support"
-	depends on NETDEVICES & (PCI | EISA)
+	depends on NETDEVICES && (PCI || EISA)
 
 config DEFXX
 	tristate "Digital DEFEA and DEFPA adapter support"
-	depends on FDDI & (PCI | EISA)
+	depends on FDDI && (PCI || EISA)
 
 config SKFP
 	tristate "SysKonnect FDDI PCI support"
-	depends on FDDI & PCI
+	depends on FDDI && PCI
 
 config HIPPI
 	bool "HIPPI driver support (EXPERIMENTAL)"
-	depends on NETDEVICES & EXPERIMENTAL & INET & PCI
+	depends on NETDEVICES && EXPERIMENTAL && INET && PCI
 
 config ROADRUNNER
 	tristate "Essential RoadRunner HIPPI PCI adapter support (EXPERIMENTAL)"
-	depends on HIPPI & PCI
+	depends on HIPPI && PCI
 
 config ROADRUNNER_LARGE_RINGS
 	bool "Use large TX/RX rings (EXPERIMENTAL)"
@@ -767,7 +780,7 @@ config ROADRUNNER_LARGE_RINGS
 
 config PLIP
 	tristate "PLIP (parallel port) support"
-	depends on NETDEVICES & PARPORT
+	depends on NETDEVICES && PARPORT
 
 config PPP
 	tristate "PPP (point-to-point protocol) support"
@@ -775,7 +788,7 @@ config PPP
 
 config PPP_MULTILINK
 	bool "PPP multilink support (EXPERIMENTAL)"
-	depends on PPP & EXPERIMENTAL
+	depends on PPP && EXPERIMENTAL
 
 config PPP_FILTER
 	bool "PPP filtering"
@@ -793,7 +806,8 @@ config PPP_SYNC_TTY
 config PPP_DEFLATE
 	tristate "PPP Deflate compression"
 	depends on PPP
-	select ZLIB_INFLATE & ZLIB_DEFLATE
+	select ZLIB_INFLATE
+	select ZLIB_DEFLATE
 
 config PPP_BSDCOMP
 	tristate "PPP BSD-Compress compression"
@@ -801,11 +815,11 @@ config PPP_BSDCOMP
 
 config PPPOE
 	tristate "PPP over Ethernet (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & PPP
+	depends on EXPERIMENTAL && PPP
 
 config PPPOATM
 	tristate "PPP over ATM"
-	depends on ATM & PPP
+	depends on ATM && PPP
 
 config SLIP
 	tristate "SLIP (serial line) support"
@@ -825,19 +839,19 @@ config SLIP_MODE_SLIP6
 
 config NET_FC
 	bool "Fibre Channel driver support"
-	depends on NETDEVICES & SCSI & PCI
+	depends on NETDEVICES && SCSI && PCI
 
 config IPHASE5526
 	tristate "Interphase 5526 Tachyon chipset based adapter support"
-	depends on NET_FC & SCSI & PCI & BROKEN
+	depends on NET_FC && SCSI && PCI && BROKEN
 
 config SHAPER
 	tristate "Traffic Shaper (EXPERIMENTAL)"
-	depends on NETDEVICES & EXPERIMENTAL
+	depends on NETDEVICES && EXPERIMENTAL
 
 config NETCONSOLE
 	tristate "Network console logging support (EXPERIMENTAL)"
-	depends on NETDEVICES & EXPERIMENTAL
+	depends on NETDEVICES && EXPERIMENTAL
 
 config AMIGA_PCMCIA
 	bool

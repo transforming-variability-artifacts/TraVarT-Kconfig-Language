@@ -1,4 +1,4 @@
-mainmenu MENU_PPC
+mainmenu "MENU_PPC"
 
 config MMU
 	bool
@@ -30,7 +30,7 @@ config GENERIC_NVRAM
 	bool
 	default y
 
-menu MENU_PROCESSOR
+menu "MENU_PROCESSOR"
 
 # Configuration symbols renamed CPU_*
 choice PROCESSOR_TYPE
@@ -77,8 +77,8 @@ config PTE_64BIT
 
 config ALTIVEC
 	bool "AltiVec Support"
-	depends on CPU_6XX | POWER4
-	depends on ~MB_8260
+	depends on CPU_6XX || POWER4
+	depends on !MB_8260
 
 config SPE
 	bool "SPE Support"
@@ -86,7 +86,7 @@ config SPE
 
 config TAU
 	bool "Thermal Management Support"
-	depends on CPU_6XX & ~MB_8260
+	depends on CPU_6XX && !MB_8260
 
 config TAU_INT
 	bool "Interrupt driven TAU driver (DANGEROUS)"
@@ -98,14 +98,14 @@ config TAU_AVERAGE
 
 config MATH_EMULATION
 	bool "Math emulation"
-	depends on CPU_4XX | CPU_8XX | E500
+	depends on CPU_4XX || CPU_8XX || E500
 
 config CPU_FREQ
 	bool "CPU Frequency scaling"
 
 config CPU_FREQ_PMAC
 	bool "Support for Apple PowerBooks"
-	depends on CPU_FREQ & ADB_PMU
+	depends on CPU_FREQ && ADB_PMU
 
 config CPU_FREQ_TABLE
 	bool
@@ -114,26 +114,26 @@ config CPU_FREQ_TABLE
 
 config PPC601_SYNC_FIX
 	bool "Workarounds for PPC601 bugs"
-	depends on CPU_6XX & (PPC_PREP | PPC_PMAC)
+	depends on CPU_6XX && (PPC_PREP || PPC_PMAC)
 
 config PPC64BRIDGE
 	bool
-	depends on POWER3 | POWER4
+	depends on POWER3 || POWER4
 	default y
 
 config PPC_STD_MMU
 	bool
-	depends on CPU_6XX | POWER3 | POWER4
+	depends on CPU_6XX || POWER3 || POWER4
 	default y
 
 config NOT_COHERENT_CACHE
 	bool
-	depends on CPU_4XX | CPU_8XX
+	depends on CPU_4XX || CPU_8XX
 	default y
 
 endmenu
 
-menu MENU_PLATFORM
+menu "MENU_PLATFORM"
 
 choice CPU_8XX_TYPE
 	bool "8xx Machine Type"
@@ -207,7 +207,7 @@ endchoice
 
 choice MACHINE_TYPE
 	bool "Machine Type"
-	depends on CPU_6XX | POWER3 | POWER4
+	depends on CPU_6XX || POWER3 || POWER4
 	default PPC_MULTIPLATFORM
 
 config PPC_MULTIPLATFORM
@@ -295,12 +295,12 @@ config PQ2ADS
 
 config TQM8xxL
 	bool
-	depends on CPU_8XX & (TQM823L | TQM850L | FPS850L | TQM855L | TQM860L | SM850)
+	depends on CPU_8XX && (TQM823L || TQM850L || FPS850L || TQM855L || TQM860L || SM850)
 	default y
 
 config EMBEDDEDBOOT
 	bool
-	depends on CPU_8XX | MB_8260
+	depends on CPU_8XX || MB_8260
 	default y
 
 config PPC_MPC52xx
@@ -320,7 +320,7 @@ config MB_8272
 
 config CPM2
 	bool
-	depends on MB_8260 | MPC8560
+	depends on MB_8260 || MPC8560
 	default y
 
 config PPC_CHRP
@@ -335,7 +335,7 @@ config PPC_PMAC
 
 config PPC_PMAC64
 	bool
-	depends on PPC_PMAC & POWER4
+	depends on PPC_PMAC && POWER4
 	default y
 
 config PPC_PREP
@@ -345,17 +345,17 @@ config PPC_PREP
 
 config PPC_OF
 	bool
-	depends on PPC_PMAC | PPC_CHRP
+	depends on PPC_PMAC || PPC_CHRP
 	default y
 
 config PPC_GEN550
 	bool
-	depends on SANDPOINT | MCPN765 | SPRUCE | PPLUS | PCORE | PRPMC750 | K2 | PRPMC800 | LOPEC
+	depends on SANDPOINT || MCPN765 || SPRUCE || PPLUS || PCORE || PRPMC750 || K2 || PRPMC800 || LOPEC
 	default y
 
 config FORCE
 	bool
-	depends on CPU_6XX & (PCORE | POWERPMC250)
+	depends on CPU_6XX && (PCORE || POWERPMC250)
 	default y
 
 config GT64260
@@ -374,22 +374,22 @@ config HARRIER
 
 config EPIC_SERIAL_MODE
 	bool
-	depends on CPU_6XX & (LOPEC | SANDPOINT)
+	depends on CPU_6XX && (LOPEC || SANDPOINT)
 	default y
 
 config MPC10X_BRIDGE
 	bool
-	depends on PCORE | POWERPMC250 | LOPEC | SANDPOINT
+	depends on PCORE || POWERPMC250 || LOPEC || SANDPOINT
 	default y
 
 config FSL_OCP
 	bool
-	depends on MPC10X_BRIDGE | PPC_MPC52xx
+	depends on MPC10X_BRIDGE || PPC_MPC52xx
 	default y
 
 config MPC10X_OPENPIC
 	bool
-	depends on POWERPMC250 | LOPEC | SANDPOINT
+	depends on POWERPMC250 || LOPEC || SANDPOINT
 	default y
 
 config MPC10X_STORE_GATHERING
@@ -414,7 +414,7 @@ config SPRUCE_BAUD_33M
 
 config PC_KEYBOARD
 	bool "PC PS/2 style Keyboard"
-	depends on CPU_4XX | CPM2
+	depends on CPU_4XX || CPM2
 
 config SERIAL_CONSOLE
 	bool
@@ -441,7 +441,7 @@ config HIGHMEM
 
 config PROC_DEVICETREE
 	bool "Support for Open Firmware device tree in /proc"
-	depends on PPC_OF & PROC_FS
+	depends on PPC_OF && PROC_FS
 
 config PREP_RESIDUAL
 	bool "Support for PReP Residual Data"
@@ -449,7 +449,7 @@ config PREP_RESIDUAL
 
 config PROC_PREPRESIDUAL
 	bool "Support for reading of PReP Residual Data in /proc"
-	depends on PREP_RESIDUAL & PROC_FS
+	depends on PREP_RESIDUAL && PROC_FS
 
 config CMDLINE_BOOL
 	bool "Default bootloader kernel arguments"
@@ -476,7 +476,7 @@ config APUS_FAST_EXCEPT
 
 config AMIGA_PCMCIA
 	bool "Amiga 1200/600 PCMCIA support"
-	depends on APUS & EXPERIMENTAL
+	depends on APUS && EXPERIMENTAL
 
 config AMIGA_BUILTIN_SERIAL
 	tristate "Amiga builtin serial support"
@@ -500,7 +500,7 @@ config MULTIFACE_III_TTY
 
 config A2232
 	tristate "Commodore A2232 serial support (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & APUS
+	depends on EXPERIMENTAL && APUS
 
 config WHIPPET_SERIAL
 	tristate "Hisoft Whippet PCMCIA serial support"
@@ -513,7 +513,7 @@ config APNE
 # Renamed due to duplicate
 config SERIAL_CONSOLE_DUP
 	bool "Support for serial port console"
-	depends on APUS & (AMIGA_BUILTIN_SERIAL | GVPIOEXT | MULTIFACE_III_TTY)
+	depends on APUS && (AMIGA_BUILTIN_SERIAL || GVPIOEXT || MULTIFACE_III_TTY)
 
 config HEARTBEAT
 	bool "Use power LED as a heartbeat"
@@ -525,15 +525,15 @@ config PROC_HARDWARE
 
 endmenu
 
-menu MENU_BUS
+menu "MENU_BUS"
 
 config ISA
 	bool "Support for ISA-bus hardware"
-	depends on PPC_PREP | PPC_CHRP
+	depends on PPC_PREP || PPC_CHRP
 
 config GENERIC_ISA_DMA
 	bool
-	depends on POWER3 | POWER4 | CPU_6XX & ~CPM2
+	depends on POWER3 || POWER4 || CPU_6XX && !CPM2
 	default y
 
 config EISA
@@ -556,11 +556,11 @@ config PCI_DOMAINS
 
 config PCI_QSPAN
 	bool "QSpan PCI"
-	depends on ~CPU_4XX & ~CPM2 & CPU_8XX
+	depends on !CPU_4XX && !CPM2 && CPU_8XX
 
 config PCI_8260
 	bool
-	depends on PCI & MB_8260 & ~MB_8272
+	depends on PCI && MB_8260 && !MB_8272
 	default y
 
 config PCI_8260_PCI9
@@ -588,21 +588,21 @@ endchoice
 
 config PCI_PERMEDIA
 	bool "PCI for Permedia2"
-	depends on ~CPU_4XX & ~CPU_8XX & APUS
+	depends on !CPU_4XX && !CPU_8XX && APUS
 
 endmenu
 
-menu MENU_ADV
+menu "MENU_ADV"
 
 config ADVANCED_OPTIONS
 	bool "Prompt for advanced kernel configuration options"
 
 comment "Default settings for advanced configuration options are used"
-	depends on ~ADVANCED_OPTIONS
+	depends on !ADVANCED_OPTIONS
 
 config HIGHMEM_START_BOOL
 	bool "Set high memory pool address"
-	depends on ADVANCED_OPTIONS & HIGHMEM
+	depends on ADVANCED_OPTIONS && HIGHMEM
 
 config LOWMEM_SIZE_BOOL
 	bool "Set maximum low memory"
@@ -619,19 +619,19 @@ config TASK_SIZE_BOOL
 
 config CONSISTENT_START_BOOL
 	bool "Set custom consistent memory pool address"
-	depends on ADVANCED_OPTIONS & NOT_COHERENT_CACHE
+	depends on ADVANCED_OPTIONS && NOT_COHERENT_CACHE
 
 config CONSISTENT_SIZE_BOOL
 	bool "Set custom consistent memory pool size"
-	depends on ADVANCED_OPTIONS & NOT_COHERENT_CACHE
+	depends on ADVANCED_OPTIONS && NOT_COHERENT_CACHE
 
 config BOOT_LOAD_BOOL
 	bool "Set the boot link/load address"
-	depends on ADVANCED_OPTIONS & ~PPC_MULTIPLATFORM
+	depends on ADVANCED_OPTIONS && !PPC_MULTIPLATFORM
 
 config PIN_TLB
 	bool "Pinned Kernel TLBs (860 ONLY)"
-	depends on ADVANCED_OPTIONS & CPU_8XX
+	depends on ADVANCED_OPTIONS && CPU_8XX
 endmenu
 
 # Double enclosure, add dummy confsym
@@ -639,8 +639,8 @@ config IBM_40X_OPTIONS_DUMMY
 	bool
 	default y
 
-menu MENU_IBM_40X_OPTIONS
-	depends on CPU_40X & IBM_40X_OPTIONS_DUMMY
+menu "MENU_IBM_40X_OPTIONS"
+	depends on CPU_40X && IBM_40X_OPTIONS_DUMMY
 
 config SERIAL_SICC
 	bool "SICC Serial port"
@@ -648,12 +648,12 @@ config SERIAL_SICC
 
 config UART1_DFLT_CONSOLE
 	bool
-	depends on SERIAL_SICC & UART0_TTYS1
+	depends on SERIAL_SICC && UART0_TTYS1
 	default y
 
 config SERIAL_SICC_CONSOLE
 	bool
-	depends on SERIAL_SICC & UART0_TTYS1
+	depends on SERIAL_SICC && UART0_TTYS1
 	default y
 
 endmenu

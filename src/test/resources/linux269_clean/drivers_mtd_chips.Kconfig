@@ -1,4 +1,4 @@
-menu MENU_MTD
+menu "MENU_MTD"
 	depends on MTD
 
 config MTD_CFI
@@ -11,7 +11,7 @@ config MTD_JEDECPROBE
 
 config MTD_GEN_PROBE
 	tristate
-	default m 
+	default m
 
 config MTD_CFI_ADV_OPTIONS
 	bool "Flash chip driver advanced configuration options"
@@ -107,19 +107,19 @@ config MTD_ABSENT
 
 config MTD_OBSOLETE_CHIPS
 	bool "Older (theoretically obsoleted now) drivers for non-CFI chips"
-	depends on MTD & BROKEN
+	depends on MTD && BROKEN
 
 config MTD_AMDSTD
 	tristate "AMD compatible flash chip support (non-CFI)"
-	depends on MTD & MTD_OBSOLETE_CHIPS
+	depends on MTD && MTD_OBSOLETE_CHIPS
 
 config MTD_SHARP
 	tristate "pre-CFI Sharp chip support"
-	depends on MTD & MTD_OBSOLETE_CHIPS
+	depends on MTD && MTD_OBSOLETE_CHIPS
 
 config MTD_JEDEC
 	tristate "JEDEC device support"
-	depends on MTD & MTD_OBSOLETE_CHIPS
+	depends on MTD && MTD_OBSOLETE_CHIPS
 
 endmenu
 

@@ -1,4 +1,4 @@
-menu MENU_CHARDEV
+menu "MENU_CHARDEV"
 
 config VT
 	bool "Virtual terminal"
@@ -12,7 +12,7 @@ config VT_CONSOLE
 
 config HW_CONSOLE
 	bool
-	depends on VT & ~S390 & ~USERMODE
+	depends on VT && !S390 && !USERMODE
 	default y
 
 config SERIAL_NONSTANDARD
@@ -20,7 +20,7 @@ config SERIAL_NONSTANDARD
 
 config COMPUTONE
 	tristate "Computone IntelliPort Plus serial support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config ROCKETPORT
 	tristate "Comtrol RocketPort support"
@@ -32,35 +32,35 @@ config CYCLADES
 
 config CYZ_INTR
 	bool "Cyclades-Z interrupt mode operation (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & CYCLADES
+	depends on EXPERIMENTAL && CYCLADES
 
 config DIGIEPCA
 	tristate "Digiboard Intelligent Async Support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config DIGI
 	tristate "Digiboard PC/Xx Support"
-	depends on SERIAL_NONSTANDARD & ~DIGIEPCA & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && !DIGIEPCA && BROKEN_ON_SMP
 
 config ESPSERIAL
 	tristate "Hayes ESP serial port support"
-	depends on SERIAL_NONSTANDARD & ISA & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && ISA && BROKEN_ON_SMP
 
 config MOXA_INTELLIO
 	tristate "Moxa Intellio support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config MOXA_SMARTIO
 	tristate "Moxa SmartIO support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config ISI
 	tristate "Multi-Tech multiport card support (EXPERIMENTAL)"
-	depends on SERIAL_NONSTANDARD & PCI & EXPERIMENTAL & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && PCI && EXPERIMENTAL && BROKEN_ON_SMP
 
 config SYNCLINK
 	tristate "Microgate SyncLink card support"
-	depends on SERIAL_NONSTANDARD & PCI
+	depends on SERIAL_NONSTANDARD && PCI
 
 config SYNCLINKMP
 	tristate "SyncLink Multiport support"
@@ -72,11 +72,11 @@ config N_HDLC
 
 config RISCOM8
 	tristate "SDL RISCom/8 card support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config SPECIALIX
 	tristate "Specialix IO8+ card support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config SPECIALIX_RTSCTS
 	bool "Specialix DTR/RTS pin is RTS"
@@ -84,11 +84,11 @@ config SPECIALIX_RTSCTS
 
 config SX
 	tristate "Specialix SX (and SI) card support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config RIO
 	tristate "Specialix RIO system support"
-	depends on SERIAL_NONSTANDARD & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && BROKEN_ON_SMP
 
 config RIO_OLDPCI
 	bool "Support really old RIO/PCI cards"
@@ -100,15 +100,15 @@ config STALDRV
 
 config STALLION
 	tristate "Stallion EasyIO or EC8/32 support"
-	depends on STALDRV & BROKEN_ON_SMP
+	depends on STALDRV && BROKEN_ON_SMP
 
 config ISTALLION
 	tristate "Stallion EC8/64, ONboard, Brumby support"
-	depends on STALDRV & BROKEN_ON_SMP
+	depends on STALDRV && BROKEN_ON_SMP
 
 config SERIAL_TX3912
 	bool "TX3912/PR31700 serial port support"
-	depends on SERIAL_NONSTANDARD & MIPS & BROKEN_ON_SMP
+	depends on SERIAL_NONSTANDARD && MIPS && BROKEN_ON_SMP
 
 config SERIAL_TX3912_CONSOLE
 	bool "Console on TX3912/PR31700 serial port"
@@ -116,7 +116,7 @@ config SERIAL_TX3912_CONSOLE
 
 config AU1000_UART
 	bool "Enable Au1000 UART Support"
-	depends on SERIAL_NONSTANDARD & MIPS
+	depends on SERIAL_NONSTANDARD && MIPS
 
 config AU1000_SERIAL_CONSOLE
 	bool "Enable Au1000 serial console"
@@ -141,11 +141,11 @@ config IT8172_SCR1
 
 config A2232
 	tristate "Commodore A2232 serial support (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & ZORRO & BROKEN_ON_SMP
+	depends on EXPERIMENTAL && ZORRO && BROKEN_ON_SMP
 
 config SGI_SNSC
 	bool "SGI Altix system controller communication support"
-	depends on (IA64_SGI_SN2 | IA64_GENERIC)
+	depends on (IA64_SGI_SN2 || IA64_GENERIC)
 
 config UNIX98_PTYS
 	bool "Unix98 PTY support" if EMBEDDED
@@ -197,15 +197,15 @@ config NWFLASH
 
 config HW_RANDOM
 	tristate "Intel/AMD/VIA HW Random Number Generator support"
-	depends on (X86 | IA64) & PCI
+	depends on (X86 || IA64) && PCI
 
 config NVRAM
 	tristate "/dev/nvram support"
-	depends on ATARI | X86 | X86_64 | ARM | GENERIC_NVRAM
+	depends on ATARI || X86 || X86_64 || ARM || GENERIC_NVRAM
 
 config RTC
 	tristate "Enhanced Real Time Clock Support"
-	depends on ~PPC32 & ~PARISC & ~IA64 & ~M68K
+	depends on !PPC32 && !PARISC && !IA64 && !M68K
 
 config SGI_DS1286
 	tristate "SGI DS1286 RTC support"
@@ -217,7 +217,7 @@ config SGI_IP27_RTC
 
 config GEN_RTC
 	tristate "Generic /dev/rtc emulation"
-	depends on ~RTC & ~IA64 & ~ARM
+	depends on !RTC && !IA64 && !ARM
 
 config GEN_RTC_X
 	bool "Extended RTC operation"
@@ -243,13 +243,13 @@ config APPLICOM
 
 config SONYPI
 	tristate "Sony Vaio Programmable I/O Control Device support (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & X86 & PCI & ~ARCH_64BIT
+	depends on EXPERIMENTAL && X86 && PCI && !ARCH_64BIT
 
-menu MENU_FTAPE
+menu "MENU_FTAPE"
 
 config FTAPE
 	tristate "Ftape (QIC-80/Travan) support"
-	depends on BROKEN_ON_SMP & (ALPHA | X86)
+	depends on BROKEN_ON_SMP && (ALPHA || X86)
 
 endmenu
 
@@ -282,11 +282,11 @@ config HPET_MMAP
 
 config HANGCHECK_TIMER
 	tristate "Hangcheck timer"
-	depends on X86_64 | X86
+	depends on X86_64 || X86
 
 config MMTIMER
 	tristate "MMTIMER Memory mapped RTC for SGI Altix"
-	depends on IA64_GENERIC | IA64_SGI_SN2
+	depends on IA64_GENERIC || IA64_SGI_SN2
 	default y
 
 endmenu

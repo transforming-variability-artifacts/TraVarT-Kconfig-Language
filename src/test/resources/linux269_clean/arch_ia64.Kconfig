@@ -1,6 +1,6 @@
-mainmenu MENU_IA
+mainmenu "MENU_IA"
 
-menu MENU_PROCESSOR_TYPE
+menu "MENU_PROCESSOR_TYPE"
 
 config IA64
 	bool
@@ -36,7 +36,10 @@ choice IA64_TYPE
 
 config IA64_GENERIC
 	bool "generic"
-	select NUMA & ACPI_NUMA & VIRTUAL_MEM_MAP & DISCONTIGMEM
+	select NUMA
+	select ACPI_NUMA
+	select VIRTUAL_MEM_MAP
+	select DISCONTIGMEM
 
 config IA64_DIG
 	bool "DIG-compliant"
@@ -79,7 +82,7 @@ config IA64_PAGE_SIZE_16KB
 
 config IA64_PAGE_SIZE_64KB
 	bool "64KB"
-	depends on ~ITANIUM
+	depends on !ITANIUM
 
 endchoice
 
@@ -95,7 +98,7 @@ config ITANIUM_BSTEP_SPECIFIC
 # Remove auxiliary ifs across several confsyms
 config NUMA
 	bool "NUMA support"
-	depends on ~IA64_HP_SIM
+	depends on !IA64_HP_SIM
 	default y
 
 config VIRTUAL_MEM_MAP
@@ -104,7 +107,7 @@ config VIRTUAL_MEM_MAP
 
 config DISCONTIGMEM
 	bool "Discontiguous memory support"
-	depends on (IA64_DIG | IA64_SGI_SN2 | IA64_GENERIC | IA64_HP_ZX1) & NUMA & VIRTUAL_MEM_MAP
+	depends on (IA64_DIG || IA64_SGI_SN2 || IA64_GENERIC || IA64_HP_ZX1) && NUMA && VIRTUAL_MEM_MAP
 	default y
 
 config IA64_CYCLONE
@@ -112,7 +115,7 @@ config IA64_CYCLONE
 
 config IOSAPIC
 	bool
-	depends on ~IA64_HP_SIM
+	depends on !IA64_HP_SIM
 	default y
 
 config IA64_SGI_SN_SIM
@@ -124,7 +127,7 @@ config SMP
 
 config HOTPLUG_CPU
 	bool "Support for hot-pluggable CPUs (EXPERIMENTAL)"
-	depends on SMP & HOTPLUG & EXPERIMENTAL
+	depends on SMP && HOTPLUG && EXPERIMENTAL
 	default n
 
 config PREEMPT
@@ -132,7 +135,7 @@ config PREEMPT
 
 config HAVE_DEC_LOCK
 	bool
-	depends on (SMP | PREEMPT)
+	depends on (SMP || PREEMPT)
 	default y
 
 config IA32_SUPPORT
@@ -154,16 +157,16 @@ config IA64_PALINFO
 
 endmenu
 
-menu MENU_PM
+menu "MENU_PM"
 
 config PM
 	bool "Power Management support"
-	depends on IA64_GENERIC | IA64_DIG | IA64_HP_ZX1
+	depends on IA64_GENERIC || IA64_DIG || IA64_HP_ZX1
 	default y
 
 config ACPI
 	bool
-	depends on ~IA64_HP_SIM
+	depends on !IA64_HP_SIM
 	default y
 
 # Remove empty if block
@@ -173,7 +176,7 @@ endmenu
 # Omitted if block (factorized into menu)
 
 menu "Bus options (PCI, PCMCIA)"
-	depends on ~IA64_HP_SIM
+	depends on !IA64_HP_SIM
 
 config PCI
 	bool "PCI support"

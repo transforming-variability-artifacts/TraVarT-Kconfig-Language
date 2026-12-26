@@ -1,4 +1,4 @@
-menu MENU_CPU_FREQ
+menu "MENU_CPU_FREQ"
 
 config CPU_FREQ
 	bool "CPU Frequency scaling"
@@ -13,15 +13,15 @@ comment "CPUFreq processor drivers"
 
 config X86_ACPI_CPUFREQ
 	tristate "ACPI Processor P-States driver"
-	depends on CPU_FREQ_TABLE & ACPI_PROCESSOR
+	depends on CPU_FREQ_TABLE && ACPI_PROCESSOR
 
 config X86_ACPI_CPUFREQ_PROC_INTF
 	bool "/proc/acpi/processor/../performance interface (deprecated)"
-	depends on X86_ACPI_CPUFREQ & PROC_FS
+	depends on X86_ACPI_CPUFREQ && PROC_FS
 
 config ELAN_CPUFREQ
 	tristate "AMD Elan"
-	depends on CPU_FREQ_TABLE & X86_ELAN
+	depends on CPU_FREQ_TABLE && X86_ELAN
 
 config X86_POWERNOW_K6
 	tristate "AMD Mobile K6-2/K6-3 PowerNow!"
@@ -34,17 +34,17 @@ config X86_POWERNOW_K7
 # Dependency with `=m` omitted
 config X86_POWERNOW_K7_ACPI
 	bool
-	depends on X86_POWERNOW_K7 & ACPI_PROCESSOR
+	depends on X86_POWERNOW_K7 && ACPI_PROCESSOR
 	default y
 
 config X86_POWERNOW_K8
 	tristate "AMD Opteron/Athlon64 PowerNow!"
-	depends on CPU_FREQ & EXPERIMENTAL
+	depends on CPU_FREQ && EXPERIMENTAL
 
 # Dependency with `=m` omitted
 config X86_POWERNOW_K8_ACPI
 	bool
-	depends on X86_POWERNOW_K8 & ACPI_PROCESSOR
+	depends on X86_POWERNOW_K8 && ACPI_PROCESSOR
 	default y
 
 config X86_GX_SUSPMOD
@@ -63,7 +63,7 @@ config X86_SPEEDSTEP_CENTRINO_TABLE
 # Dependency with `=m` omitted
 config X86_SPEEDSTEP_CENTRINO_ACPI
 	bool "Use ACPI tables to decode valid frequency/voltage pairs (EXPERIMENTAL)"
-	depends on X86_SPEEDSTEP_CENTRINO & ACPI_PROCESSOR
+	depends on X86_SPEEDSTEP_CENTRINO && ACPI_PROCESSOR
 	depends on EXPERIMENTAL
 
 config X86_SPEEDSTEP_ICH
@@ -72,7 +72,7 @@ config X86_SPEEDSTEP_ICH
 
 config X86_SPEEDSTEP_SMI
 	tristate "Intel SpeedStep on 440BX/ZX/MX chipsets (SMI interface)"
-	depends on CPU_FREQ_TABLE & EXPERIMENTAL
+	depends on CPU_FREQ_TABLE && EXPERIMENTAL
 
 config X86_P4_CLOCKMOD
 	tristate "Intel Pentium 4 clock modulation"
@@ -81,11 +81,11 @@ config X86_P4_CLOCKMOD
 # Composite default statement omitted
 config X86_SPEEDSTEP_LIB
 	tristate
-	depends on (X86_SPEEDSTEP_ICH | X86_SPEEDSTEP_SMI | X86_P4_CLOCKMOD)
+	depends on (X86_SPEEDSTEP_ICH || X86_SPEEDSTEP_SMI || X86_P4_CLOCKMOD)
 
 config X86_SPEEDSTEP_RELAXED_CAP_CHECK
 	bool "Relaxed speedstep capability checks"
-	depends on (X86_SPEEDSTEP_SMI | X86_SPEEDSTEP_ICH)
+	depends on (X86_SPEEDSTEP_SMI || X86_SPEEDSTEP_ICH)
 
 config X86_LONGRUN
 	tristate "Transmeta LongRun"

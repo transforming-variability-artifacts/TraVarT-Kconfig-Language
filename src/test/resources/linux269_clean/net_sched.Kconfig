@@ -11,7 +11,7 @@ config NET_SCH_CLK_GETTIMEOFDAY
 
 config NET_SCH_CLK_CPU
 	bool "CPU cycle counter"
-	depends on X86_TSC | X86_64 | ALPHA | SPARC64 | PPC64 | IA64
+	depends on X86_TSC || X86_64 || ALPHA || SPARC64 || PPC64 || IA64
 
 endchoice
 
@@ -29,7 +29,7 @@ config NET_SCH_HFSC
 
 config NET_SCH_ATM
 	tristate "ATM pseudo-scheduler"
-	depends on NET_SCHED & ATM
+	depends on NET_SCHED && ATM
 
 config NET_SCH_PRIO
 	tristate "The simplest PRIO pseudoscheduler"
@@ -65,7 +65,7 @@ config NET_SCH_NETEM
 
 config NET_SCH_INGRESS
 	tristate "Ingress Qdisc"
-	depends on NET_SCHED 
+	depends on NET_SCHED
 
 config NET_QOS
 	bool "QoS support"
@@ -106,27 +106,27 @@ config CLS_U32_PERF
 
 config NET_CLS_IND
 	bool "classify input device (slows things u32/fw) "
-	depends on NET_CLS_U32 | NET_CLS_FW
+	depends on NET_CLS_U32 || NET_CLS_FW
 
 config NET_CLS_RSVP
 	tristate "Special RSVP classifier"
-	depends on NET_CLS & NET_QOS
+	depends on NET_CLS && NET_QOS
 
 config NET_CLS_RSVP6
 	tristate "Special RSVP classifier for IPv6"
-	depends on NET_CLS & NET_QOS
+	depends on NET_CLS && NET_QOS
 
 config NET_CLS_ACT
 	bool "Packet ACTION"
-	depends on EXPERIMENTAL & NET_CLS & NET_QOS
+	depends on EXPERIMENTAL && NET_CLS && NET_QOS
 
 config NET_ACT_POLICE
 	tristate "Policing Actions"
-	depends on NET_CLS_ACT 
+	depends on NET_CLS_ACT
 
 config NET_CLS_POLICE
 	bool "Traffic policing (needed for in/egress)"
-	depends on NET_CLS & NET_QOS & ~NET_ACT_POLICE
+	depends on NET_CLS && NET_QOS && !NET_ACT_POLICE
 
 config NET_ACT_GACT
 	tristate "generic Actions"

@@ -1,7 +1,7 @@
 # File adapted after automatic reduction
 
-menu BRIDGE_NF
-	depends on BRIDGE & NETFILTER
+menu "BRIDGE_NF"
+	depends on BRIDGE && NETFILTER
 
 config BRIDGE_NF_EBTABLES
 	tristate "Ethernet Bridge tables (ebtables) support"

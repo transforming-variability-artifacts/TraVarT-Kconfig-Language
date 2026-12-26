@@ -8,7 +8,7 @@ choice CHOICE_C
 
 	config SYMBOL_B
 		tristate "Configuration symbol B"
-		depends on SYMBOL_Y | SYMBOL_X
+		depends on SYMBOL_Y || SYMBOL_X
 
 	config SYMBOL_C
 		tristate "Configuration symbol C"

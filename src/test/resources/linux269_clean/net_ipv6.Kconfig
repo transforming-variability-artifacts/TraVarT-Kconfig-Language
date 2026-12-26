@@ -5,17 +5,29 @@ config IPV6_PRIVACY
 config INET6_AH
 	tristate "IPv6: AH transformation"
 	depends on IPV6
-	select XFRM & CRYPTO & CRYPTO_HMAC & CRYPTO_MD5 & CRYPTO_SHA1
+	select XFRM
+	select CRYPTO
+	select CRYPTO_HMAC
+	select CRYPTO_MD5
+	select CRYPTO_SHA1
 
 config INET6_ESP
 	tristate "IPv6: ESP transformation"
 	depends on IPV6
-	select XFRM & CRYPTO & CRYPTO_HMAC & CRYPTO_MD5 & CRYPTO_SHA1 & CRYPTO_DES
+	select XFRM
+	select CRYPTO
+	select CRYPTO_HMAC
+	select CRYPTO_MD5
+	select CRYPTO_SHA1
+	select CRYPTO_DES
 
 config INET6_IPCOMP
 	tristate "IPv6: IPComp transformation"
 	depends on IPV6
-	select XFRM & INET6_TUNNEL & CRYPTO & CRYPTO_DEFLATE
+	select XFRM
+	select INET6_TUNNEL
+	select CRYPTO
+	select CRYPTO_DEFLATE
 
 config INET6_TUNNEL
 	tristate "IPv6: tunnel transformation"

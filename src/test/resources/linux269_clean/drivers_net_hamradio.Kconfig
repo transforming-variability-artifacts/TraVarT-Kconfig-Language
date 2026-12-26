@@ -1,11 +1,11 @@
 config MKISS
 	tristate "Serial port KISS driver"
-	depends on AX25 & BROKEN_ON_SMP
+	depends on AX25 && BROKEN_ON_SMP
 
 # Renamed to DRV_*
 config DRV_6PACK
 	tristate "Serial port 6PACK driver"
-	depends on AX25 & BROKEN_ON_SMP
+	depends on AX25 && BROKEN_ON_SMP
 
 config BPQETHER
 	tristate "BPQ Ethernet driver"
@@ -13,11 +13,11 @@ config BPQETHER
 
 config DMASCC
 	tristate "High-speed (DMA) SCC driver for AX.25"
-	depends on ISA & AX25 & BROKEN_ON_SMP
+	depends on ISA && AX25 && BROKEN_ON_SMP
 
 config SCC
 	tristate "Z8530 SCC driver"
-	depends on ISA & AX25
+	depends on ISA && AX25
 
 config SCC_DELAY
 	bool "additional delay for PA0HZP OptoSCC compatible boards"
@@ -39,12 +39,12 @@ config BAYCOM_SER_HDX
 
 config BAYCOM_PAR
 	tristate "BAYCOM picpar and par96 driver for AX.25"
-	depends on PARPORT & AX25
+	depends on PARPORT && AX25
 	select CRC_CCITT
 
 config BAYCOM_EPP
 	tristate "BAYCOM epp driver for AX.25"
-	depends on PARPORT & AX25 & ~ARCH_64BIT
+	depends on PARPORT && AX25 && !ARCH_64BIT
 	select CRC_CCITT
 
 config YAM

@@ -1,5 +1,5 @@
-menu IP6_NF
-	depends on INET & IPV6 & NETFILTER
+menu "IP6_NF"
+	depends on INET && IPV6 && NETFILTER
 
 config IP6_NF_QUEUE
 	tristate "Userspace queueing via NETLINK"
@@ -61,7 +61,7 @@ config IP6_NF_MATCH_EUI64
 
 config IP6_NF_MATCH_PHYSDEV
 	tristate "Physdev match support"
-	depends on IP6_NF_IPTABLES & BRIDGE_NETFILTER
+	depends on IP6_NF_IPTABLES && BRIDGE_NETFILTER
 
 config IP6_NF_FILTER
 	tristate "Packet filtering"

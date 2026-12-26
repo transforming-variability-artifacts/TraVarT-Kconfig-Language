@@ -16,42 +16,50 @@ package de.kit.kastel.travart.kconfig.parser;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
-import org.antlr.runtime.ANTLRFileStream;
 import org.antlr.runtime.ANTLRStringStream;
 import org.antlr.runtime.CharStream;
 import org.antlr.runtime.CommonTokenStream;
 import org.antlr.runtime.RecognitionException;
 import org.antlr.runtime.tree.CommonTree;
-import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * Invoke ANTLR-generated parser on a Kconfig file.
  */
 public class KconfigParserDispatcher {
 
-	public Pair<CommonTree, CommonTokenStream> parse(File toParse) throws IOException {
-		CharStream cs = new ANTLRFileStream(toParse.getAbsolutePath());
+	public CommonTree parse(File toParse) throws IOException {
+		CharStream cs = new ANTLRStringStream(KconfigPreprocessor.prepare(Files.readString(toParse.toPath())));
 		LKCLexer lexer = new LKCLexer(cs);
 		return parse(lexer);
 	}
 
-	public Pair<CommonTree, CommonTokenStream> parse(String parsed) throws IOException {
-		ANTLRStringStream antlrStream = new ANTLRStringStream(parsed);
+	public CommonTree parse(String parsed) throws IOException {
+		ANTLRStringStream antlrStream = new ANTLRStringStream(KconfigPreprocessor.prepare(parsed));
 		LKCLexer lexer = new LKCLexer(antlrStream);
 		return parse(lexer);
 	}
 
-	private Pair<CommonTree, CommonTokenStream> parse(LKCLexer lexer) throws IOException  {
-		CommonTokenStream tokens = new CommonTokenStream();
-		tokens.setTokenSource(lexer);
-		LKCParser parser = new LKCParser(tokens);
-		LKCParser.input_return parserResult = null;
+	/**
+	 * Without the check, ANTLR skips invalid parts of the file and the resulting
+	 * model would silently differ from the file.
+	 */
+	private CommonTree parse(LKCLexer lexer) throws IOException {
+		LKCParser parser = new LKCParser(new CommonTokenStream(lexer));
+		CommonTree tree;
 		try {
-			parserResult = parser.input();
+			tree = parser.input().getTree();
 		} catch (RecognitionException e) {
 			throw new IOException(e);
 		}
-		return Pair.of(parserResult.getTree(), tokens);
+		List<String> errors = new ArrayList<>(lexer.getErrors());
+		errors.addAll(parser.getErrors());
+		if (!errors.isEmpty()) {
+			throw new IOException("Invalid Kconfig: " + String.join("; ", errors));
+		}
+		return tree;
 	}
 }

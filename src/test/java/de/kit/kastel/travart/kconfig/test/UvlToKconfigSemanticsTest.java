@@ -131,8 +131,7 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K13: | is written instead of ||")
-	void k13ImplicationWithTwoConditions() throws Exception {
+	void implicationWithTwoConditions() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A & B => C"));
 	}
 
@@ -161,14 +160,12 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K13: | is written instead of ||")
-	void k13OrInDependsOn() throws Exception {
+	void implicationWithOr() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A => B | C"));
 	}
 
 	@Test
-	@Disabled("K13: & is written instead of &&")
-	void k13AndInDependsOn() throws Exception {
+	void implicationWithAnd() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A => B & C"));
 	}
 

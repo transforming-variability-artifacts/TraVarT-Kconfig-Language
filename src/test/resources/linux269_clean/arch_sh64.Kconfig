@@ -1,4 +1,4 @@
-mainmenu MENU_SUPERH
+mainmenu "MENU_SUPERH"
 
 config SUPERH
 	bool
@@ -26,7 +26,7 @@ config RWSEM_XCHGADD_ALGORITHM
 config GENERIC_ISA_DMA
 	bool
 
-menu MENU_SYSTEMTYPE
+menu "MENU_SYSTEMTYPE"
 
 choice SH_TYPE
 	bool "SuperH system type"
@@ -100,7 +100,7 @@ endchoice
 
 choice HUGETLB_PAGE_SIZE
 	bool "HugeTLB page size"
-	depends on HUGETLB_PAGE & MMU
+	depends on HUGETLB_PAGE && MMU
 	default HUGETLB_PAGE_SIZE_64K
 
 config HUGETLB_PAGE_SIZE_64K
@@ -119,11 +119,11 @@ config SH64_USER_MISALIGNED_FIXUP
 
 config DCACHE_DISABLED
 	bool "DCache Disabling"
-	depends on SH_HARP | SH_CAYMAN | SH_SIMULATOR
+	depends on SH_HARP || SH_CAYMAN || SH_SIMULATOR
 
 choice MODE_DCACHE
 	bool "DCache mode"
-	depends on ~DCACHE_DISABLED & ~SH_SIMULATOR
+	depends on !DCACHE_DISABLED && !SH_SIMULATOR
 	default DCACHE_WRITE_BACK
 
 config DCACHE_WRITE_BACK
@@ -136,7 +136,7 @@ endchoice
 
 config ICACHE_DISABLED
 	bool "ICache Disabling"
-	depends on SH_HARP | SH_CAYMAN | SH_SIMULATOR
+	depends on SH_HARP || SH_CAYMAN || SH_SIMULATOR
 
 config SH64_ID2815_WORKAROUND
 	bool "Include workaround for SH5-101 cut2 silicon defect ID2815"
@@ -157,7 +157,7 @@ config PREEMPT
 
 endmenu
 
-menu MENU_BUS
+menu "MENU_BUS"
 
 config ISA
 	bool

@@ -1,5 +1,5 @@
 # Nested if blocks might misbehave during transformation...
-menu MENU_IDE
+menu "MENU_IDE"
 
 config IDE
 	tristate "ATA/ATAPI/MFM/RLL support"
@@ -17,7 +17,7 @@ config BLK_DEV_IDE_SATA
 
 config BLK_DEV_HD_IDE
 	bool "Use old disk-only driver on primary interface"
-	depends on (X86 | SH_MPC1211)
+	depends on (X86 || SH_MPC1211)
 
 config BLK_DEV_IDEDISK
 	tristate "Include IDE/ATA-2 DISK support"
@@ -74,11 +74,11 @@ config BLK_DEV_IDEPCI # Auxiliary ifs removed
 
 config IDEPCI_SHARE_IRQ
 	bool "Sharing PCI IDE interrupts support"
-	depends on PCI & BLK_DEV_IDEPCI
+	depends on PCI && BLK_DEV_IDEPCI
 
 config BLK_DEV_OFFBOARD
 	bool "Boot off-board chipsets first support"
-	depends on PCI & BLK_DEV_IDEPCI
+	depends on PCI && BLK_DEV_IDEPCI
 
 config BLK_DEV_GENERIC
 	tristate "Generic PCI IDE Chipset Support"
@@ -86,19 +86,19 @@ config BLK_DEV_GENERIC
 
 config BLK_DEV_OPTI621
 	tristate "OPTi 82C621 chipset enhanced support (EXPERIMENTAL)"
-	depends on PCI & BLK_DEV_IDEPCI & EXPERIMENTAL
+	depends on PCI && BLK_DEV_IDEPCI && EXPERIMENTAL
 
 config BLK_DEV_RZ1000
 	tristate "RZ1000 chipset bugfix/support"
-	depends on PCI & BLK_DEV_IDEPCI & X86
+	depends on PCI && BLK_DEV_IDEPCI && X86
 
 config BLK_DEV_SL82C105
 	tristate "Winbond SL82c105 support"
-	depends on PCI & (PPC | ARM) & BLK_DEV_IDEPCI
+	depends on PCI && (PPC || ARM) && BLK_DEV_IDEPCI
 
 config BLK_DEV_IDEDMA_PCI
 	bool "Generic PCI bus-master DMA support"
-	depends on PCI & BLK_DEV_IDEPCI
+	depends on PCI && BLK_DEV_IDEPCI
 
 if BLK_DEV_IDEDMA_PCI
 
@@ -150,7 +150,7 @@ config BLK_DEV_HPT34X
 
 config HPT34X_AUTODMA
 	bool "HPT34X AUTODMA support (EXPERIMENTAL)"
-	depends on BLK_DEV_HPT34X & EXPERIMENTAL
+	depends on BLK_DEV_HPT34X && EXPERIMENTAL
 
 config BLK_DEV_HPT366
 	tristate "HPT36X/37X chipset support"
@@ -163,7 +163,7 @@ config BLK_DEV_PIIX
 
 config BLK_DEV_IT8172
 	bool "IT8172 IDE support"
-	depends on (MIPS_ITE8172 | MIPS_IVR)
+	depends on (MIPS_ITE8172 || MIPS_IVR)
 
 config BLK_DEV_NS87415
 	tristate "NS87415 chipset support"
@@ -187,7 +187,7 @@ config BLK_DEV_SVWKS
 
 config BLK_DEV_SGIIOC4
 	tristate "Silicon Graphics IOC4 chipset support"
-	depends on IA64_SGI_SN2 | IA64_GENERIC
+	depends on IA64_SGI_SN2 || IA64_GENERIC
 
 config BLK_DEV_SIIMAGE
 	tristate "Silicon Image chipset support"
@@ -209,7 +209,7 @@ endif
 
 config BLK_DEV_IDE_PMAC
 	bool "Builtin PowerMac IDE support"
-	depends on PPC_PMAC & IDE
+	depends on PPC_PMAC && IDE
 
 config BLK_DEV_IDE_PMAC_ATA100FIRST
 	bool "Probe internal ATA/100 (Kauai) first"
@@ -221,7 +221,7 @@ config BLK_DEV_IDEDMA_PMAC
 
 config BLK_DEV_IDE_PMAC_BLINK
 	bool "Blink laptop LED on drive activity"
-	depends on BLK_DEV_IDE_PMAC & ADB_PMU
+	depends on BLK_DEV_IDE_PMAC && ADB_PMU
 
 config BLK_DEV_IDEDMA_PMAC_AUTO
 	bool "Use DMA by default"
@@ -229,7 +229,7 @@ config BLK_DEV_IDEDMA_PMAC_AUTO
 
 config BLK_DEV_IDE_ICSIDE
 	tristate "ICS IDE interface support"
-	depends on ARM & ARCH_ACORN
+	depends on ARM && ARCH_ACORN
 
 config BLK_DEV_IDEDMA_ICS
 	bool "ICS DMA support"
@@ -241,11 +241,11 @@ config IDEDMA_ICS_AUTO
 
 config BLK_DEV_IDE_RAPIDE
 	tristate "RapIDE interface support"
-	depends on ARM & ARCH_ACORN
+	depends on ARM && ARCH_ACORN
 
 config BLK_DEV_IDE_BAST
 	tristate "Simtec BAST / Thorcom VR1000 IDE support"
-	depends on ARM & (ARCH_BAST | MACH_VR100)
+	depends on ARM && (ARCH_BAST || MACH_VR100)
 
 config BLK_DEV_GAYLE
 	bool "Amiga Gayle IDE interface support"
@@ -253,11 +253,11 @@ config BLK_DEV_GAYLE
 
 config BLK_DEV_IDEDOUBLER
 	bool "Amiga IDE Doubler support (EXPERIMENTAL)"
-	depends on BLK_DEV_GAYLE & EXPERIMENTAL
+	depends on BLK_DEV_GAYLE && EXPERIMENTAL
 
 config BLK_DEV_BUDDHA
 	bool "Buddha/Catweasel/X-Surf IDE interface support (EXPERIMENTAL)"
-	depends on ZORRO & EXPERIMENTAL
+	depends on ZORRO && EXPERIMENTAL
 
 config BLK_DEV_FALCON_IDE
 	bool "Falcon IDE interface support"
@@ -311,7 +311,7 @@ config BLK_DEV_HT6560B
 
 config BLK_DEV_PDC4030
 	tristate "PROMISE DC4030 support (EXPERIMENTAL)"
-	depends on BLK_DEV_IDEDISK & EXPERIMENTAL
+	depends on BLK_DEV_IDEDISK && EXPERIMENTAL
 
 config BLK_DEV_QD65XX
 	tristate "QDI QD65xx support"
@@ -323,13 +323,13 @@ endif
 
 config IDEDMA_IVB
 	bool "IGNORE word93 Validation BITS"
-	depends on BLK_DEV_IDEDMA_PCI | BLK_DEV_IDEDMA_PMAC | BLK_DEV_IDEDMA_ICS
+	depends on BLK_DEV_IDEDMA_PCI || BLK_DEV_IDEDMA_PMAC || BLK_DEV_IDEDMA_ICS
 
 endif
 
 config BLK_DEV_HD_ONLY
 	bool "Old hard disk (MFM/RLL/IDE) driver"
-	depends on ~BLK_DEV_IDE
+	depends on !BLK_DEV_IDE
 
 endif
 

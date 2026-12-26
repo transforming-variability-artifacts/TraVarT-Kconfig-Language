@@ -6,7 +6,7 @@ config MMU
 	bool
 	default y
 
-mainmenu LKC_UM
+mainmenu "LKC_UM"
 
 config ISA
 	bool
@@ -25,7 +25,7 @@ config RWSEM_GENERIC_SPINLOCK
 	bool
 	default y
 
-menu MENU_UML
+menu "MENU_UML"
 
 config MODE_TT
 	bool "Tracing thread support"
@@ -34,7 +34,7 @@ config MODE_TT
 config STATIC_LINK
 	bool "Force a static link"
 	default n
-	depends on ~MODE_TT
+	depends on !MODE_TT
 
 config MODE_SKAS
 	bool "Separate Kernel Address Space support"
@@ -75,7 +75,7 @@ config NETDEVICES
 	bool
 	default NET
 
-menu MENU_SCSI 
+menu "MENU_SCSI"
 	depends on BROKEN
 
 config SCSI

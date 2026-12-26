@@ -1,30 +1,30 @@
-menu MENU_V4L
+menu "MENU_V4L"
 	depends on VIDEO_DEV
 
 config VIDEO_BT848
 	tristate "BT848 Video For Linux"
-	depends on VIDEO_DEV & PCI & I2C & SOUND
+	depends on VIDEO_DEV && PCI && I2C && SOUND
 	select I2C_ALGOBIT
 
 config VIDEO_PMS
 	tristate "Mediavision Pro Movie Studio Video For Linux"
-	depends on VIDEO_DEV & ISA
+	depends on VIDEO_DEV && ISA
 
 config VIDEO_PLANB
 	tristate "PlanB Video-In on PowerMac"
-	depends on PPC_PMAC & VIDEO_DEV & BROKEN
+	depends on PPC_PMAC && VIDEO_DEV && BROKEN
 
 config VIDEO_BWQCAM
 	tristate "Quickcam BW Video For Linux"
-	depends on VIDEO_DEV & PARPORT
+	depends on VIDEO_DEV && PARPORT
 
 config VIDEO_CQCAM
 	tristate "QuickCam Colour Video For Linux (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & VIDEO_DEV & PARPORT
+	depends on EXPERIMENTAL && VIDEO_DEV && PARPORT
 
 config VIDEO_W9966
 	tristate "W9966CF Webcam (FlyCam Supra and others) Video For Linux"
-	depends on PARPORT_1284 & VIDEO_DEV & PARPORT
+	depends on PARPORT_1284 && VIDEO_DEV && PARPORT
 
 config VIDEO_CPIA
 	tristate "CPiA Video For Linux"
@@ -32,35 +32,35 @@ config VIDEO_CPIA
 
 config VIDEO_CPIA_PP
 	tristate "CPiA Parallel Port Lowlevel Support"
-	depends on PARPORT_1284 & VIDEO_CPIA & PARPORT
+	depends on PARPORT_1284 && VIDEO_CPIA && PARPORT
 
 config VIDEO_CPIA_USB
 	tristate "CPiA USB Lowlevel Support"
-	depends on VIDEO_CPIA & USB
+	depends on VIDEO_CPIA && USB
 
 config VIDEO_SAA5246A
 	tristate "SAA5246A, SAA5281 Teletext processor"
-	depends on VIDEO_DEV & I2C
+	depends on VIDEO_DEV && I2C
 
 config VIDEO_SAA5249
 	tristate "SAA5249 Teletext processor"
-	depends on VIDEO_DEV & I2C
+	depends on VIDEO_DEV && I2C
 
 config TUNER_3036
 	tristate "SAB3036 tuner"
-	depends on VIDEO_DEV & I2C
+	depends on VIDEO_DEV && I2C
 
 config VIDEO_VINO
 	tristate "SGI Vino Video For Linux (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & VIDEO_DEV & SGI
+	depends on EXPERIMENTAL && VIDEO_DEV && SGI
 
 config VIDEO_STRADIS
 	tristate "Stradis 4:2:2 MPEG-2 video driver (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & VIDEO_DEV & PCI
+	depends on EXPERIMENTAL && VIDEO_DEV && PCI
 
 config VIDEO_ZORAN
 	tristate "Zoran ZR36057/36067 Video For Linux"
-	depends on VIDEO_DEV & PCI & I2C_ALGOBIT
+	depends on VIDEO_DEV && PCI && I2C_ALGOBIT
 
 config VIDEO_ZORAN_BUZ
 	tristate "Iomega Buz support"
@@ -84,43 +84,43 @@ config VIDEO_ZORAN_LML33R10
 
 config VIDEO_ZR36120
 	tristate "Zoran ZR36120/36125 Video For Linux"
-	depends on VIDEO_DEV & PCI & I2C & BROKEN
+	depends on VIDEO_DEV && PCI && I2C && BROKEN
 
 config VIDEO_MEYE
 	tristate "Sony Vaio Picturebook Motion Eye Video For Linux (EXPERIMENTAL)"
-	depends on VIDEO_DEV & SONYPI & ~HIGHMEM64G
+	depends on VIDEO_DEV && SONYPI && !HIGHMEM64G
 
 config VIDEO_SAA7134
 	tristate "Philips SAA7134 support"
-	depends on VIDEO_DEV & PCI & I2C
+	depends on VIDEO_DEV && PCI && I2C
 
 config VIDEO_MXB
 	tristate "Siemens-Nixdorf 'Multimedia eXtension Board'"
-	depends on VIDEO_DEV & PCI
+	depends on VIDEO_DEV && PCI
 	select VIDEO_SAA7146_VV
 
 config VIDEO_DPC
 	tristate "Philips-Semiconductors 'dpc7146 demonstration board'"
-	depends on VIDEO_DEV & PCI
+	depends on VIDEO_DEV && PCI
 	select VIDEO_SAA7146_VV
 
 config VIDEO_HEXIUM_ORION
 	tristate "Hexium HV-PCI6 and Orion frame grabber"
-	depends on VIDEO_DEV & PCI
+	depends on VIDEO_DEV && PCI
 	select VIDEO_SAA7146_VV
 
 config VIDEO_HEXIUM_GEMINI
 	tristate "Hexium Gemini frame grabber"
-	depends on VIDEO_DEV & PCI
+	depends on VIDEO_DEV && PCI
 	select VIDEO_SAA7146_VV
 
 config VIDEO_CX88
 	tristate "Conexant 2388x (bt878 successor) support"
-	depends on VIDEO_DEV & PCI & I2C_ALGOBIT & EXPERIMENTAL
+	depends on VIDEO_DEV && PCI && I2C_ALGOBIT && EXPERIMENTAL
 
 config VIDEO_OVCAMCHIP
 	tristate "OmniVision Camera Chip support"
-	depends on VIDEO_DEV & I2C
+	depends on VIDEO_DEV && I2C
 
 endmenu
 

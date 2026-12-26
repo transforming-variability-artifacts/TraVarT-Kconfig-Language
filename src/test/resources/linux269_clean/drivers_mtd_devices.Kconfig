@@ -1,9 +1,9 @@
-menu MENU_MTD
+menu "MENU_MTD"
 	depends on MTD
 
 config MTD_PMC551
 	tristate "Ramix PMC551 PCI Mezzanine RAM card support"
-	depends on MTD & PCI
+	depends on MTD && PCI
 
 config MTD_PMC551_BUGFIX
 	bool "PMC551 256M DRAM Bugfix"
@@ -15,7 +15,7 @@ config MTD_PMC551_DEBUG
 
 config MTD_MS02NV
 	tristate "DEC MS02-NV NVRAM module support"
-	depends on MTD & MACH_DECSTATION
+	depends on MTD && MACH_DECSTATION
 
 config MTD_SLRAM
 	tristate "Uncached system RAM"
@@ -27,7 +27,7 @@ config MTD_PHRAM
 
 config MTD_LART
 	tristate "28F160xx flash driver for LART"
-	depends on SA1100_LART & MTD
+	depends on SA1100_LART && MTD
 
 config MTD_MTDRAM
 	tristate "Test driver using RAM"

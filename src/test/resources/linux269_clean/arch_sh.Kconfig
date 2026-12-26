@@ -1,4 +1,4 @@
-mainmenu MENU_SUPERH
+mainmenu "MENU_SUPERH"
 
 config SUPERH
 	bool
@@ -15,7 +15,7 @@ config RWSEM_GENERIC_SPINLOCK
 config RWSEM_XCHGADD_ALGORITHM
 	bool
 
-menu MENU_SUPERH_TYPE
+menu "MENU_SUPERH_TYPE"
 
 choice SH_TYPE
 	bool "SuperH system type"
@@ -159,12 +159,12 @@ endchoice
 
 config MMU
 	bool "Support for memory management hardware"
-	depends on ~CPU_SH2
+	depends on !CPU_SH2
 	default y
 
 choice HUGETLB_PAGE_SIZE
 	bool "HugeTLB page size"
-	depends on HUGETLB_PAGE & CPU_SH4 & MMU
+	depends on HUGETLB_PAGE && CPU_SH4 && MMU
 	default HUGETLB_PAGE_SIZE_64K
 
 config HUGETLB_PAGE_SIZE_64K
@@ -180,7 +180,7 @@ config CMDLINE_BOOL
 
 config MEMORY_SET
 	bool
-	depends on ~MEMORY_OVERRIDE & (SH_MPC1211 | SH_ADX | SH_DREAMCAST | SH_HP600 | SH_BIGSUR | SH_SH2000 | SH_7751_SOLUTION_ENGINE | SH_SOLUTION_ENGINE | SH_SECUREEDGE5410 | SH_HS7751RVOIP | SH_RTS7751R2D)
+	depends on !MEMORY_OVERRIDE && (SH_MPC1211 || SH_ADX || SH_DREAMCAST || SH_HP600 || SH_BIGSUR || SH_SH2000 || SH_7751_SOLUTION_ENGINE || SH_SOLUTION_ENGINE || SH_SECUREEDGE5410 || SH_HS7751RVOIP || SH_RTS7751R2D)
 	default y
 
 config MEMORY_OVERRIDE
@@ -188,8 +188,8 @@ config MEMORY_OVERRIDE
 
 config CF_ENABLER
 	bool "Compact Flash Enabler support"
-	depends on SH_ADX | SH_SOLUTION_ENGINE | SH_UNKNOWN | SH_CAT68701
- 
+	depends on SH_ADX || SH_SOLUTION_ENGINE || SH_UNKNOWN || SH_CAT68701
+
 choice CF_AREA
 	bool "Compact Flash Connection Area"
 	depends on CF_ENABLER
@@ -205,12 +205,12 @@ endchoice
 
 config SH_RTC
 	bool
-	depends on ~SH_DREAMCAST & ~SH_SATURN & ~SH_7300_SOLUTION_ENGINE
+	depends on !SH_DREAMCAST && !SH_SATURN && !SH_7300_SOLUTION_ENGINE
 	default y
 
 config SH_DSP
 	bool "DSP support"
-	depends on ~CPU_SH4
+	depends on !CPU_SH4
 	default y
 
 config SH_ADC
@@ -220,12 +220,12 @@ config SH_ADC
 
 config SH_HP600
 	bool
-	depends on SH_HP620 | SH_HP680 | SH_HP690
+	depends on SH_HP620 || SH_HP680 || SH_HP690
 	default y
 
 config CPU_SUBTYPE_ST40
 	bool
-	depends on CPU_SUBTYPE_ST40STB1 | CPU_SUBTYPE_ST40GX1
+	depends on CPU_SUBTYPE_ST40STB1 || CPU_SUBTYPE_ST40GX1
 	default y
 
 config DISCONTIGMEM
@@ -239,7 +239,7 @@ config ST40_LMI_MEMORY
 
 config MEMORY_SET2
 	bool
-	depends on CPU_SUBTYPE_ST40STB1 & ST40_LMI_MEMORY
+	depends on CPU_SUBTYPE_ST40STB1 && ST40_LMI_MEMORY
 	default y
 
 config CPU_LITTLE_ENDIAN
@@ -277,7 +277,7 @@ config SH_PCLK_CALC
 	bool
 	default y
 
-menu MENU_CPU_FREQ
+menu "MENU_CPU_FREQ"
 
 config CPU_FREQ
 	bool "CPU Frequency scaling"
@@ -295,7 +295,7 @@ endmenu
 
 config HEARTBEAT
 	bool "Heartbeat LED"
-	depends on SH_MPC1211 | SH_CAT68701 | SH_STB1_HARP | SH_STB1_OVERDRIVE | SH_BIGSUR | SH_7751_SOLUTION_ENGINE | SH_7300_SOLUTION_ENGINE | SH_SOLUTION_ENGINE | SH_RTS7751R2D
+	depends on SH_MPC1211 || SH_CAT68701 || SH_STB1_HARP || SH_STB1_OVERDRIVE || SH_BIGSUR || SH_7751_SOLUTION_ENGINE || SH_7300_SOLUTION_ENGINE || SH_SOLUTION_ENGINE || SH_RTS7751R2D
 
 config RTC_9701JE
 	tristate "EPSON RTC-9701JE support"
@@ -303,7 +303,7 @@ config RTC_9701JE
 
 endmenu
 
-menu MENU_BUS
+menu "MENU_BUS"
 
 config ISA
 	bool
@@ -325,7 +325,7 @@ config MAPLE
 
 endmenu
 
-menu MENU_SH_INITRD
+menu "MENU_SH_INITRD"
 	depends on BLK_DEV_INITRD
 
 config EMBEDDED_RAMDISK

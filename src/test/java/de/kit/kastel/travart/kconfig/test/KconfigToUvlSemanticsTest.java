@@ -206,8 +206,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K7: the condition of select is ignored")
-	void k7SelectWithCondition() throws Exception {
+	void selectWithCondition() throws Exception {
 		assertSameConfigurations("""
 				config A
 					bool "A"
@@ -259,8 +258,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K12: ! is not understood")
-	void k12Not() throws Exception {
+	void not() throws Exception {
 		assertSameConfigurations("""
 				config B
 					bool "B"
@@ -273,8 +271,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K12: && is not understood")
-	void k12And() throws Exception {
+	void and() throws Exception {
 		assertSameConfigurations("""
 				config B
 					bool "B"
@@ -290,8 +287,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K12: || is not understood")
-	void k12Or() throws Exception {
+	void or() throws Exception {
 		assertSameConfigurations("""
 				config B
 					bool "B"

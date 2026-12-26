@@ -1,4 +1,4 @@
-menu MENU_MD
+menu "MENU_MD"
 
 config MD
 	bool "Multiple devices driver support (RAID and LVM)"
@@ -21,7 +21,7 @@ config MD_RAID1
 
 config MD_RAID10
 	tristate "RAID-10 (mirrored striping) mode (EXPERIMENTAL)"
-	depends on BLK_DEV_MD & EXPERIMENTAL
+	depends on BLK_DEV_MD && EXPERIMENTAL
 
 config MD_RAID5
 	tristate "RAID-4/RAID-5 mode"
@@ -29,7 +29,7 @@ config MD_RAID5
 
 config MD_RAID6
 	tristate "RAID-6 mode (EXPERIMENTAL)"
-	depends on BLK_DEV_MD & EXPERIMENTAL
+	depends on BLK_DEV_MD && EXPERIMENTAL
 
 config MD_MULTIPATH
 	tristate "Multipath I/O support"
@@ -41,20 +41,20 @@ config BLK_DEV_DM
 
 config DM_CRYPT
 	tristate "Crypt target support"
-	depends on BLK_DEV_DM & EXPERIMENTAL
+	depends on BLK_DEV_DM && EXPERIMENTAL
 	select CRYPTO
 
 config DM_SNAPSHOT
 	tristate "Snapshot target (EXPERIMENTAL)"
-	depends on BLK_DEV_DM & EXPERIMENTAL
+	depends on BLK_DEV_DM && EXPERIMENTAL
 
 config DM_MIRROR
 	tristate "Mirror target (EXPERIMENTAL)"
-	depends on BLK_DEV_DM & EXPERIMENTAL
+	depends on BLK_DEV_DM && EXPERIMENTAL
 
 config DM_ZERO
 	tristate "Zero target (EXPERIMENTAL)"
-	depends on BLK_DEV_DM & EXPERIMENTAL
+	depends on BLK_DEV_DM && EXPERIMENTAL
 
 endmenu
 

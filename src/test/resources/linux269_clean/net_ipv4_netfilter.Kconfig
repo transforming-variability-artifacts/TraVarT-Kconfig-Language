@@ -1,5 +1,5 @@
-menu MENU_IP_NF
-	depends on INET & NETFILTER
+menu "MENU_IP_NF"
+	depends on INET && NETFILTER
 
 config IP_NF_CONNTRACK
 	tristate "Connection tracking (required for masq/NAT)"
@@ -10,7 +10,7 @@ config IP_NF_CT_ACCT
 
 config IP_NF_CT_PROTO_SCTP
 	tristate  'SCTP protocol connection tracking support (EXPERIMENTAL)'
-	depends on IP_NF_CONNTRACK & EXPERIMENTAL
+	depends on IP_NF_CONNTRACK && EXPERIMENTAL
 
 config IP_NF_FTP
 	tristate "FTP protocol support"
@@ -92,15 +92,15 @@ config IP_NF_MATCH_TCPMSS
 
 config IP_NF_MATCH_HELPER
 	tristate "Helper match support"
-	depends on IP_NF_CONNTRACK & IP_NF_IPTABLES
+	depends on IP_NF_CONNTRACK && IP_NF_IPTABLES
 
 config IP_NF_MATCH_STATE
 	tristate "Connection state match support"
-	depends on IP_NF_CONNTRACK & IP_NF_IPTABLES
+	depends on IP_NF_CONNTRACK && IP_NF_IPTABLES
 
 config IP_NF_MATCH_CONNTRACK
 	tristate "Connection tracking match support"
-	depends on IP_NF_CONNTRACK & IP_NF_IPTABLES
+	depends on IP_NF_CONNTRACK && IP_NF_IPTABLES
 
 config IP_NF_MATCH_OWNER
 	tristate "Owner match support"
@@ -108,7 +108,7 @@ config IP_NF_MATCH_OWNER
 
 config IP_NF_MATCH_PHYSDEV
 	tristate "Physdev match support"
-	depends on IP_NF_IPTABLES & BRIDGE_NETFILTER
+	depends on IP_NF_IPTABLES && BRIDGE_NETFILTER
 
 config IP_NF_MATCH_ADDRTYPE
 	tristate  'address type match support'
@@ -149,11 +149,11 @@ config IP_NF_TARGET_TCPMSS
 
 config IP_NF_NAT
 	tristate "Full NAT"
-	depends on IP_NF_IPTABLES & IP_NF_CONNTRACK
+	depends on IP_NF_IPTABLES && IP_NF_CONNTRACK
 
 config IP_NF_NAT_NEEDED
 	bool
-	depends on ~IP_NF_CONNTRACK & ~IP_NF_IPTABLES & (~IP_NF_COMPAT_IPCHAINS & IP_NF_COMPAT_IPFWADM | IP_NF_COMPAT_IPCHAINS) | IP_NF_IPTABLES & IP_NF_CONNTRACK & IP_NF_NAT
+	depends on !IP_NF_CONNTRACK && !IP_NF_IPTABLES && (!IP_NF_COMPAT_IPCHAINS && IP_NF_COMPAT_IPFWADM || IP_NF_COMPAT_IPCHAINS) || IP_NF_IPTABLES && IP_NF_CONNTRACK && IP_NF_NAT
 	default y
 
 config IP_NF_TARGET_MASQUERADE
@@ -178,27 +178,27 @@ config IP_NF_NAT_LOCAL
 
 config IP_NF_NAT_SNMP_BASIC
 	tristate "Basic SNMP-ALG support (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & IP_NF_NAT
+	depends on EXPERIMENTAL && IP_NF_NAT
 
 # Removed multiple default statements with auxiliary if
 config IP_NF_NAT_IRC
 	tristate
-	depends on IP_NF_IPTABLES & IP_NF_CONNTRACK & IP_NF_NAT
+	depends on IP_NF_IPTABLES && IP_NF_CONNTRACK && IP_NF_NAT
 
 # Removed multiple default statements with auxiliary if
 config IP_NF_NAT_FTP
 	tristate
-	depends on IP_NF_IPTABLES & IP_NF_CONNTRACK & IP_NF_NAT
+	depends on IP_NF_IPTABLES && IP_NF_CONNTRACK && IP_NF_NAT
 
 # Removed multiple default statements with auxiliary if
 config IP_NF_NAT_TFTP
 	tristate
-	depends on IP_NF_IPTABLES & IP_NF_CONNTRACK & IP_NF_NAT
+	depends on IP_NF_IPTABLES && IP_NF_CONNTRACK && IP_NF_NAT
 
 # Removed multiple default statements with auxiliary if
 config IP_NF_NAT_AMANDA
 	tristate
-	depends on IP_NF_IPTABLES & IP_NF_CONNTRACK & IP_NF_NAT
+	depends on IP_NF_IPTABLES && IP_NF_CONNTRACK && IP_NF_NAT
 
 config IP_NF_MANGLE
 	tristate "Packet mangling"
@@ -246,11 +246,11 @@ config IP_NF_ARP_MANGLE
 
 config IP_NF_COMPAT_IPCHAINS
 	tristate "ipchains (2.2-style) support"
-	depends on IP_NF_CONNTRACK & IP_NF_IPTABLES
+	depends on IP_NF_CONNTRACK && IP_NF_IPTABLES
 
 config IP_NF_COMPAT_IPFWADM
 	tristate "ipfwadm (2.0-style) support"
-	depends on IP_NF_CONNTRACK & IP_NF_IPTABLES & IP_NF_COMPAT_IPCHAINS
+	depends on IP_NF_CONNTRACK && IP_NF_IPTABLES && IP_NF_COMPAT_IPCHAINS
 
 endmenu
 

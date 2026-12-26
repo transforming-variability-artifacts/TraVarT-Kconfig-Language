@@ -1,30 +1,30 @@
 
-menu MENU_MAC
-	depends on PPC | MAC
+menu "MENU_MAC"
+	depends on PPC || MAC
 
 config ADB
 	bool "Apple Desktop Bus (ADB) support"
-	depends on MAC | PPC_PMAC
+	depends on MAC || PPC_PMAC
 
 config ADB_MACII
 	bool "Include Mac II ADB driver"
-	depends on ADB & MAC
+	depends on ADB && MAC
 
 config ADB_MACIISI
 	bool "Include Mac IIsi ADB driver"
-	depends on ADB & MAC
+	depends on ADB && MAC
 
 config ADB_IOP
 	bool "Include IOP (IIfx/Quadra 9x0) ADB driver"
-	depends on ADB & MAC
+	depends on ADB && MAC
 
 config ADB_PMU68K
 	bool "Include PMU (Powerbook) ADB driver"
-	depends on ADB & MAC
+	depends on ADB && MAC
 
 config ADB_CUDA
 	bool "Support for CUDA based Macs and PowerMacs"
-	depends on (ADB | PPC_PMAC) & ~PPC_PMAC64
+	depends on (ADB || PPC_PMAC) && !PPC_PMAC64
 
 config ADB_PMU
 	bool "Support for PMU  based PowerMacs"
@@ -36,7 +36,7 @@ config PMAC_PBOOK
 
 config PM
 	bool
-	depends on PPC_PMAC & ADB_PMU & PMAC_PBOOK
+	depends on PPC_PMAC && ADB_PMU && PMAC_PBOOK
 	default y
 
 config PMAC_APM_EMU
@@ -49,15 +49,15 @@ config PMAC_BACKLIGHT
 
 config MAC_SERIAL
 	tristate "Support for PowerMac serial ports (OBSOLETE DRIVER)"
-	depends on PPC_PMAC & BROKEN
+	depends on PPC_PMAC && BROKEN
 
 config ADB_MACIO
 	bool "Include MacIO (CHRP) ADB driver"
-	depends on ADB & PPC_CHRP & ~PPC_PMAC64
+	depends on ADB && PPC_CHRP && !PPC_PMAC64
 
 config INPUT_ADBHID
 	bool "Support for ADB input devices (keyboard, mice, ...)"
-	depends on ADB & INPUT
+	depends on ADB && INPUT
 
 config MAC_EMUMOUSEBTN
 	bool "Support for mouse button 2+3 emulation"
@@ -65,19 +65,19 @@ config MAC_EMUMOUSEBTN
 
 config THERM_WINDTUNNEL
 	tristate "Support for thermal management on Windtunnel G4s"
-	depends on I2C & I2C_KEYWEST & PPC_PMAC & ~PPC_PMAC64
+	depends on I2C && I2C_KEYWEST && PPC_PMAC && !PPC_PMAC64
 
 config THERM_ADT746X
 	tristate "Support for thermal mgmnt on laptops with ADT 746x chipset"
-	depends on I2C & I2C_KEYWEST & PPC_PMAC & ~PPC_PMAC64
+	depends on I2C && I2C_KEYWEST && PPC_PMAC && !PPC_PMAC64
 
 config THERM_PM72
 	tristate "Support for thermal management on PowerMac G5"
-	depends on I2C & I2C_KEYWEST & PPC_PMAC64
+	depends on I2C && I2C_KEYWEST && PPC_PMAC64
 
 config ANSLCD
 	tristate "Support for ANS LCD display"
-	depends on ADB_CUDA & PPC_PMAC
+	depends on ADB_CUDA && PPC_PMAC
 
 endmenu
 

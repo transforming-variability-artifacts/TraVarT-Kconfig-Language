@@ -20,7 +20,7 @@ config TN3270_FS
 
 config TN3270_CONSOLE
 	bool "Support for console on 3270 terminal"
-	depends on TN3270 & TN3270_TTY
+	depends on TN3270 && TN3270_TTY
 
 config TN3215
 	bool "Support for 3215 line mode terminal"
@@ -31,7 +31,7 @@ config TN3215_CONSOLE
 
 config CCW_CONSOLE
 	bool
-	depends on TN3215_CONSOLE | TN3270_CONSOLE
+	depends on TN3215_CONSOLE || TN3270_CONSOLE
 	default y
 
 config SCLP

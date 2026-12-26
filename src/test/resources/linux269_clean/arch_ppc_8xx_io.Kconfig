@@ -1,6 +1,6 @@
 # File adapted after automatic reduction
 
-menu NET_8XX_CPM
+menu "NET_8XX_CPM"
 	depends on NET_8XX
 
 config SCC_ENET

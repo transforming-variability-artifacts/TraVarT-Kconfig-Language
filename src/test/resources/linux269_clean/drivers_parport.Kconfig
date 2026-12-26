@@ -1,48 +1,48 @@
-menu MENU_PARPORT
+menu "MENU_PARPORT"
 
 config PARPORT
 	tristate "Parallel port support"
 
 config PARPORT_PC
 	tristate "PC-style hardware"
-	depends on PARPORT & (~SPARC64 | PCI)
+	depends on PARPORT && (!SPARC64 || PCI)
 
 config PARPORT_PC_CML1
 	tristate
-	depends on PARPORT & PARPORT_PC
+	depends on PARPORT && PARPORT_PC
 	default m # Complex default expression omitted
 
 config PARPORT_SERIAL
 	tristate "Multi-IO cards (parallel and serial)"
-	depends on SERIAL_8250 & PARPORT_PC_CML1 & PCI
+	depends on SERIAL_8250 && PARPORT_PC_CML1 && PCI
 
 config PARPORT_PC_FIFO
 	bool "Use FIFO/DMA if available (EXPERIMENTAL)"
-	depends on PARPORT_PC & EXPERIMENTAL
+	depends on PARPORT_PC && EXPERIMENTAL
 
 config PARPORT_PC_SUPERIO
 	bool "SuperIO chipset support (EXPERIMENTAL)"
-	depends on PARPORT_PC & EXPERIMENTAL
+	depends on PARPORT_PC && EXPERIMENTAL
 
 config PARPORT_PC_PCMCIA
 	tristate "Support for PCMCIA management for PC-style ports"
-	depends on PARPORT & HOTPLUG & (PCMCIA & PARPORT_PC)
+	depends on PARPORT && HOTPLUG && (PCMCIA && PARPORT_PC)
 
 config PARPORT_ARC
 	tristate "Archimedes hardware"
-	depends on ARM & PARPORT
+	depends on ARM && PARPORT
 
 config PARPORT_AMIGA
 	tristate "Amiga builtin port"
-	depends on AMIGA & PARPORT
+	depends on AMIGA && PARPORT
 
 config PARPORT_MFC3
 	tristate "Multiface III parallel port"
-	depends on ZORRO & PARPORT
+	depends on ZORRO && PARPORT
 
 config PARPORT_ATARI
 	tristate "Atari hardware"
-	depends on ATARI & PARPORT
+	depends on ATARI && PARPORT
 
 config PARPORT_GSC
 	tristate
@@ -51,7 +51,7 @@ config PARPORT_GSC
 
 config PARPORT_SUNBPP
 	tristate "Sparc hardware (EXPERIMENTAL)"
-	depends on SBUS & EXPERIMENTAL & PARPORT
+	depends on SBUS && EXPERIMENTAL && PARPORT
 
 config PARPORT_OTHER
 	bool "Support foreign hardware"

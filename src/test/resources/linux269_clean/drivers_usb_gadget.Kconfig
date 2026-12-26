@@ -1,7 +1,7 @@
 # File contained mixed tristate-boolean choice block
 # All bool confsyms were set to tristate
 
-menu MENU_USB_GADGET
+menu "MENU_USB_GADGET"
 
 config USB_GADGET
 	tristate "Support for USB Gadgets"
@@ -22,7 +22,7 @@ config USB_NET2280
 
 config USB_GADGET_PXA2XX
 	tristate "PXA 2xx or IXP 4xx"
-	depends on ARCH_PXA | ARCH_IXP4XX
+	depends on ARCH_PXA || ARCH_IXP4XX
 
 config USB_PXA2XX
 	tristate
@@ -62,7 +62,7 @@ config USB_LH7A40X
 
 config USB_GADGET_DUMMY_HCD
 	tristate "Dummy HCD (DEVELOPMENT)"
-	depends on USB & EXPERIMENTAL
+	depends on USB && EXPERIMENTAL
 	select USB_GADGET_DUALSPEED
 
 config USB_DUMMY_HCD
@@ -82,7 +82,7 @@ config USB_OMAP
 
 config USB_OTG
 	tristate "OTG Support"
-	depends on USB_GADGET_OMAP & ARCH_OMAP_OTG & USB_OHCI_HCD
+	depends on USB_GADGET_OMAP && ARCH_OMAP_OTG && USB_OHCI_HCD
 
 config USB_OMAP_PROC
 	tristate "/proc/driver/udc file"
@@ -106,7 +106,7 @@ config USB_ZERO
 
 config USB_ZERO_HNPTEST
 	tristate "HNP Test Device"
-	depends on USB_ZERO & USB_OTG
+	depends on USB_ZERO && USB_OTG
 
 config USB_ETH
 	tristate "Ethernet Gadget"
@@ -114,7 +114,7 @@ config USB_ETH
 
 config USB_ETH_RNDIS
 	tristate "RNDIS support (EXPERIMENTAL)"
-	depends on USB_ETH & EXPERIMENTAL
+	depends on USB_ETH && EXPERIMENTAL
 	default y
 
 config USB_GADGETFS
@@ -123,7 +123,7 @@ config USB_GADGETFS
 
 config USB_FILE_STORAGE
 	tristate "File-backed Storage Gadget"
-	depends on ~USB_GADGET_SA1100
+	depends on !USB_GADGET_SA1100
 
 config USB_FILE_STORAGE_TEST
 	tristate "File-backed Storage Gadget testing version"

@@ -1,4 +1,4 @@
-menu MENU_MTD
+menu "MENU_MTD"
 
 config MTD
 	tristate "Memory Technology Device (MTD) support"
@@ -33,7 +33,7 @@ config MTD_CMDLINE_PARTS
 
 config MTD_AFS_PARTS
 	tristate "ARM Firmware Suite partition parsing"
-	depends on ARM & MTD_PARTITIONS
+	depends on ARM && MTD_PARTITIONS
 
 config MTD_CHAR
 	tristate "Direct char device access to MTD devices"
@@ -45,7 +45,7 @@ config MTD_BLOCK
 
 config MTD_BLOCK_RO
 	tristate "Readonly block device access to MTD devices"
-	depends on ~MTD_BLOCK & MTD
+	depends on !MTD_BLOCK && MTD
 
 config FTL
 	tristate "FTL (Flash Translation Layer) support"

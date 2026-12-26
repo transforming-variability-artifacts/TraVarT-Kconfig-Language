@@ -1,4 +1,4 @@
-menu PASSIVE_CARDS
+menu "PASSIVE_CARDS"
 	depends on ISDN_I4L
 
 config ISDN_DRV_HISAX
@@ -42,7 +42,7 @@ config HISAX_16_3
 
 config HISAX_TELESPCI
 	bool "Teles PCI"
-	depends on PCI & (BROKEN | ~(SPARC64 | PPC))
+	depends on PCI && (BROKEN || !(SPARC64 || PPC))
 
 config HISAX_S0BOX
 	bool "Teles S0Box"
@@ -92,11 +92,11 @@ config HISAX_MIC
 
 config HISAX_NETJET
 	bool "NETjet card"
-	depends on PCI & (BROKEN | ~(SPARC64 | PPC))
+	depends on PCI && (BROKEN || !(SPARC64 || PPC))
 
 config HISAX_NETJET_U
 	bool "NETspider U card"
-	depends on PCI & (BROKEN | ~(SPARC64 | PPC))
+	depends on PCI && (BROKEN || !(SPARC64 || PPC))
 
 config HISAX_NICCY
 	bool "Niccy PnP/PCI card"
@@ -122,7 +122,7 @@ config HISAX_GAZEL
 
 config HISAX_HFC_PCI
 	bool "HFC PCI-Bus cards"
-	depends on PCI & (BROKEN | ~(SPARC64 | PPC))
+	depends on PCI && (BROKEN || !(SPARC64 || PPC))
 
 config HISAX_W6692
 	bool "Winbond W6692 based cards"
@@ -133,11 +133,11 @@ config HISAX_HFC_SX
 
 config HISAX_ENTERNOW_PCI
 	bool "Formula-n enter:now PCI card"
-	depends on PCI & (BROKEN | ~(SPARC64 | PPC))
+	depends on PCI && (BROKEN || !(SPARC64 || PPC))
 
 config HISAX_AMD7930
 	bool "Am7930 (EXPERIMENTAL)"
-	depends on EXPERIMENTAL & (SPARC32 | SPARC64)
+	depends on EXPERIMENTAL && (SPARC32 || SPARC64)
 
 endif
 
@@ -148,32 +148,32 @@ config HISAX_DEBUG
 
 config HISAX_SEDLBAUER_CS
 	tristate "Sedlbauer PCMCIA cards"
-	depends on PCMCIA & HISAX_SEDLBAUER
+	depends on PCMCIA && HISAX_SEDLBAUER
 
 config HISAX_ELSA_CS
 	tristate "ELSA PCMCIA MicroLink cards"
-	depends on PCMCIA & HISAX_ELSA
+	depends on PCMCIA && HISAX_ELSA
 
 config HISAX_AVM_A1_CS
 	tristate "AVM A1 PCMCIA cards"
-	depends on PCMCIA & ISDN_DRV_HISAX
+	depends on PCMCIA && ISDN_DRV_HISAX
 
 config HISAX_TELES_CS
 	tristate "TELES PCMCIA cards"
-	depends on PCMCIA & HISAX_16_3
+	depends on PCMCIA && HISAX_16_3
 
 config HISAX_ST5481
 	tristate "ST5481 USB ISDN modem (EXPERIMENTAL)"
-	depends on USB & EXPERIMENTAL
+	depends on USB && EXPERIMENTAL
 	select CRC_CCITT
 
 config HISAX_HFCUSB
 	tristate "HFC USB based ISDN modems (EXPERIMENTAL)"
-	depends on USB & EXPERIMENTAL
+	depends on USB && EXPERIMENTAL
 
 config HISAX_FRITZ_PCIPNP
 	tristate "AVM Fritz!Card PCI/PCIv2/PnP support (EXPERIMENTAL)"
-	depends on PCI & EXPERIMENTAL
+	depends on PCI && EXPERIMENTAL
 
 config HISAX_HDLC
 	bool
