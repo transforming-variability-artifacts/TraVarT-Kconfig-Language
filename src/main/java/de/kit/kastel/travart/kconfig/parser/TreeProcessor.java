@@ -14,7 +14,6 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.parser;
 
-import java.awt.GraphicsConfigTemplate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -155,7 +154,8 @@ public class TreeProcessor {
 				processDependency(cs, option, false);
 				break;
 			case LKCParser.BLOCK:
-				for (Object subtrees : option.getChildren()) {
+				// An empty menu has no list of children
+				for (Object subtrees : ListUtils.emptyIfNull(option.getChildren())) {
 					processAST((CommonTree) subtrees, cs, true);
 				}
 				break;
@@ -202,8 +202,8 @@ public class TreeProcessor {
 				processConfigSymbol(option, cs, true);
 				break;
 			case LKCParser.OPTIONAL:
-				if (!cs.isOptional())
-					cs.toggleOptional();
+				cs.setOptional(true);
+				break;
 			}
 		}
 		if (Objects.nonNull(cs)) {

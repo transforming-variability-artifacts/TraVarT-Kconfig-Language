@@ -51,10 +51,12 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
+import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
+import de.vill.model.Group;
 import de.vill.model.Group.GroupType;
 import de.vill.model.constraint.Constraint;
 
@@ -191,19 +193,21 @@ public class KconfigModelOneWayGraphTransformer {
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
 		initial.setPrompt(KconfigPrompts.fromFeature(current));
 		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
-		if (TraVarTUtils.hasGroup(current, GroupType.ALTERNATIVE)) {
-			for (int i = 0; i < TraVarTUtils.countGroup(current, GroupType.ALTERNATIVE); i++) {
-				// Avoid tristate config symbols, use boolean choice block for alt groups
-				KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), enclosing);
-				// A choice without a prompt is never visible
-				node.setPrompt(node.getName());
-				post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
-				post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
-				graph.nodes().put(node.getName(), node);
-				graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
-				for (Feature feat : TraVarTUtils.getGroup(current, GroupType.ALTERNATIVE, i).getFeatures()) {
-					node.addContent(processFeature(feat, node, graph));
-				}
+		// An alternative group and the group cardinality [0..1] become a choice
+		List<Group> choices = current.getChildren().stream()
+				.filter(g -> g.GROUPTYPE == GroupType.ALTERNATIVE || KconfigChoiceGroups.isAtMostOne(g)).toList();
+		for (int i = 0; i < choices.size(); i++) {
+			// Avoid tristate config symbols, use boolean choice block for alt groups
+			KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), enclosing);
+			node.setOptional(KconfigChoiceGroups.isAtMostOne(choices.get(i)));
+			// A choice without a prompt is never visible
+			node.setPrompt(node.getName());
+			post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
+			post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
+			graph.nodes().put(node.getName(), node);
+			graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
+			for (Feature feat : choices.get(i).getFeatures()) {
+				node.addContent(processFeature(feat, node, graph));
 			}
 		}
 		if (TraVarTUtils.hasGroup(current, GroupType.OR)) {

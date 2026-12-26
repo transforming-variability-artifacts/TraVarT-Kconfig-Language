@@ -120,6 +120,12 @@ class KconfigSyntaxTest {
 	}
 
 	@Test
+	void emptyMenuIsRead() throws Exception {
+		KconfigModel model = read("menu \"M\"\n\nendmenu\n\nconfig A\n\tbool \"A\"\n");
+		assertEquals(2, model.getNodes().size());
+	}
+
+	@Test
 	void typeOfChoiceCanFollowOtherLines() throws Exception {
 		KconfigModel model = read(OTHERS + """
 

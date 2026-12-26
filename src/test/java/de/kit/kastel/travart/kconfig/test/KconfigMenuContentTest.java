@@ -148,6 +148,21 @@ class KconfigMenuContentTest {
 				""".formatted(outer, inner));
 	}
 
+	@Test
+	void choiceWithAnotherGroupIsNotSupported() {
+		assertMessageNames("P", """
+				features
+				    Kconfig
+				        optional
+				            P
+				                alternative
+				                    A
+				                    B
+				                optional
+				                    C
+				""");
+	}
+
 	private static void assertMessageNames(String feature, String uvl) {
 		String message = assertThrows(NotSupportedVariabilityTypeException.class, () -> roundTripFromUvl(uvl)).getMessage();
 		assertTrue(message.matches(".*\\b" + feature + "\\b.*"), message);

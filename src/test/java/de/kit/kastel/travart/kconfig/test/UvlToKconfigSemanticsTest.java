@@ -109,6 +109,19 @@ class UvlToKconfigSemanticsTest {
 	}
 
 	@Test
+	void groupWithAtMostOneFeature() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						optional
+							P
+								[0..1]
+									X
+									Y
+				""");
+	}
+
+	@Test
 	void orGroup() throws Exception {
 		assertSameConfigurations("""
 				features

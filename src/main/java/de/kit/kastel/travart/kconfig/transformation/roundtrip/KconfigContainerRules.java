@@ -1,0 +1,205 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.transformation.roundtrip;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.apache.commons.lang3.tuple.MutablePair;
+import org.logicng.formulas.FType;
+import org.logicng.formulas.Formula;
+import org.logicng.formulas.FormulaFactory;
+import org.logicng.formulas.Variable;
+
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import de.kit.kastel.travart.kconfig.model.KconfigGraph;
+import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
+import de.vill.model.Feature;
+import de.vill.model.FeatureModel;
+import de.vill.model.Group;
+import de.vill.model.Group.GroupType;
+import de.vill.model.constraint.EquivalenceConstraint;
+
+/**
+ * Rules for menus and choices. The user does not select them: they are there
+ * exactly if their conditions are met. A choice also needs at least one symbol
+ * that can be selected.
+ * <ul>
+ * <li>Without a condition, the feature is mandatory.</li>
+ * <li>Otherwise it is optional, and a constraint
+ * <code>feature &lt;=&gt; condition</code> is created. If this constraint also
+ * contains other conditions, every <code>depends on</code> gets its own
+ * implication, so that it is found on the way back.</li>
+ * </ul>
+ */
+final class KconfigContainerRules {
+
+	private static final String ACTIVE = ".active";
+
+	private KconfigContainerRules() {
+	}
+
+	/**
+	 * A feature has only one parent. Therefore only the first dependency moves it,
+	 * and only if it is not part of a menu or choice.
+	 */
+	static boolean canBeMoved(KconfigNode source, Feature sourceFeature, Feature targetFeature, FeatureModel fm) {
+		if (source.getEnclosingNode() != null || sourceFeature.getParentFeature() != fm.getRootFeature()) {
+			return false;
+		}
+		// Symbols that depend on each other must not become a circle
+		for (Feature parent = targetFeature; parent != null; parent = parent.getParentFeature()) {
+			if (parent == sourceFeature) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Moves a feature and removes its old group if that is empty now. */
+	static void move(Feature feature, Feature parent, GroupType type, FeatureModel fm) {
+		Group oldGroup = feature.getParentGroup();
+		TraVarTUtils.setGroup(fm, feature, parent, type);
+		if (oldGroup.getFeatures().isEmpty()) {
+			oldGroup.getParentFeature().getChildren().removeIf(g -> g == oldGroup);
+		}
+	}
+
+	/** Moves a menu or choice below the first bool symbol that it depends on. */
+	static void moveBelowDependency(KconfigMenuNode node, KconfigGraph graph, FeatureModel fm) {
+		Feature feature = TraVarTUtils.getFeature(fm, node.getName());
+		for (Formula condition : conditions(node, graph, new FormulaFactory())) {
+			if (condition instanceof Variable symbol && graph.nodes().get(symbol.name()) instanceof KconfigBooleanNode) {
+				Feature target = TraVarTUtils.getFeature(fm, symbol.name());
+				if (canBeMoved(node, feature, target, fm)) {
+					move(feature, target, GroupType.OPTIONAL, fm);
+				}
+				return;
+			}
+		}
+	}
+
+	/** Decides for all menus and choices when they are there. */
+	static void addTo(FeatureModel fm, KconfigGraph graph) {
+		FormulaFactory f = new FormulaFactory();
+		// From the top to the bottom, because the parents have to be decided first
+		List<Feature> features = new ArrayList<>(List.of(fm.getRootFeature()));
+		for (int i = 0; i < features.size(); i++) {
+			features.get(i).getChildren().forEach(g -> features.addAll(g.getFeatures()));
+		}
+		for (Feature feature : features) {
+			if (graph.nodes().get(feature.getFeatureName()) instanceof KconfigMenuNode node) {
+				addTo(fm, node, feature, graph, f);
+			}
+		}
+	}
+
+	private static void addTo(FeatureModel fm, KconfigMenuNode node, Feature feature, KconfigGraph graph,
+			FormulaFactory f) {
+		Feature parent = feature.getParentFeature();
+		List<Formula> conditions = conditions(node, graph, f);
+		if (conditions.contains(f.falsum())) {
+			// Stands for "depends on n" on the way back
+			TraVarTUtils.setHidden(feature, true);
+			conditions.remove(f.falsum());
+			TraVarTUtils.addOwnConstraint(fm, TraVarTUtils.buildConstraintFromFormula(f.variable(node.getName()).negate()));
+		}
+		if (node.getEnclosingNode() == null) {
+			// The position in the tree already says this
+			conditions.remove(f.variable(parent.getFeatureName()));
+		}
+		Formula general = generalCondition(node, parent, graph, f);
+		Formula self = f.variable(node.getName());
+		if (TraVarTUtils.isHidden(feature)) {
+			conditions.forEach(c -> addConstraint(fm, f.implication(self, c)));
+			return;
+		}
+		if (conditions.isEmpty() && conditionOfSymbols(node, graph, f).type() == FType.TRUE) {
+			move(feature, parent, GroupType.MANDATORY, fm);
+			return;
+		}
+		if (conditions.size() > 1 || general.type() != FType.TRUE) {
+			conditions.forEach(c -> addConstraint(fm, f.implication(self, c)));
+		}
+		if (node instanceof KconfigTristateChoice) {
+			conditions.stream().filter(c -> graph.nodes().get(c.toString()) instanceof KconfigTristateNode)
+					.forEach(c -> addConstraint(fm, f.implication(f.variable(self + ACTIVE), f.variable(c + ACTIVE))));
+		}
+		addConstraint(fm, f.equivalence(self, f.and(f.and(conditions), general)));
+	}
+
+	private static void addConstraint(FeatureModel fm, Formula formula) {
+		TraVarTUtils.addOwnConstraint(fm, TraVarTUtils.buildConstraintFromFormula(formula));
+	}
+
+	/**
+	 * The way back: reads the <code>depends on</code> of the menus and choices that
+	 * are only stored in an equivalence.
+	 */
+	static void readFrom(FeatureModel fm, KconfigGraph graph, FormulaFactory f) {
+		for (EquivalenceConstraint constraint : TraVarTUtils.getOwnConstraints(fm).stream()
+				.filter(EquivalenceConstraint.class::isInstance).map(EquivalenceConstraint.class::cast).toList()) {
+			Formula left = TraVarTUtils.buildFormulaFromConstraint(constraint.getLeft(), f);
+			if (!(left instanceof Variable name) || !(graph.nodes().get(name.name()) instanceof KconfigMenuNode node)
+					|| !conditions(node, graph, f).isEmpty()) {
+				continue;
+			}
+			Formula condition = TraVarTUtils.buildFormulaFromConstraint(constraint.getRight(), f);
+			Feature parent = TraVarTUtils.getFeature(fm, node.getName()).getParentFeature();
+			if (!condition.equals(generalCondition(node, parent, graph, f))) {
+				graph.dependencies().put(node, MutablePair.of(condition, false));
+			}
+		}
+	}
+
+	/** The <code>depends on</code> lines of a node. */
+	private static List<Formula> conditions(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
+		return graph.dependencies().get(node).stream().filter(d -> !d.getRight()).map(d -> f.importFormula(d.getLeft()))
+				.distinct().collect(Collectors.toCollection(ArrayList::new));
+	}
+
+	/** The conditions that do not come from the node itself: its parent and its symbols. */
+	private static Formula generalCondition(KconfigMenuNode node, Feature parent, KconfigGraph graph,
+			FormulaFactory f) {
+		Formula parentIsThere = isAlwaysThere(parent) ? f.verum() : f.variable(parent.getFeatureName());
+		return f.and(parentIsThere, conditionOfSymbols(node, graph, f));
+	}
+
+	private static boolean isAlwaysThere(Feature feature) {
+		return feature.getParentFeature() == null
+				|| feature.getParentGroup().GROUPTYPE == GroupType.MANDATORY && isAlwaysThere(feature.getParentFeature());
+	}
+
+	/**
+	 * A choice is empty if the conditions of all its symbols are not met. A symbol
+	 * that depends on another symbol of the same choice does not count, because it
+	 * cannot be the first one.
+	 */
+	private static Formula conditionOfSymbols(KconfigMenuNode node, KconfigGraph graph, FormulaFactory f) {
+		if (!(node instanceof KconfigChoice) || node.getContents().isEmpty()) {
+			return f.verum();
+		}
+		Set<String> names = node.getContents().stream().map(KconfigNode::getName).collect(Collectors.toSet());
+		List<Formula> alternatives = node.getContents().stream().map(s -> (Formula) f.and(conditions(s, graph, f)))
+				.filter(c -> c.variables().stream().noneMatch(v -> names.contains(v.name()))).toList();
+		return f.or(alternatives);
+	}
+}

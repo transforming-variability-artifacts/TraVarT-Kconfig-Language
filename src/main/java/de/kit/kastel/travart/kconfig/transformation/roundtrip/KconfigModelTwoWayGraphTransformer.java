@@ -16,9 +16,11 @@ package de.kit.kastel.travart.kconfig.transformation.roundtrip;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.ObjectUtils;
@@ -48,6 +50,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
+import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
@@ -65,6 +68,9 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	private static final String ROOT_NODE_NAME = "Kconfig";
 	
+	private static final Set<GroupType> CHOICE_GROUPS = EnumSet.of(GroupType.ALTERNATIVE, GroupType.OR,
+			GroupType.GROUP_CARDINALITY);
+
 	private static final Logger LOGGER = LogManager.getLogger();
 	
 	private KconfigModelTwoWayGraphTransformer() {
@@ -114,8 +120,13 @@ public class KconfigModelTwoWayGraphTransformer {
 			+ dependenciesPerNode.getValue().stream().findFirst().get().getLeft());
 				System.err.println("Transformer very likely to crash due to illegal state!");
 			}
-			boolean isOnlyDependency = dependenciesPerNode.getValue().stream().filter(d -> !d.getRight())
-					.map(Pair::getLeft).distinct().count() == 1;
+			if (sourceNode instanceof KconfigMenuNode menu && !(sourceNode instanceof KconfigIfNode)) {
+				KconfigContainerRules.moveBelowDependency(menu, graph, fm);
+				if (menu instanceof KconfigChoice) {
+					TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(menu, fm));
+				}
+				continue;
+			}
 			for (Pair<Formula, Boolean> dependency : dependenciesPerNode.getValue()) {
 				// Model as implication if dependency expression composite or `select` switch active
 				// Last term in or predicate is to check if any negated literals occur
@@ -146,17 +157,15 @@ public class KconfigModelTwoWayGraphTransformer {
 					for (KconfigNode targetNode : TreeProcessor.extractNodes(dependency.getLeft(), graph)) {
 						// If the dependency expression is an atomic formula, extractNodes should return only one node
 						assert TreeProcessor.extractNodes(dependency.getLeft(), graph).size() == 1;
-						TraVarTUtils.addOwnConstraints(fm, processRule(sourceNode, targetNode, isOnlyDependency, fm));
+						TraVarTUtils.addOwnConstraints(fm, processRule(sourceNode, targetNode, fm));
 					}
 				}
 			}
-			switch (sourceNode) {
-				case KconfigIfNode node -> TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
-				case KconfigBooleanChoice node -> TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
-				case KconfigTristateChoice node -> TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
-				default -> {}
+			if (sourceNode instanceof KconfigIfNode) {
+				TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
 			}
 		}
+		KconfigContainerRules.addTo(fm, graph);
 		return fm;
 	}
 
@@ -220,12 +229,6 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		Feature feature = factory.createFeature(node.getName());
 		KconfigPrompts.addToFeature(node, feature);
-		GroupType gt;
-		if (node.isOptional()) {
-			gt = GroupType.OPTIONAL;
-		} else {
-			gt = GroupType.MANDATORY;
-		}
 		if (!TraVarTUtils.hasRoot(root)) {
 			return;
 		}
@@ -240,16 +243,6 @@ public class KconfigModelTwoWayGraphTransformer {
 			TraVarTUtils.addAttribute(feature, TRISTATE_ATTRIBUTE_NAME, false);
 		}
 		if (node.getEnclosingNode() != null) {
-			switch (node.getEnclosingNode()) {
-			case KconfigBooleanChoice choice -> {
-				gt = GroupType.ALTERNATIVE;
-			}
-			case KconfigTristateChoice choice -> {
-				gt = GroupType.OR;
-			}
-			default -> {
-			}
-			}
 			Feature immediateParent;
 			while (true) {
 				immediateParent = TraVarTUtils.getFeature(root, node.getEnclosingNode().getName());
@@ -258,12 +251,25 @@ public class KconfigModelTwoWayGraphTransformer {
 				}
 				processNode(node.getEnclosingNode(), root);
 			}
-			TraVarTUtils.addToGroup(root, feature, immediateParent, gt, 0);
+			if (node.getEnclosingNode() instanceof KconfigChoice choice) {
+				addToChoice(feature, choice, immediateParent, root);
+			} else {
+				TraVarTUtils.addToGroup(root, feature, immediateParent, GroupType.OPTIONAL, 0);
+			}
 			return;
 		}
 		// If there is no enclosing node, make new feature direct child of root
-		TraVarTUtils.addToGroup(root, feature, root.getRootFeature(), gt, 0);
+		TraVarTUtils.addToGroup(root, feature, root.getRootFeature(), GroupType.OPTIONAL, 0);
 		// TODO Allow multiple groups of the same type (make method UVL-conform)
+	}
+
+	private static void addToChoice(Feature symbol, KconfigChoice choice, Feature choiceFeature, FeatureModel fm) {
+		if (choiceFeature.getChildren().isEmpty()) {
+			choiceFeature.addChildren(KconfigChoiceGroups.create(choice));
+		}
+		choiceFeature.getChildren().getFirst().getFeatures().add(symbol);
+		symbol.setParentGroup(choiceFeature.getChildren().getFirst());
+		TraVarTUtils.addFeature(fm, choiceFeature);
 	}
 
 	/**
@@ -280,13 +286,11 @@ public class KconfigModelTwoWayGraphTransformer {
 	 *
 	 * @param source The left-hand side of the dependency (depender)
 	 * @param target The right-hand side of the dependency (dependee)
-	 * @param isOnlyDependency true if the source has no other <code>depends on</code>
 	 * @param fm     Underlying feature model
 	 * @return List containing Constraint instances representing cross-tree
 	 *         constraints to be added to the respective feature model
 	 */
-	private static Collection<Constraint> processRule(KconfigNode source, KconfigNode target, boolean isOnlyDependency,
-			FeatureModel fm) {
+	private static Collection<Constraint> processRule(KconfigNode source, KconfigNode target, FeatureModel fm) {
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		Feature sourceFeature = TraVarTUtils.getFeature(fm, source.getName());
 		Feature targetFeature = TraVarTUtils.getFeature(fm, target.getName());
@@ -303,7 +307,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			// TODO Do not ignore menuconfig nodes
 			if (target instanceof KconfigBooleanNode || target instanceof KconfigBooleanChoice) {
 				// Boolean configuration symbols do not affect the "active" attribute, process dependency as if it's a boolean-to-boolean dependency
-				if (!canBeMoved(source, sourceFeature, targetFeature, fm) || target instanceof KconfigBooleanChoice) {
+				if (!KconfigContainerRules.canBeMoved(source, sourceFeature, targetFeature, fm) || target instanceof KconfigBooleanChoice) {
 					// No structural changes
 					// Additionally, avoid structural processing of dependencies on choice blocks
 					Constraint dependencyRuleExpression = factory.createImplicationConstraint(
@@ -311,7 +315,7 @@ public class KconfigModelTwoWayGraphTransformer {
 							factory.createLiteralConstraint(targetFeature.getFeatureName()));
 					return List.of(dependencyRuleExpression);
 				}
-				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source, isOnlyDependency));
+				KconfigContainerRules.move(sourceFeature, targetFeature, GroupType.OPTIONAL, fm);
 				// Emit no cross-tree constraints
 				return List.of();
 			}
@@ -339,8 +343,8 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		// return null;
 		if (target instanceof KconfigBooleanNode) { // TODO Do not ignore menuconfig nodes
-			if (canBeMoved(source, sourceFeature, targetFeature, fm)) {
-				TraVarTUtils.setGroup(fm, sourceFeature, targetFeature, groupForDependency(source, isOnlyDependency));
+			if (KconfigContainerRules.canBeMoved(source, sourceFeature, targetFeature, fm)) {
+				KconfigContainerRules.move(sourceFeature, targetFeature, GroupType.OPTIONAL, fm);
 				// Emit no cross-tree constraints
 				return List.of();
 			}
@@ -363,33 +367,6 @@ public class KconfigModelTwoWayGraphTransformer {
 		} else {
 			throw new UnsupportedOperationException("Cannot process constraint: Unknown node type (right-hand side), check " + target.getName());
 		}
-	}
-
-	/**
-	 * A feature has only one parent. Therefore only the first dependency moves it,
-	 * and only if it is not part of a menu or choice.
-	 */
-	private static boolean canBeMoved(KconfigNode source, Feature sourceFeature, Feature targetFeature,
-			FeatureModel fm) {
-		if (source.getEnclosingNode() != null || sourceFeature.getParentFeature() != fm.getRootFeature()) {
-			return false;
-		}
-		// Symbols that depend on each other must not become a circle
-		for (Feature parent = targetFeature; parent != null; parent = parent.getParentFeature()) {
-			if (parent == sourceFeature) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	/**
-	 * A symbol can be left out although its dependency is met. A menu or choice is
-	 * always there then, because the user does not select it. With another
-	 * dependency it can still be missing.
-	 */
-	private static GroupType groupForDependency(KconfigNode source, boolean isOnlyDependency) {
-		return source instanceof KconfigMenuNode && isOnlyDependency ? GroupType.MANDATORY : GroupType.OPTIONAL;
 	}
 
 	public static KconfigModel processToGraph(FeatureModel model) throws NotSupportedVariabilityTypeException {
@@ -427,7 +404,32 @@ public class KconfigModelTwoWayGraphTransformer {
 			kmodel.getInnerGraph().dependencies().put(sourceNodes.getFirst(),
 					MutablePair.of(targetExp, selectMarker.intValue() == model.getOwnConstraints().indexOf(ccc)));
 		}
+		KconfigContainerRules.readFrom(model, kmodel.getInnerGraph(), f);
 		return kmodel;
+	}
+
+	private static KconfigChoice createChoice(Feature feature, Group group, KconfigMenuNode enclosing)
+			throws NotSupportedVariabilityTypeException {
+		String name = feature.getFeatureName();
+		if (feature.getChildren().size() > 1) {
+			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support several groups below "
+					+ name + ", because a choice contains only one group");
+		}
+		boolean isBool = group.GROUPTYPE == GroupType.ALTERNATIVE || KconfigChoiceGroups.isAtMostOne(group);
+		if (group.GROUPTYPE == GroupType.GROUP_CARDINALITY && !isBool && !KconfigChoiceGroups.isAnyNumber(group)) {
+			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the cardinality "
+					+ group.getCardinality() + " of the group of " + name);
+		}
+		if (!isBool && group.getFeatures().stream()
+				.noneMatch(m -> TraVarTUtils.containsAttribute(m, TRISTATE_ATTRIBUTE_NAME))) {
+			// Only one bool symbol of a choice can be selected
+			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the or group of "
+					+ name + ", because none of its features is tristate");
+		}
+		KconfigChoice choice = isBool ? new KconfigBooleanChoice(name, enclosing)
+				: new KconfigTristateChoice(name, enclosing);
+		choice.setOptional(group.GROUPTYPE == GroupType.GROUP_CARDINALITY);
+		return choice;
 	}
 
 	/**
@@ -450,35 +452,27 @@ public class KconfigModelTwoWayGraphTransformer {
 		FormulaFactory f = new FormulaFactory();
 		KconfigNode node = null;
 		if (ROOT_NODE_NAME.equals(current.getFeatureName())) {
-			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.OPTIONAL, 0).getFeatures()) {
-				processFeature(feat, null, graph);
+			for (Group group : current.getChildren()) {
+				for (Feature feat : group.getFeatures()) {
+					processFeature(feat, null, graph);
+				}
 			}
 			return null;
 		}
-		if (TraVarTUtils.hasGroup(current, GroupType.ALTERNATIVE)) {
-			// Has to be a boolean choice
-			KconfigChoice choice = new KconfigBooleanChoice(current.getFeatureName(), enclosing);
-			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.ALTERNATIVE, 0).getFeatures()) {
+		Group choiceGroup = current.getChildren().stream().filter(g -> CHOICE_GROUPS.contains(g.GROUPTYPE)).findFirst()
+				.orElse(null);
+		if (choiceGroup != null) {
+			KconfigChoice choice = createChoice(current, choiceGroup, enclosing);
+			for (Feature feat : choiceGroup.getFeatures()) {
 				choice.addContent(processChoiceMember(feat, choice, graph));
 			}
 			node = choice;
-		} else if (TraVarTUtils.hasGroup(current, GroupType.OR)) {
-			// Has to be a tristate choice
-			List<Feature> members = TraVarTUtils.getGroup(current, GroupType.OR, 0).getFeatures();
-			if (members.stream().noneMatch(m -> TraVarTUtils.containsAttribute(m, TRISTATE_ATTRIBUTE_NAME))) {
-				// Only one bool symbol of a choice can be selected
-				throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the or group of "
-						+ current.getFeatureName() + ", because none of its features is tristate");
-			}
-			KconfigChoice choice = new KconfigTristateChoice(current.getFeatureName(), enclosing);
-			for (Feature feat : members) {
-				choice.addContent(processChoiceMember(feat, choice, graph));
-			}
-			node = choice;
-		} else if (TraVarTUtils.isAbstract(current) && TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
+		} else if (TraVarTUtils.isAbstract(current)) {
 			KconfigMenuNode menu = new KconfigMenuNode(current.getFeatureName(), enclosing);
-			for (Feature feat : TraVarTUtils.getGroup(current, GroupType.OPTIONAL, 0).getFeatures()) {
-				menu.addContent(processFeature(feat, menu, graph));
+			for (Group group : current.getChildren()) {
+				for (Feature feat : group.getFeatures()) {
+					menu.addContent(processFeature(feat, menu, graph));
+				}
 			}
 			node = menu;
 		} else {

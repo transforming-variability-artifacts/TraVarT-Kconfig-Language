@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.tuple.MutablePair;
-import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.Formula;
@@ -54,6 +53,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				case KconfigBooleanChoice bc:
 					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");					
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
+					writeOptional(bc, writer, tabulation+1);
 					processDependencies(km, bc, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(bc.getSubgraph(km))) {
 						LOGGER.info("Calculated subgraph for " + bc.getName() + ", now serializing " + child.getName() + " from subgraph!");
@@ -64,6 +64,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				case KconfigTristateChoice tc:
 					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("tristate", node) + "\n");
+					writeOptional(tc, writer, tabulation+1);
 					processDependencies(km, tc, writer, tabulation+1);
 					for (KconfigNode child : getDefinitionOrder(tc.getSubgraph(km))) {
 						LOGGER.info("Calculated subgraph for " + tc.getName() + ", now serializing " + child.getName() + " from subgraph!");
@@ -134,6 +135,12 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				writer.append("\n");
 			}
 		}
+
+	private static void writeOptional(KconfigChoice choice, StringBuilder writer, int tabulation) {
+		if (choice.isOptional()) {
+			writer.append("\t".repeat(tabulation) + "optional\n");
+		}
+	}
 
 	/**
 	 * Without a prompt, the user cannot see or change a symbol in Kconfig.

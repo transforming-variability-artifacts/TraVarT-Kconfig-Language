@@ -68,6 +68,7 @@ The rules for the transformation are the following. For models that come from Kc
 > ## Rule 1.1.4: Alternative Group
 > Let $G$ be the $i$-th alternative group of the feature $p$, starting with 0.\
 > Then one choice with the name `ALT_i_p` is created. It depends on $p$ and contains the symbols of all features in $G$.\
+> A group with the cardinality `[0..1]` is transformed in the same way, and the choice gets the line `optional`.\
 > E.g., the feature model:
 > ```uvl
 > features
@@ -198,7 +199,7 @@ The rules for the transformation are the following. For models that come from Kc
 Lost without a message:
 - Constraints that have no negated feature after rule 1.2.2 (e.g., `A | B`, `!A => B`), equivalences, and constraints with a single feature (e.g., `A`)
 - Groups below a feature of an alternative group
-- Group cardinalities such as `[1..2]`
+- Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Types: an Integer, Real or String feature becomes a bool symbol
 - Attributes other than `prompt` and `hidden`
 

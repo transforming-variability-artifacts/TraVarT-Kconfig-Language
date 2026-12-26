@@ -4,6 +4,8 @@ The transformation from Kconfig to UVL is a two-step process:
 1. Features are created from symbols, choices and menus
 2. `depends on` and `select` are converted into groups or constraints
 
+A user selects symbols, but not menus and choices: they are there exactly if their conditions are met. Therefore, every configuration of the Kconfig file is one configuration of the feature model.
+
 The rules for the transformation are the following:
 
 > ## Rule 2.1.1: Root
@@ -51,7 +53,7 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.4: Menu
 > Let $m$ be a menu.\
-> Then one abstract feature with the name of $m$ is created. The content of $m$ is created in an optional group below it.\
+> Then one abstract feature with the name of $m$ is created. The symbols of $m$ are created in an optional group below it. A menu without `depends on` is always there, so its feature is mandatory.\
 > E.g., the Kconfig file:
 > ```kconfig
 > menu "Network"
@@ -65,7 +67,7 @@ The rules for the transformation are the following:
 > ```uvl
 > features
 >     Kconfig
->         optional
+>         mandatory
 >             Network {abstract true}
 >                 optional
 >                     A {prompt 'A'}
@@ -73,7 +75,11 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.5: Bool Choice
 > Let $c$ be a bool choice.\
-> Then one abstract feature with the name of $c$ is created. The symbols of $c$ are created in an alternative group below it.\
+> Then one abstract feature with the name of $c$ is created. The symbols of $c$ are created below it in
+> - an alternative group, because exactly one symbol has to be selected
+> - a group with the cardinality `[0..1]`, when $c$ has the line `optional`
+>
+> A choice without `depends on` is always there, so its feature is mandatory.\
 > E.g., the Kconfig file:
 > ```kconfig
 > choice CH
@@ -86,22 +92,38 @@ The rules for the transformation are the following:
 >         bool "Y"
 >
 > endchoice
+>
+> choice O
+>     bool "O"
+>     optional
+>
+>     config V
+>         bool "V"
+>
+>     config W
+>         bool "W"
+>
+> endchoice
 > ```
 > is transformed to:
 > ```uvl
 > features
 >     Kconfig
->         optional
+>         mandatory
 >             CH {abstract true, prompt 'CH'}
 >                 alternative
 >                     X {prompt 'X'}
 >                     Y {prompt 'Y'}
+>             O {abstract true, prompt 'O'}
+>                 [0..1]
+>                     V {prompt 'V'}
+>                     W {prompt 'W'}
 > ```
 
 > ## Rule 2.1.6: Tristate Choice
 > Let $c$ be a tristate choice.\
 > In Kconfig, either one symbol has the value `y`, or any number of symbols has the value `m`.\
-> Therefore, rule 2.1.5 is applied with an or group instead of an alternative group.\
+> Therefore, rule 2.1.5 is applied with an or group instead of an alternative group, and with `[0..n]` instead of `[0..1]`, where $n$ is the number of symbols.\
 > When $c$ has a `depends on`, two constraints are added: at most one symbol is `active`, and $c$ is `active` exactly if one of its symbols is.\
 > E.g., the Kconfig file:
 > ```kconfig
@@ -142,10 +164,9 @@ The rules for the transformation are the following:
 > Let `depends on t` be the first line of $s$ where $t$ is a bool symbol.\
 > Then $s$ is moved below $t$:
 > - a symbol into an optional group, because it can be left out
-> - a choice or menu into a mandatory group, because it is always there when $t$ is selected. If it has more `depends on` lines, it is moved into an optional group, because it can still be missing
+> - a choice or menu into a mandatory group, or into an optional group if rule 2.2.5 applies
 >
-> A feature has only one parent, so all other lines are transformed with rule 2.2.2.
->
+> A feature has only one parent, so all other lines are transformed with rule 2.2.2 or 2.2.5.\
 > E.g., the Kconfig file:
 > ```kconfig
 > config B
@@ -166,7 +187,7 @@ The rules for the transformation are the following:
 > ```
 
 > ## Rule 2.2.2: Other Dependencies
-> Let $s$ have the line `depends on Y`, and let rule 2.2.1 not apply.\
+> Let $s$ be a symbol with the line `depends on Y`, and let rule 2.2.1 not apply.\
 > Then the constraint $s => Y$ is created.\
 > When $Y$ is a tristate symbol and $s$ is tristate as well, the constraint is also created for `active`.\
 > E.g., the Kconfig file:
@@ -229,6 +250,48 @@ The rules for the transformation are the following:
 >     B => A & (!A | C)
 > ```
 
+> ## Rule 2.2.5: Condition of a Choice or Menu
+> Let $c$ be a choice or menu that is not always there. This is the case when
+> - $c$ has a `depends on` that rule 2.2.1 does not cover, or
+> - $c$ is a choice, and every symbol in it has its own `depends on`. If none of them is met, the choice is empty
+>
+> Then the feature of $c$ is optional, and the constraint $c <=> Y$ is created, where $Y$ contains all conditions of $c$: its `depends on` lines, the feature above $c$ if that is not always there, and for the second case one of the conditions of the symbols.\
+> When $Y$ is more than one single `depends on` line of $c$, the constraint $c => Y_i$ is also created for every line that rule 2.2.1 does not cover. They are needed for the way back.\
+> E.g., the Kconfig file:
+> ```kconfig
+> config B
+>     bool "B"
+>
+> config C
+>     bool "C"
+>
+> choice CH
+>     bool "CH"
+>     depends on B || C
+>
+>     config X
+>         bool "X"
+>
+>     config Y
+>         bool "Y"
+>
+> endchoice
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             CH {abstract true, prompt 'CH'}
+>                 alternative
+>                     X {prompt 'X'}
+>                     Y {prompt 'Y'}
+>             B {prompt 'B'}
+>             C {prompt 'C'}
+> constraints
+>     CH <=> B | C
+> ```
+
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
 > The rules 2.1.1 to 2.2.4 are reversed. The attributes decide what a feature becomes:
 >
@@ -236,18 +299,21 @@ The rules for the transformation are the following:
 > |  --------  |  -------  |
 > |`Kconfig` as root|nothing|
 > |with an alternative group|bool choice|
+> |with the group cardinality `[0..1]`|bool choice with `optional`|
 > |with an or group that contains at least one tristate feature|tristate choice|
-> |`abstract` with an optional group|menu|
+> |with the group cardinality `[0..n]` for $n$ features, at least one of them tristate|tristate choice with `optional`|
+> |any other `abstract` feature|menu|
 > |below a bool symbol $t$|symbol, choice or menu with `depends on t`|
 > |with the attribute `active`|tristate symbol|
 > |any other feature|bool symbol|
 > |`hidden` without `prompt`|symbol without a prompt|
 > |`hidden` with `prompt`|symbol with `depends on n`|
 >
-> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. The constraints of rule 2.1.6 are left out.
+> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rule 2.1.6 are left out.
 >
 > A choice contains only symbols. The transformation stops with a `NotSupportedVariabilityTypeException` for:
 > - an or group without a tristate feature
+> - a choice with another group
 > - an alternative or or group below a member of an alternative or or group
 >
 > Such groups are possible in models that were written in UVL. Use ONEWAY for them.
@@ -259,7 +325,6 @@ Lost without a message:
 - Symbols that are defined with `def_bool` or `def_tristate`
 - `default`: symbols without a prompt can be selected freely in the UVL model
 - Conditions of a prompt (e.g., `bool "Text" if A`)
-- `optional`: every choice can be left empty in the UVL model
 - `comment`
 
 Stops with an error:

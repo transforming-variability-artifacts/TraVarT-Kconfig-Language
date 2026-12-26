@@ -24,8 +24,22 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
  */
 public abstract class KconfigChoice extends KconfigMenuNode {
 
+	private boolean optional = false;
+
 	protected KconfigChoice(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
+	}
+
+	/**
+	 * Returns whether the user can leave this choice empty. Otherwise one of the
+	 * symbols is always selected.
+	 */
+	public boolean isOptional() {
+		return optional;
+	}
+
+	public void setOptional(boolean optional) {
+		this.optional = optional;
 	}
 
 	/**

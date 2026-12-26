@@ -4,6 +4,7 @@
 |--------|-------|
 |`KconfigSyntaxTest`|Reading and writing Kconfig syntax|
 |`KconfigPromptTest`|Prompts and `select` on the way to UVL and back, also through a UVL file|
+|`KconfigChoiceTest`|When a choice or menu is there and whether it can be empty, with the exact number of configurations|
 |`KconfigDependsOnTest`|Where `depends on` places a feature in UVL, and that nothing is lost on the way back|
 |`KconfigMenuContentTest`|What menus and choices can contain, and clear errors for groups that Kconfig does not support|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|

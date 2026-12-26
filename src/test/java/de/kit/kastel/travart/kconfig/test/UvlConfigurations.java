@@ -55,22 +55,33 @@ final class UvlConfigurations {
 	}
 
 	private static List<Set<String>> ofGroup(Group group) {
-		if (group.GROUPTYPE == Group.GroupType.ALTERNATIVE) {
-			return group.getFeatures().stream().flatMap(f -> withFeature(f).stream()).toList();
-		}
-		List<Set<String>> result = List.of(Set.of());
-		for (Feature feature : group.getFeatures()) {
-			List<Set<String>> options = new ArrayList<>(withFeature(feature));
-			if (group.GROUPTYPE != Group.GroupType.MANDATORY) {
-				options.add(Set.of());
-			}
-			result = combine(result, options);
-		}
-		return switch (group.GROUPTYPE) {
-		case OPTIONAL, MANDATORY -> result;
-		case OR -> result.stream().filter(c -> !c.isEmpty()).toList();
-		default -> throw new IllegalArgumentException("Not supported by this test: " + group.GROUPTYPE);
+		int size = group.getFeatures().size();
+		int lower = switch (group.GROUPTYPE) {
+		case OPTIONAL -> 0;
+		case MANDATORY -> size;
+		case OR, ALTERNATIVE -> 1;
+		case GROUP_CARDINALITY -> group.getCardinality().lower;
 		};
+		int upper = switch (group.GROUPTYPE) {
+		case OPTIONAL, MANDATORY, OR -> size;
+		case ALTERNATIVE -> 1;
+		case GROUP_CARDINALITY -> group.getCardinality().upper;
+		};
+		List<Set<String>> result = new ArrayList<>();
+		for (int selection = 0; selection < 1 << size; selection++) {
+			int selected = Integer.bitCount(selection);
+			if (selected < lower || selected > upper) {
+				continue;
+			}
+			List<Set<String>> options = List.of(Set.of());
+			for (int i = 0; i < size; i++) {
+				if ((selection >> i) % 2 == 1) {
+					options = combine(options, withFeature(group.getFeatures().get(i)));
+				}
+			}
+			result.addAll(options);
+		}
+		return result;
 	}
 
 	private static List<Set<String>> combine(List<Set<String>> left, List<Set<String>> right) {

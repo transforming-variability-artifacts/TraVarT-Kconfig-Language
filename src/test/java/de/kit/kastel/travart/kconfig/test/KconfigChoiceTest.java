@@ -1,0 +1,157 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.io.UVLDeserializer;
+import at.jku.cps.travart.core.io.UVLSerializer;
+import de.kit.kastel.travart.kconfig.io.KconfigFormat;
+import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
+import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
+import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
+import de.vill.model.FeatureModel;
+
+/**
+ * Checks when a choice or menu is there and whether it can be empty. The UVL
+ * model must have the same number of configurations as the Kconfig file, not only
+ * the same symbols in them. The way back must give the same model again.
+ */
+class KconfigChoiceTest {
+
+	private static final String SYMBOLS = """
+			config B
+				bool "B"
+
+			config C
+				bool "C"
+
+			""";
+
+	private static KconfigModel read(String kconfig) throws Exception {
+		return new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
+	}
+
+	private static FeatureModel toUvl(String kconfig) throws Exception {
+		FeatureModel model = new KconfigModelRoundtripTransformer().transform(read(kconfig));
+		return new UVLDeserializer().deserialize(new UVLSerializer().serialize(model), UVLSerializer.UVL_FORMAT);
+	}
+
+	private static List<String> constraints(FeatureModel model) {
+		return TraVarTUtils.getOwnConstraints(model).stream().map(Object::toString).sorted().toList();
+	}
+
+	private static List<String> describe(KconfigModel model) {
+		Stream<String> nodes = model.getNodes().stream().map(n -> n.getClass().getSimpleName() + " " + n.getName()
+				+ (n instanceof KconfigChoice choice && choice.isOptional() ? " optional" : ""));
+		Stream<String> dependencies = model.getInnerGraph().dependencies().entries().stream()
+				.map(e -> e.getKey().getName() + " depends on " + e.getValue().getLeft());
+		return Stream.concat(nodes, dependencies).sorted().toList();
+	}
+
+	private static void assertSameModel(String kconfig) throws Exception {
+		FeatureModel uvl = toUvl(kconfig);
+		Set<Set<String>> expected = KconfigConfigurations.of(kconfig);
+		Set<String> symbols = expected.stream().flatMap(Set::stream).collect(Collectors.toSet());
+		List<String> actual = UvlConfigurations.of(uvl).stream().map(c -> {
+			Set<String> onlySymbols = new TreeSet<>(c);
+			onlySymbols.retainAll(symbols);
+			return onlySymbols.toString();
+		}).sorted().toList();
+		// A list, because a configuration must not occur twice
+		assertEquals(expected.stream().map(Object::toString).sorted().toList(), actual, uvl::toString);
+
+		KconfigModel back = new KconfigModelRoundtripTransformer().transform(uvl);
+		assertEquals(describe(read(kconfig)), describe(back));
+		assertEquals(describe(read(kconfig)), describe(read(new KconfigModelSerializer().serialize(back))));
+	}
+
+	private static String choice(String options, String optionsOfX, String optionsOfY) {
+		return """
+				choice CH
+					bool "CH"
+				%s
+				config X
+					bool "X"
+				%s
+				config Y
+					bool "Y"
+				%s
+				endchoice
+
+				""".formatted(options, optionsOfX, optionsOfY);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "\tdepends on B\n", "\tdepends on !B\n", "\tdepends on B || C\n",
+			"\tdepends on B\n\tdepends on C\n", "\tdepends on !B\n\tdepends on C\n", "\tdepends on n\n" })
+	void choiceIsThereIfItsConditionsAreMet(String options) throws Exception {
+		assertSameModel(SYMBOLS + choice(options, "", ""));
+		assertSameModel(SYMBOLS + choice(options + "\toptional\n", "", ""));
+		assertSameModel(SYMBOLS + "menu \"M\"\n\n" + choice(options, "", "") + "endmenu\n");
+		assertSameModel(SYMBOLS + "menu \"M\"\n\tdepends on C\n\n" + choice(options, "", "") + "endmenu\n");
+		assertSameModel(SYMBOLS + "menu \"M\"\n\tdepends on B || C\n\n" + choice(options, "", "") + "endmenu\n");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "\tdepends on B\n", "\tdepends on C\n", "\tdepends on B || !C\n", "\toptional\n" })
+	void choiceIsEmptyIfNoSymbolIsAvailable(String options) throws Exception {
+		assertSameModel(SYMBOLS + choice(options, "\tdepends on B\n", "\tdepends on C\n"));
+		assertSameModel(SYMBOLS + choice(options, "\tdepends on B\n", "\tdepends on B\n"));
+		assertSameModel(SYMBOLS + choice(options, "\tdepends on B\n", ""));
+	}
+
+	@Test
+	void conditionIsOneEquivalence() throws Exception {
+		assertEquals(List.of("CH <=> B | C"), constraints(toUvl(SYMBOLS + choice("\tdepends on B || C\n", "", ""))));
+	}
+
+	@Test
+	void simpleConditionNeedsNoConstraint() throws Exception {
+		assertEquals(List.of(), constraints(toUvl(SYMBOLS + choice("\tdepends on B\n", "", ""))));
+		assertEquals(List.of(), constraints(toUvl(SYMBOLS + "menu \"M\"\n\n" + choice("", "", "") + "endmenu\n")));
+	}
+
+	@Test
+	void optionalTristateChoiceSurvivesRoundTrip() throws Exception {
+		String kconfig = """
+				choice CH
+					tristate "CH"
+					optional
+
+				config X
+					tristate "X"
+
+				config Y
+					tristate "Y"
+
+				endchoice
+				""";
+		assertEquals(describe(read(kconfig)),
+				describe(new KconfigModelRoundtripTransformer().transform(toUvl(kconfig))));
+	}
+}

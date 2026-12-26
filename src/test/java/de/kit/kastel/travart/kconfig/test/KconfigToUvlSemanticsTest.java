@@ -331,8 +331,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K8: optional is ignored")
-	void k8OptionalChoice() throws Exception {
+	void optionalChoice() throws Exception {
 		assertSameConfigurations("""
 				config P
 					bool "P"
@@ -399,8 +398,7 @@ class KconfigToUvlSemanticsTest {
 	}
 
 	@Test
-	@Disabled("K8: every choice is treated as optional")
-	void k8ChoiceNeedsOneSelection() throws Exception {
+	void choiceNeedsOneSelection() throws Exception {
 		assertSameConfigurations("""
 				choice CH
 					bool "CH"

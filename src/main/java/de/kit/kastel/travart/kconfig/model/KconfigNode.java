@@ -21,7 +21,6 @@ public abstract class KconfigNode implements IConfigurable {
 
 	// TODO Remove immutable attribute and close() method
 	private boolean immutable = false;
-	private boolean optional = true;
 	private String name;
 	/** Text shown to the user, null if the user cannot see the node. */
 	private String prompt;
@@ -61,14 +60,6 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setPrompt(String prompt) {
 		this.prompt = prompt;
-	}
-
-	public boolean isOptional() {
-		return optional;
-	}
-
-	public void toggleOptional() {
-		this.optional = !this.optional;
 	}
 
 	// TODO Move this method to an interface "Closable"
