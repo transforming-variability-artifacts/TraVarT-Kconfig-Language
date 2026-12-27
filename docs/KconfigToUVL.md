@@ -355,7 +355,7 @@ The rules for the transformation are the following:
 > Let $s$ be a symbol with the lines `select t_1`, ..., `select t_n`.\
 > Then one constraint $s => T_1 \\& ... \\& T_n$ is created:
 > - `select t` becomes $t$
-> - `select t if Y` becomes $!Y | t$
+> - `select t if Y` becomes $Y => t$
 >
 > The attribute `hasSelectDep` stores the position of the constraint, so that it becomes a `select` again on the way back.\
 > E.g., the Kconfig file:
@@ -380,7 +380,7 @@ The rules for the transformation are the following:
 >             B {hasSelectDep 0, prompt 'B'}
 >             C {prompt 'C'}
 > constraints
->     B => A & (!A | C)
+>     B => A & (A => C)
 > ```
 >
 > In Kconfig, `select t` switches $t$ on even if the `depends on` of $t$ is not met. This is an error in the Kconfig file, and Linux reports it as "unmet direct dependencies". The feature model treats it as an error too: $s$ can only be selected when the `depends on` of $t$ is met. A solver checks where this can happen, and a warning is logged for each of these symbols, e.g., `A depends on D, but is also selected by B` (class `KconfigUnmetDependencies`). ROUNDTRIP writes the same lines as in the original file again.

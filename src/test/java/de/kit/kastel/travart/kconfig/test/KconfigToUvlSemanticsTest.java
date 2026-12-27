@@ -313,6 +313,27 @@ class KconfigToUvlSemanticsTest {
 				""");
 	}
 
+	/** The other formulas must not change which symbol is selected. */
+	@Test
+	void selectOfHiddenSymbolWithCondition() throws Exception {
+		assertSameConfigurations("""
+				config A
+					bool
+
+				config C
+					bool "C"
+
+				config D
+					bool "D"
+					depends on A || C
+
+				config B
+					bool "B"
+					select A if !C
+
+				""");
+	}
+
 	@Test
 	void promptWithCondition() throws Exception {
 		assertSameConfigurations("""

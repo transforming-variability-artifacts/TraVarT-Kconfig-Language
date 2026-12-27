@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -98,6 +100,35 @@ class KconfigPromptTest {
 		KconfigModel back = new KconfigModelRoundtripTransformer().transform(toUvl(kconfig));
 		String written = new KconfigModelSerializer().serialize(back);
 		assertTrue(written.contains("\tselect A if C\n\tselect C\n"), written);
+	}
+
+	/** LogicNG uses the order of an equal formula that was created before, here of C || A. */
+	@Test
+	void selectIsNotMixedUp() throws Exception {
+		String select = "\tselect A if !C\n";
+		for (String options : List.of("\tdepends on C || A\n", "\tdepends on A || C\n")) {
+			KconfigModel back = new KconfigModelRoundtripTransformer().transform(toUvl("config A\n\tbool \"A\"\n\n"
+					+ "config B\n\tbool \"B\"\n" + options + "\nconfig C\n\tbool \"C\"\n\nconfig D\n\tbool \"D\"\n" + select));
+			String written = new KconfigModelSerializer().serialize(back);
+			assertTrue(written.contains(select), written);
+		}
+	}
+
+	/** The form that older versions wrote. */
+	@Test
+	void oldFormOfSelectCanBeRead() throws Exception {
+		KconfigModel back = new KconfigModelRoundtripTransformer().transform(new UVLDeserializer().deserialize("""
+				features
+					Kconfig
+						optional
+							A
+							B {hasSelectDep 0}
+							C
+				constraints
+					B => !C | A
+				""", UVLSerializer.UVL_FORMAT));
+		String written = new KconfigModelSerializer().serialize(back);
+		assertTrue(written.contains("\tselect A if C\n"), written);
 	}
 
 	@Test

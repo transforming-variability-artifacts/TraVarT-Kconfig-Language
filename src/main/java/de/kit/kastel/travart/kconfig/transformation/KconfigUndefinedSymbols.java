@@ -103,7 +103,7 @@ public final class KconfigUndefinedSymbols {
 		FormulaFactory f = selects.factory();
 		return f.and(KconfigExpressions.splitSelects(selects).stream()
 				.filter(s -> !isUndefined(s.symbol(), graph) && !isReplaced.test(graph.nodes().get(s.symbol().name())))
-				.map(s -> f.or(f.not(replace(s.condition(), graph, isReplaced)).nnf(), s.symbol()))
+				.map(s -> f.implication(replace(s.condition(), graph, isReplaced), s.symbol()))
 				.toList());
 	}
 
@@ -170,7 +170,7 @@ public final class KconfigUndefinedSymbols {
 				for (String select : text.split(Pattern.quote(SEPARATOR))) {
 					String[] parts = select.split(IF, 2);
 					Formula condition = parts.length == 1 ? f.verum() : KconfigExpressions.readCondition(parts[1], f);
-					selects.add(f.or(f.not(condition).nnf(), f.variable(parts[0])));
+					selects.add(f.implication(condition, f.variable(parts[0])));
 				}
 				addSelects(node, graph, f.and(selects), f);
 			}

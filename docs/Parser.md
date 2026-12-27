@@ -45,10 +45,10 @@ All `select` lines of a symbol are stored in one formula:
 |Kconfig|Formula|
 |--------|-------|
 |`select A`|`A`|
-|`select A if B`|`!B \| A`|
-|both lines|`A & (!B \| A)`|
+|`select A if B`|`B => A`|
+|both lines|`A & (B => A)`|
 
-The writer splits the formula into one line per symbol again. In `!B | A`, the last positive symbol is the selected one.
+The writer splits the formula into one line per symbol again. Only an implication shows clearly which symbol is selected, because LogicNG can change the order of `!B | A`. UVL files from older versions contain this form. They can still be read, the last positive symbol is the selected one then.
 
 ## Writing
 ```java

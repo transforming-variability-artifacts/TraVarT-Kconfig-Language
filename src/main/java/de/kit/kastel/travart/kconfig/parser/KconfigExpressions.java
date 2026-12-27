@@ -26,6 +26,7 @@ import org.antlr.runtime.tree.Tree;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
+import org.logicng.formulas.Implication;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Not;
 import org.logicng.formulas.Variable;
@@ -110,7 +111,9 @@ public final class KconfigExpressions {
 
 	/**
 	 * Builds the formula that has to be true if an element with this select
-	 * statement is selected: <code>select A if B</code> means "A or not B".
+	 * statement is selected: <code>select A if B</code> means "B implies A". Only an
+	 * implication always keeps its two sides, LogicNG can change the order of all
+	 * other formulas.
 	 */
 	static Formula readSelect(final CommonTree select, final FormulaFactory factory) {
 		Formula target = factory.variable(select.getChild(0).getText());
@@ -118,7 +121,7 @@ public final class KconfigExpressions {
 			return target;
 		}
 		Formula condition = read(select.getChild(1).getChild(0), factory);
-		return factory.or(factory.not(condition).nnf(), target);
+		return factory.implication(condition, target);
 	}
 
 	/**
@@ -295,8 +298,8 @@ public final class KconfigExpressions {
 
 	/**
 	 * Splits a formula for select into its symbols. This is the reverse of
-	 * {@link #readSelect}: in "A or not B", the last positive symbol is the selected
-	 * one.
+	 * {@link #readSelect}. Older feature models contain "A or not B" instead of an
+	 * implication, there the last positive symbol is the selected one.
 	 */
 	public static List<Select> splitSelects(final Formula formula) {
 		if (formula.type() == FType.AND) {
@@ -304,6 +307,9 @@ public final class KconfigExpressions {
 		}
 		if (formula instanceof Variable symbol) {
 			return List.of(new Select(symbol, formula.factory().verum()));
+		}
+		if (formula instanceof Implication implication && implication.right() instanceof Variable symbol) {
+			return List.of(new Select(symbol, implication.left()));
 		}
 		if (formula.type() == FType.OR) {
 			List<Formula> parts = parts(formula);
