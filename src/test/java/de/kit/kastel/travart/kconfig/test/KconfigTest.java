@@ -15,7 +15,6 @@
 package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,7 +23,6 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 import org.apache.logging.log4j.Level;
@@ -45,9 +43,6 @@ import de.vill.model.FeatureModel;
 
 // FIXME After a KconfigWriter is implemented, compare string representations instead of using AssertJ
 class KconfigTest {
-
-	/** Known defect K24: Kconfig allows several definitions of the same symbol, the reader does not. */
-	private static final Set<String> FILES_WITH_SYMBOL_DEFINED_TWICE = Set.of("drivers_isdn_hisax.Kconfig");
 
 	/** No model fails at the moment. */
 	private static final int KNOWN_FAILURES = 0;
@@ -123,12 +118,6 @@ class KconfigTest {
 		for (File kcFile : kcFiles) {
 			System.out.println("Now parsing: " + kcFile.getName() + " (" + idx
 					+ "/" + kcFiles.size() + ")");
-			if (FILES_WITH_SYMBOL_DEFINED_TWICE.contains(kcFile.getName())) {
-				assertThrows(IllegalStateException.class, () -> new KconfigModelDeserializer().deserializeFromFile(kcFile),
-						"The defect is fixed, remove the file from the list");
-				idx++;
-				continue;
-			}
 			KconfigModel model = new KconfigModelDeserializer()
 					.deserializeFromFile(kcFile);
 			model.setName(kcFile.getName().toString());

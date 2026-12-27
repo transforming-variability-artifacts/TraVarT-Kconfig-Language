@@ -239,17 +239,22 @@ public final class KconfigExpressions {
 	}
 
 	private static CommonTree parseOption(final String text) {
-		LKCLexer lexer = new LKCLexer(new ANTLRStringStream("config X\n\t" + text + "\n"));
+		return (CommonTree) parseSymbol("config X\n\t" + text + "\n").getChild(1);
+	}
+
+	/** Reads the definition of one symbol. */
+	static CommonTree parseSymbol(final String text) {
+		LKCLexer lexer = new LKCLexer(new ANTLRStringStream(text));
 		LKCParser parser = new LKCParser(new CommonTokenStream(lexer));
 		try {
 			CommonTree symbol = parser.config_stmt().getTree();
 			if (lexer.getErrors().isEmpty() && parser.getErrors().isEmpty()) {
-				return (CommonTree) symbol.getChild(1);
+				return symbol;
 			}
 		} catch (RecognitionException e) {
-			throw new IllegalStateException("This option cannot be read: " + text, e);
+			throw new IllegalStateException("This cannot be read: " + text, e);
 		}
-		throw new IllegalStateException("This option cannot be read: " + text);
+		throw new IllegalStateException("This cannot be read: " + text);
 	}
 
 	/** Writes a formula as a Kconfig condition. */

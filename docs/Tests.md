@@ -11,6 +11,7 @@
 |`KconfigComparisonTest`|Comparisons in conditions, e.g., `A=y`, `N<5` and `S="text"`, and the way back|
 |`UvlNumberAndTextTest`|Integer and String features of UVL models (ONEWAY): the symbols, their limits and constraints with their values|
 |`KconfigSourceTest`|Files that include other files with `source`|
+|`KconfigDefinitionTest`|Symbols that are defined more than once|
 |`KconfigUnmetDependencyTest`|`select` that ignores a `depends on`: when it is reported, and that UVL does not allow it|
 |`KconfigNumberAndTextTest`|Symbols with the type `int`, `hex` and `string`: when they are there, their values, and the way back|
 |`KconfigNameTest`|UVL names that are not valid in Kconfig are changed everywhere, without two equal names|
@@ -47,4 +48,3 @@ To run the disabled tests as well, use:
 
 A placeholder needs a prompt. Without one, Kconfig never lets the user switch it on, and everything that depends on it can never be selected. Therefore, the 950 placeholders have the type and prompt of their definition in Linux 2.6.11, the closest version that is publicly available. If Linux defines a symbol without a prompt or does not define it, its name is the prompt.
 
-`drivers_isdn_hisax.Kconfig` defines a symbol twice, as in Linux. The reader does not support this yet, so `KconfigTest` expects an error for this file.

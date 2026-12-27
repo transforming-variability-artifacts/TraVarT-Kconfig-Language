@@ -247,6 +247,51 @@ The rules for the transformation are the following:
 > - A number with a prompt but without a value is allowed in Kconfig. A UVL Integer always has a value
 > - When a default is another number, it is not compared with the range
 
+> ## Rule 2.1.9: Symbol with Several Definitions
+> Kconfig allows several definitions $d_1$, ..., $d_n$ of the same symbol $s$. Let $Y_i$ be all conditions of $d_i$: its `depends on` lines, and the conditions of the menus and `if` blocks around it.\
+> Then the definitions are merged into one before all other rules are applied:
+> - $s$ gets the line `depends on Y_1 || ... || Y_n`
+> - The condition of every `default`, `select` and `range` line of $d_i$ is combined with $Y_i$
+> - The prompt is shown when the condition of one of the definitions with a prompt is met. When the texts are different, the first one is used and a warning is logged
+> - $s$ is placed in the innermost menu or `if` block that contains all definitions. The conditions of this menu are not a part of $Y_i$
+>
+> E.g., the Kconfig file:
+> ```kconfig
+> config B
+>     bool "B"
+>
+> config C
+>     bool "C"
+>
+> config A
+>     bool "A"
+>     depends on B
+>
+> config A
+>     bool
+>     default y
+>     depends on C
+> ```
+> is the same as this file, and is transformed to:
+> ```text
+> config A
+>     bool "A" if B
+>     default y if C
+>     depends on B || C
+> ```
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             A {default 'y if C', visible 'B', prompt 'A'}
+>             B {prompt 'B'}
+>             C {prompt 'C'}
+> constraints
+>     A => B | C
+>     !B => (A <=> (B | C) & C)
+> ```
+> ROUNDTRIP writes the merged definition.
+
 > ## Rule 2.2.1: Dependency on one Bool Symbol
 > Let $s$ be a symbol, choice or menu that is not inside of a menu or choice.\
 > Let `depends on t` be the first line of $s$ where $t$ is a bool symbol.\
@@ -662,10 +707,11 @@ Lost without a message:
 
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support, and the constant `m`
-- Symbols that are defined twice
+- A choice, or a symbol of a choice, that is defined more than once (rule 2.1.9)
 - `imply`, `visible if` and `option modules`
 
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect
 - `menuconfig` is treated like `config`
+- A number without a value (the user does not see it, and no default applies) still has the lower limit of its `range` when it is compared in Kconfig. In UVL, it is not there
 - A symbol without a prompt that has `depends on n` loses this line and its default values on the way back. The configurations stay the same

@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.parser;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -76,6 +77,7 @@ public class TreeProcessor {
 
 	public void processAST(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		if (namesFromTexts == null) {
+			KconfigDefinitions.merge(ast);
 			namesFromTexts = new NamesFromTexts(ast);
 		}
 		if (null == ast.getParent()) {
@@ -296,7 +298,7 @@ public class TreeProcessor {
 			ifBlocks.removeLast();
 			return;
 		}
-		boolean isBelowOther = isBelowSymbolBefore(statement, symbolsBefore);
+		boolean isBelowOther = isBelowSymbolBefore(statement, symbolsBefore, ifBlocks);
 		if (statement.getType() != LKCParser.CONFIG) {
 			return;
 		}
@@ -321,16 +323,17 @@ public class TreeProcessor {
 	 *
 	 * @param symbolsBefore the symbols that the next one can be below, the last one
 	 *                      first. All symbols that are finished are removed.
+	 * @param ifBlocks      the conditions of the blocks around the symbol
 	 */
-	private boolean isBelowSymbolBefore(CommonTree symbol, Deque<String> symbolsBefore) {
-		while (!symbolsBefore.isEmpty() && !dependsOn(symbol, symbolsBefore.peek())) {
+	static boolean isBelowSymbolBefore(CommonTree symbol, Deque<String> symbolsBefore, Collection<Tree> ifBlocks) {
+		while (!symbolsBefore.isEmpty() && !dependsOn(symbol, symbolsBefore.peek(), ifBlocks)) {
 			symbolsBefore.pop();
 		}
 		return !symbolsBefore.isEmpty();
 	}
 
 	/** Checks the <code>if</code> blocks, the <code>depends on</code> lines and the condition of the prompt. */
-	private boolean dependsOn(CommonTree symbol, String name) {
+	private static boolean dependsOn(CommonTree symbol, String name, Collection<Tree> ifBlocks) {
 		if (ifBlocks.stream().anyMatch(condition -> KconfigExpressions.requires(condition, name))) {
 			return true;
 		}
@@ -475,7 +478,7 @@ public class TreeProcessor {
 		return prompt;
 	}
 
-	private static int findType(CommonTree ast) {
+	static int findType(CommonTree ast) {
 		int type = Token.INVALID_TOKEN_TYPE;
 		for (Object child : ast.getChildren()) {
 			CommonTree option = (CommonTree) child;
@@ -569,7 +572,7 @@ public class TreeProcessor {
 		return switch (graph.nodes().get(nodeName)) {
 		case null -> null;
 		case KconfigUnknownNode placeholder -> placeholder;
-		default -> throw new IllegalStateException("Tried to reprocess configuration symbol! Check " + nodeName);
+		default -> throw new IllegalStateException(nodeName + " is defined more than once. This is only supported for symbols");
 		};
 	}
 
