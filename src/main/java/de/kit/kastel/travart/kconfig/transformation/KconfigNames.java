@@ -28,6 +28,7 @@ import org.logicng.formulas.Formula;
 
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 /**
@@ -56,16 +57,16 @@ public final class KconfigNames {
 	private final Map<String, String> changed = new HashMap<>();
 
 	/**
-	 * Finds a name for all symbols and choices of a model. Menus keep their name,
-	 * because it is a text in Kconfig.
+	 * Finds a name for all symbols and choices of a model. Menus and choices without
+	 * a name in Kconfig are not changed.
 	 *
 	 * @param replacement replaces every character that is not allowed
 	 */
 	public KconfigNames(final KconfigGraph graph, final String replacement) {
 		List<String> names = graph.nodes().values().stream().filter(KconfigPrompts::canHavePrompt)
-				.map(KconfigNode::getName).toList();
+				.filter(n -> !(n instanceof KconfigChoice choice) || choice.isNamed()).map(KconfigNode::getName).toList();
 		// A valid name is never changed, also if another name would be the same afterwards
-		Set<String> used = new HashSet<>(names);
+		Set<String> used = new HashSet<>(graph.nodes().keySet());
 		// Sorted, so that the numbers are always the same
 		names.stream().filter(n -> !isValid(n)).sorted().forEach(name -> {
 			String base = INVALID_CHARACTER.matcher(name).replaceAll(replacement);

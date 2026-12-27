@@ -56,7 +56,7 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.4: Menu
 > Let $m$ be a menu.\
-> Then one abstract feature with the name of $m$ is created. The symbols of $m$ are created in an optional group below it. A menu without `depends on` is always there, so its feature is mandatory.\
+> Then one abstract feature is created. Its name is the text of $m$ (rule 2.1.7). The symbols of $m$ are created in an optional group below it. A menu without `depends on` is always there, so its feature is mandatory.\
 > E.g., the Kconfig file:
 > ```kconfig
 > menu "Network"
@@ -78,7 +78,7 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.5: Bool Choice
 > Let $c$ be a bool choice.\
-> Then one abstract feature with the name of $c$ is created. The symbols of $c$ are created below it in
+> Then one abstract feature is created. It has the name of $c$, or its prompt if $c$ has no name (rule 2.1.7). The symbols of $c$ are created below it in
 > - an alternative group, because exactly one symbol has to be selected
 > - a group with the cardinality `[0..1]`, when $c$ has the line `optional`
 >
@@ -124,7 +124,7 @@ The rules for the transformation are the following:
 > ```
 
 > ## Rule 2.1.6: Tristate Choice
-> Let $c$ be a tristate choice.\
+> Let $c$ be a tristate choice. Without an own type, a choice has the type of its first symbol.\
 > In Kconfig, either one symbol has the value `y`, or any number of symbols has the value `m`.\
 > Therefore, rule 2.1.5 is applied with an or group instead of an alternative group, and with `[0..n]` instead of `[0..1]`, where $n$ is the number of symbols.\
 > When $c$ has a `depends on`, two constraints are added: at most one symbol is `active`, and $c$ is `active` exactly if one of its symbols is.\
@@ -161,6 +161,44 @@ The rules for the transformation are the following:
 >     CH.active <=> X.active | Y.active
 > ```
 > The current UVL library does not accept the first constraint when the model is read from a file.
+
+> ## Rule 2.1.7: Name of a Menu or Choice
+> A menu has no name in Kconfig, and most choices do not have one either.\
+> Then the feature gets the text of the menu or the prompt of the choice as name. A choice without a prompt is called `choice`.
+> - The characters `.` and `"` are not allowed in UVL names. They are replaced by `_`
+> - If a symbol, the root or another menu or choice already has this name, `_2`, `_3` etc. is added
+>
+> When the name of a menu was changed, its text is stored in the attribute `prompt`. For a choice, this attribute is always there.\
+> When a choice has a name in Kconfig, ROUNDTRIP adds the attribute `named true`, so that the way back writes it again.\
+> E.g., the Kconfig file:
+> ```kconfig
+> menu "Linux 2.6"
+>
+> choice
+>     prompt "Memory policy"
+>
+>     config A
+>         bool "A"
+>
+>     config B
+>         bool "B"
+>
+> endchoice
+>
+> endmenu
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         mandatory
+>             "Linux 2_6" {abstract true, prompt 'Linux 2.6'}
+>                 mandatory
+>                     "Memory policy" {abstract true, prompt 'Memory policy'}
+>                         alternative
+>                             A {prompt 'A'}
+>                             B {prompt 'B'}
+> ```
 
 > ## Rule 2.2.1: Dependency on one Bool Symbol
 > Let $s$ be a symbol, choice or menu that is not inside of a menu or choice.\
@@ -505,12 +543,15 @@ The rules for the transformation are the following:
 > |`visible`|condition of the prompt|
 > |`default`|one `default` line for each value|
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
+> |`named`|choice with its name|
 > |`undefined`|nothing, the symbol was not defined before either|
 > |`undefinedSelect`|`select` of undefined symbols|
 >
 > A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out.
 >
 > When a condition in `ifBlock` is not a condition of the feature anymore, because the feature model was changed, the element is written without blocks, and its conditions with `depends on`.
+>
+> A choice without the attribute `named` is written without its name and with `prompt` instead of a type, e.g., `prompt "Memory policy"`. The type is only needed when it is not the one of all symbols in the choice, or when there is no prompt. If another element depends on the choice, the name is written too, because this is not possible without it. The attribute `prompt` of a menu is its text.
 >
 > A choice contains only symbols. The transformation stops with a `NotSupportedVariabilityTypeException` for:
 > - an or group without a tristate feature
@@ -527,7 +568,7 @@ Lost without a message:
 Stops with an error:
 - `int`, `hex` and `string` symbols with `depends on`
 - Comparisons other than `A=n` and `A!=n`, and the constant `m`
-- Choices without a name, and symbols that are defined twice
+- Symbols that are defined twice
 - `imply`, `visible if`, `option modules` and `source`
 
 Other known problems:

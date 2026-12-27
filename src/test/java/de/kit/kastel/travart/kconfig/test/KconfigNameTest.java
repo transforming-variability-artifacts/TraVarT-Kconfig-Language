@@ -111,7 +111,7 @@ class KconfigNameTest {
 	void choice() throws Exception {
 		FeatureModel model = read("features\n\t\"R+\"\n\t\talternative\n\t\t\t\"A+\"\n\t\t\t\"B+\"\n");
 		String kconfig = write(model, new KconfigModelOneWayTransformer());
-		assertTrue(kconfig.contains("choice ALT_0_R_\n\tbool \"ALT_0_R+\"\n"), kconfig);
+		assertTrue(kconfig.contains("choice\n\tprompt \"ALT_0_R+\"\n"), kconfig);
 		assertEquals(Set.of(Set.of("R_", "A_"), Set.of("R_", "B_")), KconfigConfigurations.of(kconfig));
 	}
 

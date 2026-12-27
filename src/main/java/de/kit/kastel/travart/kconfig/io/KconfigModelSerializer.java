@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -54,8 +55,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 			if (node instanceof KconfigMenuNode menuNode) {
 				switch (node) {
 				case KconfigBooleanChoice bc:
-					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");					
-					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
+					writer.append("\t".repeat(tabulation) + writeName(bc) + "\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt(typeOf(bc, "bool"), node) + "\n");
 					writeDefaults(node, writer, tabulation+1);
 					writeOptional(bc, writer, tabulation+1);
 					processDependencies(km, bc, writer, tabulation+1);
@@ -63,8 +64,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					writer.append("\t".repeat(tabulation) + "endchoice\n\n");
 					break;
 				case KconfigTristateChoice tc:
-					writer.append("\t".repeat(tabulation) + "choice " + node.getName() + "\n");
-					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("tristate", node) + "\n");
+					writer.append("\t".repeat(tabulation) + writeName(tc) + "\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt(typeOf(tc, "tristate"), node) + "\n");
 					writeDefaults(node, writer, tabulation+1);
 					writeOptional(tc, writer, tabulation+1);
 					processDependencies(km, tc, writer, tabulation+1);
@@ -76,7 +77,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					break;
 				default:
 					LOGGER.debug("Matched default case for KconfigMenuNode, hoping for actual menu block...");
-					writer.append("\t".repeat(tabulation) + "menu " + quote(node.getName()) + "\n");
+					writer.append("\t".repeat(tabulation) + "menu " + quote(Objects.requireNonNullElse(node.getPrompt(), node.getName())) + "\n");
 					processDependencies(km, menuNode, writer, tabulation+1);
 					writeAll(km, writer, getDefinitionOrder(menuNode.getSubgraph(km)), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endmenu\n\n");
@@ -176,6 +177,20 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 		if (choice.isOptional()) {
 			writer.append("\t".repeat(tabulation) + "optional\n");
 		}
+	}
+
+	private static String writeName(KconfigChoice choice) {
+		return choice.isNamed() ? "choice " + choice.getName() : "choice";
+	}
+
+	/**
+	 * Without an own type, a choice has the type of its first symbol. Linux only
+	 * allows this form.
+	 */
+	private static String typeOf(KconfigChoice choice, String type) {
+		boolean isClear = choice.getContents().stream()
+				.allMatch(s -> (choice instanceof KconfigTristateChoice) == (s instanceof KconfigTristateNode));
+		return !choice.isNamed() && choice.getPrompt() != null && isClear ? "prompt" : type;
 	}
 
 	/**

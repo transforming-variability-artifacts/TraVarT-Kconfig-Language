@@ -25,6 +25,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 public abstract class KconfigChoice extends KconfigMenuNode {
 
 	private boolean optional = false;
+	private boolean named = false;
 
 	protected KconfigChoice(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
@@ -40,6 +41,19 @@ public abstract class KconfigChoice extends KconfigMenuNode {
 
 	public void setOptional(boolean optional) {
 		this.optional = optional;
+	}
+
+	/**
+	 * Returns whether the name is written in the Kconfig file. Most choices do not
+	 * have one, and Linux does not allow it anymore. Then {@link #getName()} is only
+	 * used in the model.
+	 */
+	public boolean isNamed() {
+		return named;
+	}
+
+	public void setNamed(boolean named) {
+		this.named = named;
 	}
 
 	/**

@@ -73,7 +73,7 @@ The rules for the transformation are the following. For models that come from Kc
 
 > ## Rule 1.1.4: Alternative Group
 > Let $G$ be the $i$-th alternative group of the feature $p$, starting with 0.\
-> Then one choice with the name `ALT_i_p` is created. It depends on $p$ and contains the symbols of all features in $G$.\
+> Then one choice with the prompt `ALT_i_p` is created. It depends on $p$ and contains the symbols of all features in $G$. It has no name and no type, because Linux does not allow them anymore. Its type is the one of its first symbol, so it is a bool choice.\
 > A group with the cardinality `[0..1]` is transformed in the same way, and the choice gets the line `optional`.\
 > E.g., the feature model:
 > ```uvl
@@ -89,8 +89,8 @@ The rules for the transformation are the following. For models that come from Kc
 >     bool
 >     default y
 >
-> choice ALT_0_Root
->     bool "ALT_0_Root"
+> choice
+>     prompt "ALT_0_Root"
 >     depends on Root
 >
 >     config A
@@ -154,8 +154,8 @@ The rules for the transformation are the following. For models that come from Kc
 >     bool
 >     default y
 >
-> choice ALT_0_Root
->     bool "ALT_0_Root"
+> choice
+>     prompt "ALT_0_Root"
 >     depends on Root
 >
 >     config A
@@ -172,7 +172,7 @@ The rules for the transformation are the following. For models that come from Kc
 > ```
 
 > ## Rule 1.1.7: Names
-> In Kconfig, the name of a symbol or choice contains only the letters `A` to `Z` and `a` to `z`, digits and `_`. The words of the Kconfig language (e.g., `if` or `select`) and the values `y`, `n` and `m` are not allowed either.\
+> In Kconfig, the name of a symbol contains only the letters `A` to `Z` and `a` to `z`, digits and `_`. The words of the Kconfig language (e.g., `if` or `select`) and the values `y`, `n` and `m` are not allowed either.\
 > Let $f$ be a feature with another name. Then:
 > - Every character that is not allowed is replaced by `_`
 > - `_` is added to a word of the Kconfig language
@@ -205,7 +205,7 @@ The rules for the transformation are the following. For models that come from Kc
 >     depends on LHS_RHS
 > ```
 > The replacement `_` is the constant `DEFAULT_REPLACEMENT` in `KconfigNames`. For a single transformation, it can be given to the constructor, e.g., `new KconfigModelOneWayTransformer("X")`. It has to be valid in a Kconfig name.\
-> ROUNDTRIP does the same for symbols and choices. A menu keeps its name, because this is a text.
+> ROUNDTRIP does the same for symbols, and for choices with a name. Menus and all other choices keep their name, because it is only a text.
 
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
@@ -439,7 +439,7 @@ Lost with a warning in the log:
 Lost without a message:
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Types: an Integer, Real or String feature becomes a bool symbol
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
 
 Stops with an error:
 - Constraints with numbers or texts

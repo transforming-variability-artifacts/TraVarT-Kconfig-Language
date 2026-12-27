@@ -51,6 +51,8 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 public class TreeProcessor {
 
 	private static final Logger LOGGER = LogManager.getLogger();
+
+	private NamesFromTexts namesFromTexts;
 	
 	private final FormulaFactory factory = new FormulaFactory();
 	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
@@ -70,6 +72,9 @@ public class TreeProcessor {
 	}
 
 	public void processAST(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
+		if (namesFromTexts == null) {
+			namesFromTexts = new NamesFromTexts(ast);
+		}
 		if (null == ast.getParent()) {
 			// This is the root of our parse tree. Traverse through the children
 			// With only one statement in the file, the root is this statement itself
@@ -176,8 +181,12 @@ public class TreeProcessor {
 
 	private void processMenu(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		// Handling of placeholders shouldn't be necessary for menu blocks
-		String nodeName = ast.getChild(0).getText();
+		String text = ast.getChild(0).getText();
+		String nodeName = namesFromTexts.create(text);
 		KconfigMenuNode cs = new KconfigMenuNode(nodeName, enclosingNode);
+		if (!nodeName.equals(text)) {
+			cs.setPrompt(text);
+		}
 		addIfBlocks(cs);
 		Deque<Tree> ifBlocksOutside = ifBlocks;
 		ifBlocks = new ArrayDeque<>();
@@ -201,18 +210,18 @@ public class TreeProcessor {
 	}
 
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
-		String nodeName = ast.getChild(0).getText();
+		boolean isNamed = ast.getChild(0).getType() == LKCParser.WORD;
+		String nodeName = isNamed ? ast.getChild(0).getText()
+				: namesFromTexts.create(Objects.requireNonNullElse(findPrompt(ast), ast.getText()));
 		String prompt = null;
 		String promptCondition = null;
 		List<String> defaults = new ArrayList<>();
 		Deque<String> symbolsBefore = new ArrayDeque<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
-		KconfigChoice cs = switch (findType(ast)) {
-		case LKCParser.BOOL, LKCParser.BOOLEAN -> new KconfigBooleanChoice(nodeName, enclosingNode);
-		case LKCParser.TRISTATE -> new KconfigTristateChoice(nodeName, enclosingNode);
-		default -> null;
-		};
+		KconfigChoice cs = findTypeOfChoice(ast) == LKCParser.TRISTATE ? new KconfigTristateChoice(nodeName, enclosingNode)
+				: new KconfigBooleanChoice(nodeName, enclosingNode);
+		cs.setNamed(isNamed);
 		addIfBlocks(cs);
 		Deque<Tree> ifBlocksOutside = ifBlocks;
 		ifBlocks = new ArrayDeque<>();
@@ -254,18 +263,15 @@ public class TreeProcessor {
 				break;
 			}
 		}
-		if (Objects.nonNull(cs)) {
-			cs.setPrompt(prompt);
-			cs.setPromptCondition(promptCondition);
-			cs.setDefaults(defaults);
-		}
+		cs.setPrompt(prompt);
+		cs.setPromptCondition(promptCondition);
+		cs.setDefaults(defaults);
 		ifBlocks = ifBlocksOutside;
-		if (Objects.nonNull(placeholder) && Objects.nonNull(cs)) {
+		if (Objects.nonNull(placeholder)) {
 			redirectDependencies(placeholder, cs);
 		}
 		if (immediateEnclosure) enclosingNode.addContent(cs);
-		// Without a node for its type, the symbol is as good as not defined
-		graph.nodes().put(nodeName, Objects.nonNull(cs) ? cs : placeholder);
+		graph.nodes().put(nodeName, cs);
 	}
 
 	private void processChoiceContent(CommonTree statement, KconfigChoice choice, Deque<String> symbolsBefore,
@@ -409,6 +415,43 @@ public class TreeProcessor {
 	 * @return the token of the last type option, or {@link Token#INVALID_TOKEN_TYPE}
 	 *         if there is no supported type
 	 */
+	/** Without an own type, a choice has the type of its first symbol. */
+	private static int findTypeOfChoice(CommonTree choice) {
+		int type = findType(choice);
+		return type == Token.INVALID_TOKEN_TYPE ? findTypeOfFirstSymbol(choice.getChildren()) : type;
+	}
+
+	private static int findTypeOfFirstSymbol(List<?> statements) {
+		for (Object child : statements) {
+			CommonTree statement = (CommonTree) child;
+			int type = switch (statement.getType()) {
+			case LKCParser.CONFIG -> findType(statement);
+			case LKCParser.IF -> findTypeOfFirstSymbol(contentOfIf(statement));
+			default -> Token.INVALID_TOKEN_TYPE;
+			};
+			if (type != Token.INVALID_TOKEN_TYPE) {
+				return type;
+			}
+		}
+		return Token.INVALID_TOKEN_TYPE;
+	}
+
+	/** Returns the prompt of a symbol or choice, or null if there is none. */
+	private static String findPrompt(CommonTree ast) {
+		String prompt = null;
+		for (Object child : ast.getChildren()) {
+			CommonTree option = (CommonTree) child;
+			boolean canHavePrompt = switch (option.getType()) {
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.PROMPT -> true;
+			default -> false;
+			};
+			if (canHavePrompt && readPrompt(option) != null) {
+				prompt = readPrompt(option);
+			}
+		}
+		return prompt;
+	}
+
 	private static int findType(CommonTree ast) {
 		int type = Token.INVALID_TOKEN_TYPE;
 		for (Object child : ast.getChildren()) {

@@ -71,6 +71,8 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	private static final String SELECT_MARKER = "hasSelectDep";
 
+	private static final String NAMED_ATTRIBUTE = "named";
+
 	private static final String ROOT_NODE_NAME = "Kconfig";
 	
 	private static final Set<GroupType> CHOICE_GROUPS = EnumSet.of(GroupType.ALTERNATIVE, GroupType.OR,
@@ -175,6 +177,8 @@ public class KconfigModelTwoWayGraphTransformer {
 		if (isRoundTrip) {
 			KconfigUndefinedSymbols.addTo(fm, model.getInnerGraph());
 			graph.nodes().values().forEach(n -> KconfigIfBlocks.addToFeature(n, TraVarTUtils.getFeature(fm, n.getName())));
+			graph.nodes().values().stream().filter(n -> n instanceof KconfigChoice choice && choice.isNamed())
+					.forEach(n -> TraVarTUtils.addAttribute(TraVarTUtils.getFeature(fm, n.getName()), NAMED_ATTRIBUTE, true));
 		}
 		return fm;
 	}
@@ -416,10 +420,18 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		KconfigContainerRules.readFrom(model, kmodel.getInnerGraph(), f);
 		KconfigUndefinedSymbols.readSelects(model, kmodel.getInnerGraph(), f);
+		nameChoicesInConditions(kmodel.getInnerGraph());
 		new KconfigNames(kmodel.getInnerGraph(), nameReplacement).rename(kmodel.getInnerGraph());
 		// Finalize model
 		kmodel.getInnerGraph().nodes().values().forEach(KconfigNode::close);
 		return kmodel;
+	}
+
+	/** Another element can only depend on a choice that has a name in Kconfig. */
+	private static void nameChoicesInConditions(KconfigGraph graph) {
+		graph.dependencies().keySet().stream().flatMap(n -> graph.dependencies().get(n).stream())
+				.flatMap(d -> TreeProcessor.extractNodes(d.getLeft(), graph).stream())
+				.filter(KconfigChoice.class::isInstance).map(KconfigChoice.class::cast).forEach(c -> c.setNamed(true));
 	}
 
 	private static KconfigChoice createChoice(Feature feature, Group group, KconfigMenuNode enclosing)
@@ -443,6 +455,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		KconfigChoice choice = isBool ? new KconfigBooleanChoice(name, enclosing)
 				: new KconfigTristateChoice(name, enclosing);
 		choice.setOptional(group.GROUPTYPE == GroupType.GROUP_CARDINALITY);
+		choice.setNamed(Boolean.TRUE.equals(TraVarTUtils.getAttributeValue(feature, NAMED_ATTRIBUTE)));
 		return choice;
 	}
 
@@ -487,6 +500,9 @@ public class KconfigModelTwoWayGraphTransformer {
 				for (Feature feat : group.getFeatures()) {
 					menu.addContent(processFeature(feat, menu, graph));
 				}
+			}
+			if (TraVarTUtils.containsAttribute(current, KconfigPrompts.PROMPT_ATTRIBUTE)) {
+				menu.setPrompt(KconfigPrompts.fromFeature(current));
 			}
 			node = menu;
 		} else {
