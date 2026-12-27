@@ -97,6 +97,8 @@ public class KconfigModelTwoWayGraphTransformer {
 	public static FeatureModel processGraph(KconfigModel model, boolean isRoundTrip) {
 		KconfigGraph graph = isRoundTrip ? KconfigUndefinedSymbols.removeSelects(model.getInnerGraph())
 				: KconfigUndefinedSymbols.replace(model.getInnerGraph());
+		KconfigUnmetDependencies.find(graph).forEach(text -> LOGGER.warn(
+				"Error in the Kconfig file: {}. The feature model only allows it if both are met", text));
 		// Initialize factory
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		FormulaFactory ffactory = new FormulaFactory();

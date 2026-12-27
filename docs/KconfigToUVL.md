@@ -337,6 +337,8 @@ The rules for the transformation are the following:
 > constraints
 >     B => A & (!A | C)
 > ```
+>
+> In Kconfig, `select t` switches $t$ on even if the `depends on` of $t$ is not met. This is an error in the Kconfig file, and Linux reports it as "unmet direct dependencies". The feature model treats it as an error too: $s$ can only be selected when the `depends on` of $t$ is met. A solver checks where this can happen, and a warning is logged for each of these symbols, e.g., `A depends on D, but is also selected by B` (class `KconfigUnmetDependencies`). ROUNDTRIP writes the same lines as in the original file again.
 
 > ## Rule 2.2.5: Condition of a Choice or Menu
 > Let $c$ be a choice or menu that is not always there. This is the case when
@@ -666,5 +668,4 @@ Stops with an error:
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect
 - `menuconfig` is treated like `config`
-- `select` switches a symbol on in Kconfig even if its `depends on` is not met. The UVL model does not allow this combination
 - A symbol without a prompt that has `depends on n` loses this line and its default values on the way back. The configurations stay the same

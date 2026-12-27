@@ -216,7 +216,7 @@ final class KconfigContainerRules {
 	}
 
 	/** Returns when one of the other symbols selects this symbol. */
-	private static Formula selectedBy(KconfigNode symbol, KconfigGraph graph, FormulaFactory f) {
+	static Formula selectedBy(KconfigNode symbol, KconfigGraph graph, FormulaFactory f) {
 		List<Formula> selecting = new ArrayList<>();
 		for (KconfigNode other : graph.nodes().values()) {
 			graph.dependencies().get(other).stream().filter(MutablePair::getRight)
@@ -253,7 +253,7 @@ final class KconfigContainerRules {
 	}
 
 	/** The <code>depends on</code> lines of a node. */
-	private static List<Formula> conditions(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
+	static List<Formula> conditions(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
 		return graph.dependencies().get(node).stream().filter(d -> !d.getRight()).map(d -> f.importFormula(d.getLeft()))
 				.distinct().collect(Collectors.toCollection(ArrayList::new));
 	}
