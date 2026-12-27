@@ -21,10 +21,22 @@ import com.google.common.eventbus.EventBus;
 import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWayGraphTransformer;
 import de.vill.model.FeatureModel;
 
 public class KconfigModelOneWayTransformer implements IModelTransformer<KconfigModel> {
+
+	private final String nameReplacement;
+
+	public KconfigModelOneWayTransformer() {
+		this(KconfigNames.DEFAULT_REPLACEMENT);
+	}
+
+	/** @param nameReplacement replaces every character of a UVL name that is not allowed in Kconfig */
+	public KconfigModelOneWayTransformer(final String nameReplacement) {
+		this.nameReplacement = KconfigNames.checkReplacement(nameReplacement);
+	}
 
 	@Override
 	public FeatureModel transform(final KconfigModel model, final String modelName, final STRATEGY level, boolean intermediate)
@@ -36,13 +48,13 @@ public class KconfigModelOneWayTransformer implements IModelTransformer<KconfigM
 	@Override
 	public KconfigModel transform(final FeatureModel model, final String modelName, final STRATEGY level, boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
-		var transformer = new KconfigModelOneWayGraphTransformer();
+		var transformer = new KconfigModelOneWayGraphTransformer(nameReplacement);
 		return transformer.processToGraph(model);
 	}
 	
 	public KconfigModel transform(final FeatureModel model, final String modelName, EventBus emitTo, Level verbosity)
 			throws NotSupportedVariabilityTypeException {
-		var transformer = new KconfigModelOneWayGraphTransformer(emitTo, verbosity);
+		var transformer = new KconfigModelOneWayGraphTransformer(emitTo, verbosity, nameReplacement);
 		return transformer.processToGraph(model);
 	}
 }

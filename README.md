@@ -35,7 +35,7 @@ In short:
 
 |UVL|Kconfig|
 |--------|-------|
-|Feature|`config` with `bool`|
+|Feature|`config` with `bool`. In its name, characters that Kconfig does not allow are replaced by `_`|
 |Attribute `prompt`|Text shown to the user, `bool "Text"`|
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|

@@ -14,9 +14,11 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model.nodes.menu;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -54,6 +56,13 @@ public class KconfigMenuNode extends KconfigNode {
 	 */
 	public void addContent(KconfigNode node) {
 		contents.add(Objects.requireNonNull(node));
+	}
+
+	/** Has to be called after nodes in this menu got a new name, because the set finds them by name. */
+	public void updateContents() {
+		List<KconfigNode> nodes = new ArrayList<>(contents);
+		contents.clear();
+		contents.addAll(nodes);
 	}
 
 	/**

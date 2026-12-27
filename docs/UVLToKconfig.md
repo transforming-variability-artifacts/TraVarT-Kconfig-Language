@@ -171,6 +171,42 @@ The rules for the transformation are the following. For models that come from Kc
 >     depends on A
 > ```
 
+> ## Rule 1.1.7: Names
+> In Kconfig, the name of a symbol or choice contains only the letters `A` to `Z` and `a` to `z`, digits and `_`. The words of the Kconfig language (e.g., `if` or `select`) and the values `y`, `n` and `m` are not allowed either.\
+> Let $f$ be a feature with another name. Then:
+> - Every character that is not allowed is replaced by `_`
+> - `_` is added to a word of the Kconfig language
+> - If the new name is already used, `_2`, `_3` etc. is added. A valid name is never changed
+>
+> The new name is used in all conditions. Without the attribute `prompt`, the prompt shows the original name (rule 1.1.1). A feature with this attribute and a mandatory feature lose it. All changed names are written to the log.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         optional
+>             "LHS/RHS"
+>             select
+> constraints
+>     select => "LHS/RHS"
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config LHS_RHS
+>     bool "LHS/RHS"
+>     depends on Root
+>
+> config select_
+>     bool "select"
+>     depends on Root
+>     depends on LHS_RHS
+> ```
+> The replacement `_` is the constant `DEFAULT_REPLACEMENT` in `KconfigNames`. For a single transformation, it can be given to the constructor, e.g., `new KconfigModelOneWayTransformer("X")`. It has to be valid in a Kconfig name.\
+> ROUNDTRIP does the same for symbols and choices. A menu keeps its name, because this is a text.
+
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
 > Then the symbol of $a$ gets the line `depends on Y`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.7 describe all other cases.\
@@ -412,4 +448,3 @@ Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit
 - A model without any valid configuration still has configurations in Kconfig. A warning is logged
 - The prompt of the root, of mandatory features and of features that follow others is lost
-- Feature names with characters such as `+` or `-` are not valid in Kconfig

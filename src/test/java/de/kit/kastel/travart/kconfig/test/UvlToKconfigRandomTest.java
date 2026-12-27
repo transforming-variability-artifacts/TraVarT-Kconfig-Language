@@ -22,9 +22,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -33,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
+import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.vill.model.FeatureModel;
 
@@ -52,22 +56,31 @@ class UvlToKconfigRandomTest {
 	private static final int MAX_FEATURES = 9;
 
 	/**
-	 * Of these, 8 models have no valid configuration at all, and 3 contain names that
-	 * are not valid in Kconfig. Lower the number if a fix makes more models correct.
+	 * These models have no valid configuration at all. Kconfig always has one, so they
+	 * cannot be correct.
 	 */
-	private static final int KNOWN_WRONG_MODELS = 11;
+	private static final int KNOWN_WRONG_MODELS = 8;
 
 	private static boolean isCorrect(File file) throws Exception {
 		FeatureModel model = new UVLDeserializer().deserializeFromFile(file);
 		Collection<Set<String>> configurations;
+		Map<String, String> uvlNames = new HashMap<>();
 		try {
-			String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model));
+			KconfigModel result = new KconfigModelOneWayTransformer().transform(model);
+			for (String name : model.getFeatureMap().keySet()) {
+				// A name that is still missing is a word of the Kconfig language
+				String valid = name.replaceAll("\\W", "_");
+				uvlNames.put(result.getNodeNames().contains(valid) ? valid : valid + "_", name);
+			}
+			String kconfig = new KconfigModelSerializer().serialize(result);
 			configurations = KconfigConfigurations.random(kconfig, CONFIGURATIONS_PER_MODEL,
 					new Random(file.getName().hashCode()));
 		} catch (IllegalStateException | IllegalArgumentException e) {
 			return false; // Dependency loop, found by the plugin or by the test
 		}
-		return configurations.stream().allMatch(c -> UvlConfigurations.isValid(model, c));
+		return configurations.stream()
+				.map(c -> c.stream().map(n -> uvlNames.getOrDefault(n, n)).collect(Collectors.toSet()))
+				.allMatch(c -> UvlConfigurations.isValid(model, c));
 	}
 
 	/** Adds a feature with up to two random groups. */

@@ -53,6 +53,7 @@ import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigUndefinedSymbols;
@@ -377,7 +378,8 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 	}
 
-	public static KconfigModel processToGraph(FeatureModel model) throws NotSupportedVariabilityTypeException {
+	/** @param nameReplacement replaces every character of a name that is not allowed in Kconfig */
+	public static KconfigModel processToGraph(FeatureModel model, String nameReplacement) throws NotSupportedVariabilityTypeException {
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		String factoryId = (String) TraVarTUtils.getAttributeValue(root, "factoryId");
@@ -388,8 +390,6 @@ public class KconfigModelTwoWayGraphTransformer {
 		KconfigModelImpl kmodel = new KconfigModelImpl(factoryId, modelName);
 		kmodel.setSourceFile((String) TraVarTUtils.getAttributeValue(root, "sourceFile"));
 		processFeature(root, null, kmodel.getInnerGraph());
-		// Finalize model
-		kmodel.getInnerGraph().nodes().values().forEach(KconfigNode::close);
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
 		for (ImplicationConstraint ccc : TraVarTUtils.getOwnConstraints(model).stream()
 				.filter(c -> !promptConstraints.contains(c))
@@ -416,6 +416,9 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		KconfigContainerRules.readFrom(model, kmodel.getInnerGraph(), f);
 		KconfigUndefinedSymbols.readSelects(model, kmodel.getInnerGraph(), f);
+		new KconfigNames(kmodel.getInnerGraph(), nameReplacement).rename(kmodel.getInnerGraph());
+		// Finalize model
+		kmodel.getInnerGraph().nodes().values().forEach(KconfigNode::close);
 		return kmodel;
 	}
 

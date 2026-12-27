@@ -49,6 +49,7 @@ import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group.GroupType;
@@ -86,6 +87,8 @@ final class KconfigConstraintPlacement {
 
 	private final KconfigGraph graph;
 	private final FormulaFactory f;
+	/** Only needed for texts, the symbols are renamed later. */
+	private final KconfigNames names;
 	private final FeatureDecisions decisions;
 	/** The clauses, each one at its last unit. */
 	private final Map<Unit, Set<Set<Literal>>> clauses = new LinkedHashMap<>();
@@ -107,8 +110,10 @@ final class KconfigConstraintPlacement {
 	}
 
 	/** @param ignored constraints that do not have to be written */
-	KconfigConstraintPlacement(FeatureModel model, KconfigGraph graph, Set<Constraint> ignored, FormulaFactory f) {
+	KconfigConstraintPlacement(FeatureModel model, KconfigGraph graph, Set<Constraint> ignored, KconfigNames names,
+			FormulaFactory f) {
 		this.graph = graph;
+		this.names = names;
 		this.f = f;
 		List<Formula> constraints = TraVarTUtils.getOwnConstraints(model).stream().filter(c -> !ignored.contains(c))
 				.map(c -> TraVarTUtils.buildFormulaFromConstraint(c, f)).filter(this::hasOnlySymbols).toList();
@@ -499,15 +504,15 @@ final class KconfigConstraintPlacement {
 	}
 
 	/** The symbol is selected exactly if the condition is met, the user cannot change it. */
-	private static void follow(KconfigNode symbol, Formula when) {
+	private void follow(KconfigNode symbol, Formula when) {
 		symbol.setPrompt(null);
 		symbol.setPromptCondition(null);
-		symbol.setDefaults(List.of("y if " + KconfigExpressions.write(when.nnf())));
+		symbol.setDefaults(List.of("y if " + KconfigExpressions.write(names.rename(when.nnf()))));
 	}
 
 	/** The user can only change the symbol if the condition is not met. Otherwise it is selected. */
-	private static void switchOn(KconfigNode symbol, Formula when) {
-		String canBeChanged = KconfigExpressions.write(when.negate().nnf());
+	private void switchOn(KconfigNode symbol, Formula when) {
+		String canBeChanged = KconfigExpressions.write(names.rename(when.negate().nnf()));
 		if (symbol.getPrompt() != null && symbol.getPromptCondition() == null) {
 			symbol.setPromptCondition(canBeChanged);
 			symbol.setDefaults(List.of("y"));
@@ -517,7 +522,7 @@ final class KconfigConstraintPlacement {
 		if (symbol.getPromptCondition() != null) {
 			symbol.setPromptCondition("(" + symbol.getPromptCondition() + ") && (" + canBeChanged + ")");
 		}
-		List<String> defaults = new ArrayList<>(List.of("y if " + KconfigExpressions.write(when.nnf())));
+		List<String> defaults = new ArrayList<>(List.of("y if " + KconfigExpressions.write(names.rename(when.nnf()))));
 		defaults.addAll(symbol.getDefaults());
 		symbol.setDefaults(defaults);
 	}

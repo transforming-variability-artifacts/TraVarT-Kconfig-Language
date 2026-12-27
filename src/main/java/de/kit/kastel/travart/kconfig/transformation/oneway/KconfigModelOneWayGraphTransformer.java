@@ -43,6 +43,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
@@ -57,21 +58,22 @@ public class KconfigModelOneWayGraphTransformer {
 	
 	private final EventBus emitTo;
 	private final Level verbosity;
+	private final String nameReplacement;
 	
 	private static final Logger LOGGER = LogManager.getLogger();
 
 	// FIXME Use some wrapper class with bus+verbosity instead of explicitly giving access to the bus?
-	protected KconfigModelOneWayGraphTransformer(EventBus bus, Level verbosity) {
+	protected KconfigModelOneWayGraphTransformer(EventBus bus, Level verbosity, String nameReplacement) {
 		emitTo = bus;
 		this.verbosity = verbosity;
+		this.nameReplacement = nameReplacement;
 	}
 
 	// FIXME Maybe use some mock bus class?
 	// Because we use the wrapper method "post", it's not an issue if the bus is set to `null`
 	// This is required for the non-benchmarking KconfigOneWayTransformer
-	protected KconfigModelOneWayGraphTransformer() {
-		emitTo = null;
-		this.verbosity = null;
+	protected KconfigModelOneWayGraphTransformer(String nameReplacement) {
+		this(null, null, nameReplacement);
 	}
 
 	/***
@@ -101,7 +103,9 @@ public class KconfigModelOneWayGraphTransformer {
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
 		// These constraints only repeat the conditions of the prompts
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
-		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, f).write();
+		KconfigNames names = new KconfigNames(kmodel.getInnerGraph(), nameReplacement);
+		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, names, f).write();
+		names.rename(kmodel.getInnerGraph());
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
 		}

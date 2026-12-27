@@ -17,9 +17,21 @@ package de.kit.kastel.travart.kconfig.transformation.roundtrip;
 import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.vill.model.FeatureModel;
 
 public class KconfigModelRoundtripTransformer implements IModelTransformer<KconfigModel> {
+
+	private final String nameReplacement;
+
+	public KconfigModelRoundtripTransformer() {
+		this(KconfigNames.DEFAULT_REPLACEMENT);
+	}
+
+	/** @param nameReplacement replaces every character of a UVL name that is not allowed in Kconfig */
+	public KconfigModelRoundtripTransformer(final String nameReplacement) {
+		this.nameReplacement = KconfigNames.checkReplacement(nameReplacement);
+	}
 
 	@Override
 	public FeatureModel transform(KconfigModel model, String modelName, STRATEGY level, boolean intermediate)
@@ -30,6 +42,6 @@ public class KconfigModelRoundtripTransformer implements IModelTransformer<Kconf
 	@Override
 	public KconfigModel transform(FeatureModel model, String modelName, STRATEGY level, boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
-		return KconfigModelTwoWayGraphTransformer.processToGraph(model);
+		return KconfigModelTwoWayGraphTransformer.processToGraph(model, nameReplacement);
 	}
 }
