@@ -45,6 +45,9 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigHexNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigStringNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 
 // TODO: Refactor into KconfigPostProcessor
@@ -134,7 +137,6 @@ public class TreeProcessor {
 	 * because it already depends on the menu or choice.
 	 */
 	private void addIfBlocks(KconfigNode node) {
-		// Int, hex and string symbols are not supported yet, there is no node for them
 		if (node != null && !ifBlocks.isEmpty()) {
 			ifBlocks.forEach(condition -> addDependency(node, KconfigExpressions.read(condition, factory), false));
 			node.setIfBlocks(ifBlocks.stream().map(KconfigExpressions::conditionToText).toList());
@@ -346,11 +348,15 @@ public class TreeProcessor {
 		String prompt = null;
 		String promptCondition = null;
 		List<String> defaults = new ArrayList<>();
+		List<String> ranges = new ArrayList<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
 		KconfigNode cs = switch (findType(ast)) {
 		case LKCParser.BOOL, LKCParser.BOOLEAN -> new KconfigBooleanNode(nodeName, enclosingNode);
 		case LKCParser.TRISTATE -> new KconfigTristateNode(nodeName, enclosingNode);
+		case LKCParser.INT -> new KconfigIntNode(nodeName, enclosingNode);
+		case LKCParser.HEX -> new KconfigHexNode(nodeName, enclosingNode);
+		case LKCParser.STRING -> new KconfigStringNode(nodeName, enclosingNode);
 		default -> null;
 		};
 		addIfBlocks(cs);
@@ -371,7 +377,7 @@ public class TreeProcessor {
 			case LKCParser.SELECT:
 				processDependency(cs, option, true);
 				break;
-			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE:
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.INT, LKCParser.HEX, LKCParser.STRING:
 				if (readPrompt(option) != null) {
 					prompt = readPrompt(option);
 					promptCondition = KconfigExpressions.readConditionText(option);
@@ -384,12 +390,18 @@ public class TreeProcessor {
 			case LKCParser.DEFAULT:
 				defaults.add(KconfigExpressions.toText(option));
 				break;
+			case LKCParser.RANGE:
+				ranges.add(KconfigExpressions.rangeToText(option));
+				break;
 			}
 		}
 		if (Objects.nonNull(cs)) {
 			cs.setPrompt(prompt);
 			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
+		}
+		if (cs instanceof KconfigIntNode number) {
+			number.setRanges(ranges);
 		}
 		if (Objects.nonNull(placeholder) && Objects.nonNull(cs)) {
 			redirectDependencies(placeholder, cs);
@@ -400,12 +412,12 @@ public class TreeProcessor {
 			}
 			// This call will NPE if enclosingNode is null
 			// TODO Rethrow as parse exception?
-			// Int, hex and string symbols are not supported yet, there is no node for them
+			// A symbol without a type has no node
 			if (Objects.nonNull(cs)) {
 				enclosingNode.addContent(cs);
 			}
 		}
-		// Without a node for its type, the symbol is as good as not defined
+		// Without a type, the symbol is as good as not defined
 		graph.nodes().put(nodeName, Objects.nonNull(cs) ? cs : placeholder);
 	}
 
@@ -457,10 +469,14 @@ public class TreeProcessor {
 		for (Object child : ast.getChildren()) {
 			CommonTree option = (CommonTree) child;
 			type = switch (option.getType()) {
-			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE -> option.getType();
+			case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.INT, LKCParser.HEX, LKCParser.STRING ->
+				option.getType();
 			case LKCParser.DEFAULT -> switch (option.getText()) {
 				case "def_bool" -> LKCParser.BOOL;
 				case "def_tristate" -> LKCParser.TRISTATE;
+				case "def_int" -> LKCParser.INT;
+				case "def_hex" -> LKCParser.HEX;
+				case "def_string" -> LKCParser.STRING;
 				default -> type;
 				};
 			default -> type;

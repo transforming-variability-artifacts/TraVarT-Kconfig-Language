@@ -50,6 +50,7 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group.GroupType;
@@ -115,7 +116,12 @@ final class KconfigConstraintPlacement {
 		this.graph = graph;
 		this.names = names;
 		this.f = f;
-		List<Formula> constraints = TraVarTUtils.getOwnConstraints(model).stream().filter(c -> !ignored.contains(c))
+		int comparisons = TraVarTUtils.getOwnConstraints(model).size()
+				- KconfigNumbersAndTexts.withoutComparisons(model).size();
+		if (comparisons > 0) {
+			LOGGER.warn("{} constraints with numbers or texts are left out", comparisons);
+		}
+		List<Formula> constraints = KconfigNumbersAndTexts.withoutComparisons(model).stream().filter(c -> !ignored.contains(c))
 				.map(c -> TraVarTUtils.buildFormulaFromConstraint(c, f)).filter(this::hasOnlySymbols).toList();
 		this.decisions = new FeatureDecisions(model, constraints, f);
 		decisions.features().stream().filter(x -> graph.nodes().containsKey(x.getFeatureName())).forEach(this::writeIfDecided);

@@ -14,16 +14,26 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model.nodes.value;
 
+import java.util.List;
 import java.util.Objects;
 
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
-// TODO Also implement KconfigHexNode
-// Right now, hex config symbols are parsed as integer confsyms
 public class KconfigIntNode extends KconfigValueNode<Integer> {
+
+	private List<String> ranges = List.of();
 
 	public KconfigIntNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
+	}
+
+	/** The <code>range</code> lines, for example <code>1 100 if A</code>. */
+	public List<String> getRanges() {
+		return ranges;
+	}
+
+	public void setRanges(final List<String> ranges) {
+		this.ranges = List.copyOf(ranges);
 	}
 
 	@Override

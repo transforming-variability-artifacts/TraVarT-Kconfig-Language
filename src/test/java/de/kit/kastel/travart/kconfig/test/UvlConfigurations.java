@@ -26,6 +26,7 @@ import de.vill.model.Group;
 import de.vill.model.constraint.AndConstraint;
 import de.vill.model.constraint.Constraint;
 import de.vill.model.constraint.EquivalenceConstraint;
+import de.vill.model.constraint.ExpressionConstraint;
 import de.vill.model.constraint.ImplicationConstraint;
 import de.vill.model.constraint.LiteralConstraint;
 import de.vill.model.constraint.NotConstraint;
@@ -129,6 +130,8 @@ final class UvlConfigurations {
 		case OrConstraint c -> c.getChildren().stream().anyMatch(p -> isMet(p, selected));
 		case ImplicationConstraint c -> !isMet(c.getLeft(), selected) || isMet(c.getRight(), selected);
 		case EquivalenceConstraint c -> isMet(c.getLeft(), selected) == isMet(c.getRight(), selected);
+		// The value of a number or text is not part of a configuration here
+		case ExpressionConstraint c -> true;
 		default -> throw new IllegalArgumentException("Not supported by this test: " + constraint);
 		};
 	}

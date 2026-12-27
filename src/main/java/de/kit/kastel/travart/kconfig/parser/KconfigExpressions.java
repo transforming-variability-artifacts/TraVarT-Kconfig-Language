@@ -43,6 +43,14 @@ public final class KconfigExpressions {
 	public record Select(Variable symbol, Formula condition) {
 	}
 
+	/** The value of a number or text, for example of <code>default 5 if A</code>. */
+	public record Value(String text, boolean isQuoted, Formula condition) {
+	}
+
+	/** The limits of a number, for example of <code>range 1 100 if A</code>. */
+	public record Range(String lower, String upper, Formula condition) {
+	}
+
 	private KconfigExpressions() {
 	}
 
@@ -109,7 +117,8 @@ public final class KconfigExpressions {
 		case LKCParser.NOT -> "!" + operandToText(condition.getChild(0));
 		case LKCParser.EQUAL, LKCParser.UNEQUAL ->
 			conditionToText(condition.getChild(0)) + condition.getText() + conditionToText(condition.getChild(1));
-		case LKCParser.WORD_QUOTE -> "\"" + condition.getText() + "\"";
+		// The text can be in single quotes in the file
+		case LKCParser.WORD_QUOTE -> "\"" + condition.getText().replaceAll("(?<!\\\\)\"", "\\\\\"") + "\"";
 		default -> condition.getText();
 		};
 	}
@@ -140,6 +149,33 @@ public final class KconfigExpressions {
 		return result;
 	}
 
+	/** Reads the default values of a number or text. */
+	public static List<Value> readValues(final List<String> defaults, final FormulaFactory factory) {
+		return defaults.stream().map(KconfigExpressions::parseDefault).map(o -> {
+			Tree value = o.getChild(0);
+			boolean isQuoted = value.getType() == LKCParser.WORD_QUOTE;
+			String text = isQuoted ? value.getText().replaceAll("\\\\(.)", "$1") : value.getText();
+			return new Value(text, isQuoted, readLastCondition(o, factory));
+		}).toList();
+	}
+
+	/** Returns the text of a range, for example <code>1 100 if A</code>. */
+	static String rangeToText(final Tree option) {
+		String condition = readConditionText(option);
+		return option.getChild(0).getText() + " " + option.getChild(1).getText()
+				+ (condition == null ? "" : " if " + condition);
+	}
+
+	public static List<Range> readRanges(final List<String> ranges, final FormulaFactory factory) {
+		return ranges.stream().map(r -> parseOption("range " + r)).map(o -> new Range(o.getChild(0).getText(),
+				o.getChild(1).getText(), readLastCondition(o, factory))).toList();
+	}
+
+	private static Formula readLastCondition(final Tree option, final FormulaFactory factory) {
+		Tree last = option.getChild(option.getChildCount() - 1);
+		return last.getType() == LKCParser.IF ? read(last.getChild(0), factory) : factory.verum();
+	}
+
 	/** Builds the formula for a condition that is stored as text, for example <code>A &amp;&amp; !B</code>. */
 	public static Formula readCondition(final String text, final FormulaFactory factory) {
 		return read(parseDefault(YES + " if " + text).getChild(1).getChild(0), factory);
@@ -162,7 +198,11 @@ public final class KconfigExpressions {
 	}
 
 	private static CommonTree parseDefault(final String text) {
-		LKCLexer lexer = new LKCLexer(new ANTLRStringStream("config X\n\tdefault " + text + "\n"));
+		return parseOption("default " + text);
+	}
+
+	private static CommonTree parseOption(final String text) {
+		LKCLexer lexer = new LKCLexer(new ANTLRStringStream("config X\n\t" + text + "\n"));
 		LKCParser parser = new LKCParser(new CommonTokenStream(lexer));
 		try {
 			CommonTree symbol = parser.config_stmt().getTree();
@@ -170,9 +210,9 @@ public final class KconfigExpressions {
 				return (CommonTree) symbol.getChild(1);
 			}
 		} catch (RecognitionException e) {
-			throw new IllegalStateException("Default value cannot be read: " + text, e);
+			throw new IllegalStateException("This option cannot be read: " + text, e);
 		}
-		throw new IllegalStateException("Default value cannot be read: " + text);
+		throw new IllegalStateException("This option cannot be read: " + text);
 	}
 
 	/** Writes a formula as a Kconfig condition. */

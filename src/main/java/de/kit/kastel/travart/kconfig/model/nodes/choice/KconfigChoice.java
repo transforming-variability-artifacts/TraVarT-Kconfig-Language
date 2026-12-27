@@ -61,7 +61,7 @@ public abstract class KconfigChoice extends KconfigMenuNode {
 	 */
 	@Override
 	public void addContent(KconfigNode node) {
-		if (!(node instanceof KconfigValueNode)) {
+		if (!KconfigValueNode.canBeSelected(node)) {
 			throw new IllegalArgumentException("The choice " + getName() + " can only contain symbols: " + node);
 		}
 		super.addContent(node);

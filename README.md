@@ -39,6 +39,7 @@ In short:
 |Attribute `prompt`|Text shown to the user, `bool "Text"`|
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|
+|Integer and String feature|`int`, `hex` and `string`, with the attributes `range` and `hex` (only from Kconfig and with ROUNDTRIP, ONEWAY still writes a bool symbol)|
 |Attribute `named`|Choice with a name (only with ROUNDTRIP). Without it, the feature has the prompt as name|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
 |Attributes `undefined` and `undefinedSelect`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|

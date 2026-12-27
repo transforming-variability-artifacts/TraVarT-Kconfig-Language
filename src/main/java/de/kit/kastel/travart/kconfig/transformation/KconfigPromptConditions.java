@@ -49,9 +49,9 @@ public final class KconfigPromptConditions {
 	public static Set<Constraint> findConstraints(FeatureModel fm, KconfigGraph graph, FormulaFactory f) {
 		Set<Constraint> result = Collections.newSetFromMap(new IdentityHashMap<>());
 		// They are at the end, a "depends on" or "select" can look the same
-		List<Constraint> constraints = TraVarTUtils.getOwnConstraints(fm).reversed();
+		List<Constraint> constraints = KconfigNumbersAndTexts.withoutComparisons(fm).reversed();
 		for (KconfigNode node : graph.nodes().values()) {
-			if (!(node instanceof KconfigValueNode) || node.getPromptCondition() == null) {
+			if (!KconfigValueNode.canBeSelected(node) || node.getPromptCondition() == null) {
 				continue;
 			}
 			Formula notVisible = read(node, graph, f).negate();
@@ -85,7 +85,7 @@ public final class KconfigPromptConditions {
 	public static Formula withoutUndefined(Formula formula, KconfigGraph graph, FormulaFactory f) {
 		Formula result = formula;
 		for (Variable name : formula.variables()) {
-			if (!(graph.nodes().get(name.name()) instanceof KconfigValueNode)) {
+			if (!KconfigValueNode.canBeSelected(graph.nodes().get(name.name()))) {
 				result = result.substitute(name, f.falsum());
 			}
 		}

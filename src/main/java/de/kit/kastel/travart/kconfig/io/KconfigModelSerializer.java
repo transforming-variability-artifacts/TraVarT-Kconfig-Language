@@ -92,7 +92,10 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					processDependencies(km, b, writer, tabulation+1);
 					break;
 				case KconfigIntNode i:
-					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("int", node) + "\n");
+					writer.append("\t".repeat(tabulation+1) + typeWithPrompt(node instanceof KconfigHexNode ? "hex" : "int", node) + "\n");
+					for (String range : i.getRanges()) {
+						writer.append("\t".repeat(tabulation+1) + "range " + range + "\n");
+					}
 					writeDefaults(node, writer, tabulation+1);
 					processDependencies(km, i, writer, tabulation+1);
 					break;

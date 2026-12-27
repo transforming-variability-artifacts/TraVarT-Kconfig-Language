@@ -25,6 +25,20 @@ public abstract class KconfigValueNode<T> extends KconfigNode {
 		super(nodeName, enclosingNode);
 	}
 
+	/**
+	 * Returns whether the symbol has a number or text instead of <code>y</code>,
+	 * <code>m</code> or <code>n</code>. In a condition, such a symbol always counts
+	 * as <code>n</code>.
+	 */
+	public static boolean isNumberOrText(final KconfigNode node) {
+		return node instanceof KconfigIntNode || node instanceof KconfigStringNode;
+	}
+
+	/** Returns whether the user or another symbol can switch it on. */
+	public static boolean canBeSelected(final KconfigNode node) {
+		return node instanceof KconfigValueNode && !isNumberOrText(node);
+	}
+
 	public T getValue() {
 		return value;
 	}

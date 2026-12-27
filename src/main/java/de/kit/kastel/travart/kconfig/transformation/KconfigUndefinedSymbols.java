@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 import org.apache.commons.collections4.ListValuedMap;
@@ -31,6 +32,7 @@ import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions.Select;
 import de.vill.model.Feature;
@@ -59,29 +61,35 @@ public final class KconfigUndefinedSymbols {
 	private KconfigUndefinedSymbols() {
 	}
 
-	/** Returns a copy of the graph in which all undefined symbols are replaced by <code>n</code>. */
+	/**
+	 * Returns a copy of the graph in which all undefined symbols are replaced by
+	 * <code>n</code>. The same is done for numbers and texts, because they count as
+	 * <code>n</code> in a condition.
+	 */
 	public static KconfigGraph replace(final KconfigGraph graph) {
 		Map<String, KconfigNode> nodes = new HashMap<>(graph.nodes());
 		nodes.values().removeIf(KconfigUnknownNode.class::isInstance);
-		return copy(graph, nodes, true);
+		return copy(graph, nodes, s -> s instanceof KconfigUnknownNode || KconfigValueNode.isNumberOrText(s));
 	}
 
-	/** Returns a copy of the graph without the <code>select</code> of undefined symbols. */
+	/**
+	 * Returns a copy of the graph without the <code>select</code> of undefined
+	 * symbols. Only numbers and texts are replaced by <code>n</code>.
+	 */
 	public static KconfigGraph removeSelects(final KconfigGraph graph) {
-		return copy(graph, graph.nodes(), false);
+		return copy(graph, graph.nodes(), KconfigValueNode::isNumberOrText);
 	}
 
-	private static KconfigGraph copy(KconfigGraph graph, Map<String, KconfigNode> nodes, boolean replaceConditions) {
+	private static KconfigGraph copy(KconfigGraph graph, Map<String, KconfigNode> nodes,
+			Predicate<KconfigNode> isReplaced) {
 		ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();
 		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(dependency -> {
 			Formula formula = dependency.getLeft();
 			boolean isSelect = dependency.getRight();
-			Formula result = formula;
-			if (isSelect && containsUndefined(formula, graph)) {
-				result = withoutUndefinedSelects(formula, graph, replaceConditions);
-			} else if (replaceConditions) {
-				result = replace(formula, graph);
-			}
+			boolean hasOtherSelects = isSelect && formula.variables().stream().map(v -> graph.nodes().get(v.name()))
+					.anyMatch(s -> s instanceof KconfigUnknownNode || isReplaced.test(s));
+			Formula result = hasOtherSelects ? withoutOtherSelects(formula, graph, isReplaced)
+					: replace(formula, graph, isReplaced);
 			// "depends on y" restricts nothing
 			if (result.type() != FType.TRUE) {
 				dependencies.put(node, MutablePair.of(result, isSelect));
@@ -90,17 +98,19 @@ public final class KconfigUndefinedSymbols {
 		return new KconfigGraph(nodes, dependencies);
 	}
 
-	private static Formula withoutUndefinedSelects(Formula selects, KconfigGraph graph, boolean replaceConditions) {
+	private static Formula withoutOtherSelects(Formula selects, KconfigGraph graph,
+			Predicate<KconfigNode> isReplaced) {
 		FormulaFactory f = selects.factory();
-		return f.and(KconfigExpressions.splitSelects(selects).stream().filter(s -> !isUndefined(s.symbol(), graph))
-				.map(s -> f.or(f.not(replaceConditions ? replace(s.condition(), graph) : s.condition()).nnf(), s.symbol()))
+		return f.and(KconfigExpressions.splitSelects(selects).stream()
+				.filter(s -> !isUndefined(s.symbol(), graph) && !isReplaced.test(graph.nodes().get(s.symbol().name())))
+				.map(s -> f.or(f.not(replace(s.condition(), graph, isReplaced)).nnf(), s.symbol()))
 				.toList());
 	}
 
-	private static Formula replace(Formula formula, KconfigGraph graph) {
+	private static Formula replace(Formula formula, KconfigGraph graph, Predicate<KconfigNode> isReplaced) {
 		Formula result = formula;
 		for (Variable symbol : formula.variables()) {
-			if (isUndefined(symbol, graph)) {
+			if (isReplaced.test(graph.nodes().get(symbol.name()))) {
 				result = result.substitute(symbol, formula.factory().falsum());
 			}
 		}

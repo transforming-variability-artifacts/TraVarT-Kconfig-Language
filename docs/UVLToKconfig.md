@@ -436,14 +436,12 @@ The rules for the transformation are the following. For models that come from Kc
 ## Not working
 Lost with a warning in the log:
 - Constraints with Boolean attributes (e.g., `A.active => B`)
+- Constraints with numbers or texts (e.g., `A => N > 3`)
 
 Lost without a message:
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Types: an Integer, Real or String feature becomes a bool symbol
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
-
-Stops with an error:
-- Constraints with numbers or texts
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `hex`, `range`, `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

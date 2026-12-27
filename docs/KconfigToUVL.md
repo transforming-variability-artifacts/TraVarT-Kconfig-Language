@@ -200,6 +200,53 @@ The rules for the transformation are the following:
 >                             B {prompt 'B'}
 > ```
 
+> ## Rule 2.1.8: Number or Text
+> Let $v$ be a symbol with the type `int`, `hex` or `string`.\
+> Then one Integer or String feature with the name of $v$ is created. UVL has no hexadecimal numbers, so the feature of a `hex` symbol gets the attribute `hex true`, and its constraints contain decimal numbers.\
+> In Kconfig, the user cannot switch $v$ off. It has a value exactly if its conditions are met, so rule 2.2.5 is applied as for menus and choices. When the user does not see $v$ (no prompt, or the condition of the prompt is not met), it only has a value if one of its default values applies.
+>
+> The value is restricted by constraints:
+> - `range L U` becomes $v => v >= L \& v <= U$. It is also stored in the attribute `range` for the way back
+> - When the user does not see $v$, the default decides the value: `default D` becomes $v => v == D$. A default outside of the range is changed to the nearest limit, as Kconfig does it
+> - Several lines with conditions are used in their order: the first one whose condition is met counts
+>
+> In the condition of another element, $v$ always counts as `n`, as in Kconfig.\
+> E.g., the Kconfig file:
+> ```kconfig
+> config NET
+>     bool "Network"
+>
+> config PORT
+>     int "Port"
+>     range 1 1024
+>     default 80
+>     depends on NET
+>
+> config BASE
+>     hex
+>     default 0x10 if NET
+>     default 0x20
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             NET {prompt 'Network'}
+>                 mandatory
+>                     Integer PORT {default '80', range '1 1024', prompt 'Port'}
+>         mandatory
+>             Integer BASE {default '0x10 if NET; 0x20', hidden true, hex true}
+> constraints
+>     PORT => PORT >= 1 & PORT <= 1024
+>     BASE & NET => BASE == 16
+>     BASE & !NET => BASE == 32
+> ```
+> Not exact:
+> - The UVL library can only read numbers from -2147483648 to 2147483647. A constraint with a larger number, e.g., `0xC0000000`, is left out with a warning. The value is still in the attribute
+> - A number with a prompt but without a value is allowed in Kconfig. A UVL Integer always has a value
+> - When a default is another number, it is not compared with the range
+
 > ## Rule 2.2.1: Dependency on one Bool Symbol
 > Let $s$ be a symbol, choice or menu that is not inside of a menu or choice.\
 > Let `depends on t` be the first line of $s$ where $t$ is a bool symbol.\
@@ -536,18 +583,20 @@ The rules for the transformation are the following:
 > |with the group cardinality `[0..n]` for $n$ features, at least one of them tristate|tristate choice with `optional`|
 > |any other `abstract` feature|menu|
 > |below a bool symbol $t$|symbol, choice or menu with `depends on t`|
+> |Integer or String feature|`int` or `string` symbol, `hex` with the attribute `hex true`|
 > |with the attribute `active`|tristate symbol|
 > |any other feature|bool symbol|
 > |`hidden` without `prompt`|symbol without a prompt|
 > |`hidden` with `prompt`|symbol with `depends on n`|
 > |`visible`|condition of the prompt|
 > |`default`|one `default` line for each value|
+> |`range`|one `range` line for each value|
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
 > |`named`|choice with its name|
 > |`undefined`|nothing, the symbol was not defined before either|
 > |`undefinedSelect`|`select` of undefined symbols|
 >
-> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out.
+> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.1.8, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out.
 >
 > When a condition in `ifBlock` is not a condition of the feature anymore, because the feature model was changed, the element is written without blocks, and its conditions with `depends on`.
 >
@@ -562,16 +611,15 @@ The rules for the transformation are the following:
 
 ## Not working
 Lost without a message:
-- `int`, `hex` and `string` symbols without `depends on`. In conditions, they are the same as undefined symbols (rule 2.2.10)
 - `comment`
 
 Stops with an error:
-- `int`, `hex` and `string` symbols with `depends on`
 - Comparisons other than `A=n` and `A!=n`, and the constant `m`
 - Symbols that are defined twice
 - `imply`, `visible if`, `option modules` and `source`
 
 Other known problems:
+- The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect
 - `menuconfig` is treated like `config`
 - `select` switches a symbol on in Kconfig even if its `depends on` is not met. The UVL model does not allow this combination
 - A symbol without a prompt that has `depends on n` loses this line and its default values on the way back. The configurations stay the same

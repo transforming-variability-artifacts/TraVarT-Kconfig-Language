@@ -13,8 +13,8 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
@@ -29,7 +29,7 @@ public final class KconfigDefaults {
 
 	public static final String DEFAULT_ATTRIBUTE = "default";
 
-	private static final String SEPARATOR = "; ";
+	static final String SEPARATOR = "; ";
 
 	private KconfigDefaults() {
 	}
@@ -47,7 +47,26 @@ public final class KconfigDefaults {
 
 	public static List<String> fromFeature(final Feature feature) {
 		return TraVarTUtils.getAttributeValue(feature, DEFAULT_ATTRIBUTE) instanceof String text
-				? List.of(text.split(Pattern.quote(SEPARATOR)))
+				? split(text)
 				: List.of();
+	}
+
+	/** A text in quotes can contain the separator too. */
+	static List<String> split(final String text) {
+		List<String> result = new ArrayList<>();
+		boolean isInQuotes = false;
+		int start = 0;
+		for (int i = 0; i < text.length(); i++) {
+			if (text.charAt(i) == '\\') {
+				i++;
+			} else if (text.charAt(i) == '"') {
+				isInQuotes = !isInQuotes;
+			} else if (!isInQuotes && text.startsWith(SEPARATOR, i)) {
+				result.add(text.substring(start, i));
+				start = i + SEPARATOR.length();
+			}
+		}
+		result.add(text.substring(start));
+		return result;
 	}
 }

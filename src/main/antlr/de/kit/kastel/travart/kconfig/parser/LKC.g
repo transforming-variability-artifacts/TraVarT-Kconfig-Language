@@ -25,7 +25,9 @@ options {
 
 tokens {
   BLOCK;
+  INT='int';
   HEX='hex';
+  STRING='string';
   BOOL='bool';
   BOOLEAN='boolean';
   TRISTATE='tristate';
@@ -181,7 +183,7 @@ config_option
     ;
 
 fragment
-type        :  TRISTATE | BOOL | BOOLEAN | 'int' | 'string' | HEX;
+type        :  TRISTATE | BOOL | BOOLEAN | INT | STRING | HEX;
 
 fragment
 prompt
@@ -245,7 +247,7 @@ MENUCONFIG  : 'menuconfig';
 DEPENDS     : 'depends';
 ON          : 'on';
 SELECT      : 'select';
-DEFAULT     : 'default' | 'def_bool' | 'def_tristate';
+DEFAULT     : 'default' | 'def_bool' | 'def_tristate' | 'def_int' | 'def_hex' | 'def_string';
 RANGE       : 'range';
 PROMPT      : 'prompt';
 OPTION      : 'option';

@@ -54,6 +54,7 @@ import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigUndefinedSymbols;
@@ -131,10 +132,10 @@ public class KconfigModelTwoWayGraphTransformer {
 			+ dependenciesPerNode.getValue().stream().findFirst().get().getLeft());
 				System.err.println("Transformer very likely to crash due to illegal state!");
 			}
-			if (sourceNode instanceof KconfigMenuNode menu) {
-				KconfigContainerRules.moveBelowDependency(menu, graph, fm);
-				if (menu instanceof KconfigChoice) {
-					TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(menu, fm));
+			if (KconfigContainerRules.isDecidedByConditions(sourceNode)) {
+				KconfigContainerRules.moveBelowDependency(sourceNode, graph, fm);
+				if (sourceNode instanceof KconfigChoice) {
+					TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
 				}
 				continue;
 			}
@@ -238,6 +239,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		Feature feature = factory.createFeature(node.getName());
 		KconfigPrompts.addToFeature(node, feature);
 		KconfigDefaults.addToFeature(node, feature);
+		KconfigNumbersAndTexts.addToFeature(node, feature);
 		if (!TraVarTUtils.hasRoot(root)) {
 			return;
 		}
@@ -395,7 +397,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		kmodel.setSourceFile((String) TraVarTUtils.getAttributeValue(root, "sourceFile"));
 		processFeature(root, null, kmodel.getInnerGraph());
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
-		for (ImplicationConstraint ccc : TraVarTUtils.getOwnConstraints(model).stream()
+		for (ImplicationConstraint ccc : KconfigNumbersAndTexts.withoutComparisons(model).stream()
 				.filter(c -> !promptConstraints.contains(c))
 				.filter(ImplicationConstraint.class::isInstance).map(ImplicationConstraint.class::cast)
 				.collect(Collectors.toList())) {
@@ -466,7 +468,7 @@ public class KconfigModelTwoWayGraphTransformer {
 	private static KconfigNode processChoiceMember(Feature member, KconfigChoice choice, KconfigGraph graph)
 			throws NotSupportedVariabilityTypeException {
 		KconfigNode node = processFeature(member, choice, graph);
-		if (!(node instanceof KconfigValueNode)) {
+		if (!KconfigValueNode.canBeSelected(node)) {
 			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the groups below "
 					+ member.getFeatureName() + ", because " + choice.getName() + " is a choice and can only contain symbols");
 		}
@@ -507,9 +509,10 @@ public class KconfigModelTwoWayGraphTransformer {
 			node = menu;
 		} else {
 			node = KconfigUndefinedSymbols.isUndefined(current) ? new KconfigUnknownNode(current.getFeatureName())
-					: TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)
-					? new KconfigTristateNode(current.getFeatureName(), enclosing)
-					: new KconfigBooleanNode(current.getFeatureName(), enclosing);
+					: KconfigNumbersAndTexts.createNode(current, enclosing).orElseGet(
+							() -> TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)
+									? new KconfigTristateNode(current.getFeatureName(), enclosing)
+									: new KconfigBooleanNode(current.getFeatureName(), enclosing));
 			// Symbols are in the optional group, choices and menus in the mandatory group
 			for (Group group : current.getChildren()) {
 				for (Feature feat : group.getFeatures()) {

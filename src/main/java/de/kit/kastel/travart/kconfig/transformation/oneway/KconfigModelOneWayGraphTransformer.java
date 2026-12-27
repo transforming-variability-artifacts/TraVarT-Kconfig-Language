@@ -52,6 +52,7 @@ import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
+import de.vill.model.FeatureType;
 import de.vill.model.Group;
 import de.vill.model.Group.GroupType;
 import de.vill.model.constraint.Constraint;
@@ -126,7 +127,10 @@ public class KconfigModelOneWayGraphTransformer {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
 		KconfigPrompts.addToNode(current, initial);
-		initial.setDefaults(KconfigDefaults.fromFeature(current));
+		if (current.getFeatureType() == null || current.getFeatureType() == FeatureType.BOOL) {
+			// A bool symbol cannot have the default value of a number or text
+			initial.setDefaults(KconfigDefaults.fromFeature(current));
+		}
 		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
 		// An alternative group and the group cardinality [0..1] become a choice
 		List<Group> choices = current.getChildren().stream()
