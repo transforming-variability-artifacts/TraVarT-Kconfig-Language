@@ -28,11 +28,9 @@ import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
-import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
-import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigModules;
@@ -58,8 +56,6 @@ import de.vill.model.constraint.EquivalenceConstraint;
  * </ul>
  */
 final class KconfigContainerRules {
-
-	private static final String ACTIVE = ".active";
 
 	private KconfigContainerRules() {
 	}
@@ -159,10 +155,6 @@ final class KconfigContainerRules {
 		}
 		if (isBelowDependency || conditions.size() > 1 || general.type() != FType.TRUE) {
 			conditions.forEach(c -> addConstraint(fm, f.implication(self, c)));
-		}
-		if (node instanceof KconfigTristateChoice) {
-			conditions.stream().filter(c -> graph.nodes().get(c.toString()) instanceof KconfigTristateNode)
-					.forEach(c -> addConstraint(fm, f.implication(f.variable(self + ACTIVE), f.variable(c + ACTIVE))));
 		}
 		addConstraint(fm, f.equivalence(self, f.and(f.and(conditions), general)));
 	}
@@ -282,7 +274,8 @@ final class KconfigContainerRules {
 		}
 		Set<String> names = choice.getContents().stream().map(KconfigNode::getName).collect(Collectors.toSet());
 		List<Formula> alternatives = choice.getContents().stream().filter(s -> s.getPrompt() != null)
-				.map(s -> f.and(f.and(conditions(s, graph, f)), KconfigPromptConditions.read(s, graph, f)))
+				.map(s -> f.and(KconfigModules.at(KconfigModules.Level.MODULE, f.and(conditions(s, graph, f)), graph),
+						KconfigPromptConditions.read(s, graph, f)))
 				.filter(c -> c.variables().stream().noneMatch(v -> names.contains(v.name()))).toList();
 		return f.or(alternatives);
 	}

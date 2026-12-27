@@ -45,10 +45,11 @@ In short:
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
 |Attribute `undefined`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
 |Attribute `undefinedSelect`|`select` that has no effect, because the symbol is not defined or belongs to a `choice` (only with ROUNDTRIP, ONEWAY leaves it out)|
+|Group cardinality `[0..n]` with the attribute `optionalChoice`|`choice` with `tristate` in a file that defines `MODULES` (from Kconfig)|
 |Attributes `dependsOn` and `select`|Conditions with the value `m` or a comparison with a `tristate` symbol, e.g., `depends on A!=y` (only with ROUNDTRIP)|
 |Constraint `A => N & N == 5`|`depends on N=5` at `A`|
 |Alternative group|`choice`|
-|Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|
+|Or group|`bool` symbols, one of them is switched on if no other is (from UVL)|
 |Abstract feature with an optional group|`menu`|
 |Mandatory feature|`default y` without a prompt|
 |Constraint `A => B`|`depends on B` or `select B` at `A`|

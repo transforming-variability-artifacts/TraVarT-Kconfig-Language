@@ -27,6 +27,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import at.jku.cps.travart.core.common.IModelTransformer;
@@ -185,7 +186,27 @@ class KconfigModuleTest {
 						"nnn nyn ymm ymn ymy ynn yyn"),
 				// Not possible, so select is an error
 				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault y\n\tdepends on A!=A\n\nconfig C\n\tbool \"C\"\n\tselect B",
-						"nnnn nynn ymnn ynnn yynn"));
+						"nnnn nynn ymnn ynnn yynn"),
+				// One symbol of a choice is y, or any number of them is m
+				Arguments.of("choice\n\tprompt \"Choice\"\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\ttristate \"C\"\n\nendchoice",
+						"nny nyn ymm ymn ynm ynn yny yyn"),
+				Arguments.of("choice\n\tprompt \"Choice\"\n\toptional\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\ttristate \"C\"\n\nendchoice",
+						"nnn nny nyn ymm ymn ynm ynn yny yyn"),
+				// The choice cannot be y if its condition is m
+				Arguments.of("config A\n\ttristate \"A\"\n\nchoice\n\tprompt \"Choice\"\n\tdepends on A\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\ttristate \"C\"\n\nendchoice",
+						"nnnn nyny nyyn ymmm ymmn ymnm ymnn ynnn yymm yymn yynm yynn yyny yyyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A\n\nconfig C\n\ttristate \"C\"\n\nendchoice",
+						"nnny nyny nyyn ymmm ymmn ymnm ymnn ymny ynnm ynnn ynny yymm yymn yynm yynn yyny yyyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nif A=m\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\ttristate \"C\"\n\nendchoice\n\nendif",
+						"nnnn nynn ymmm ymmn ymnm ymnn ymny ymyn ynnn yynn"),
+				// A bool symbol is only possible if the choice is y
+				Arguments.of("choice\n\ttristate \"Choice\"\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\tbool \"C\"\n\nendchoice",
+						"nny nyn ymn ynn yny yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nchoice\n\ttristate \"Choice\"\n\tdepends on A\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\tbool \"C\"\n\nendchoice",
+						"nnnn nyny nyyn ymmn ymnn ynnn yymn yynn yyny yyyn"),
+				// A symbol of a choice can select others
+				Arguments.of("config A\n\ttristate\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\ttristate \"B\"\n\tselect A\n\nconfig C\n\ttristate \"C\"\n\nendchoice",
+						"nnny nyyn ymmm ymmn ynnm ynnn ynny yyyn"));
 	}
 
 	@ParameterizedTest
@@ -226,6 +247,19 @@ class KconfigModuleTest {
 		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
 		FeatureModel model = toUvl(kconfig, strategy);
 		assertNotNull(TraVarTUtils.getFeature(model, "A_MODULE_"));
+		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
+	}
+
+	/** Without MODULES, a tristate choice is the same as a bool choice. */
+	@ParameterizedTest
+	@CsvSource({ "'', alternative, ny yn", "optional, [0..1], nn ny yn" })
+	void choiceWithoutTheSymbolModules(String option, String group, String expected) throws Exception {
+		String kconfig = "choice\n\tprompt \"Choice\"\n" + (option.isEmpty() ? "" : "\t" + option + "\n")
+				+ "\nconfig A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\nendchoice\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(kconfig, strategy);
+		assertTrue(new UVLSerializer().serialize(model).contains(group));
+		assertEquals(expected, configurations(model, List.of("A", "B")));
 		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
 	}
 

@@ -141,17 +141,20 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.6: Tristate Choice
 > Let $c$ be a tristate choice. Without an own type, a choice has the type of its first symbol.\
-> In Kconfig, either one symbol has the value `y`, or any number of symbols has the value `m`.\
-> Therefore, rule 2.1.5 is applied with an or group instead of an alternative group, and with `[0..n]` instead of `[0..1]`, where $n$ is the number of symbols.\
-> When $c$ has a `depends on`, two constraints are added: at most one symbol is `active`, and $c$ is `active` exactly if one of its symbols is.\
+> In Kconfig, either one symbol has the value `y` and all others `n`, or any number of symbols has the value `m`, also none of them.
+>
+> If the file does not define `MODULES`, the value `m` is not possible, and rule 2.1.5 is applied. Otherwise, the group gets the cardinality `[0..n]`, where $n$ is the number of symbols, and the attribute `optionalChoice` stores whether $c$ has the line `optional`. Then the following constraints are added:
+> - $MODULES | !c | x_1 | ... | x_n$ if $c$ is not `optional`: without modules, one of the symbols is selected
+> - $!x | x\_MODULE | C_y \& !x_1 \& ... \& !x_n$ for every symbol $x$, with all other symbols: $x$ can only be `y` when all others are `n`, and when the conditions $C$ of the choice are `y` (rule 2.2.12). A bool symbol has no feature `x_MODULE`, because it is never `m`
+>
+> With both, the feature of $c$ gets the attribute `active`, so that the way back knows the type.\
 > E.g., the Kconfig file:
 > ```kconfig
-> config P
->     bool "P"
+> config MODULES
+>     bool "Modules"
 >
 > choice CH
 >     tristate "CH"
->     depends on P
 >
 >     config X
 >         tristate "X"
@@ -166,17 +169,23 @@ The rules for the transformation are the following:
 > features
 >     Kconfig
 >         optional
->             P {prompt 'P'}
->                 mandatory
->                     CH {active false, abstract true, prompt 'CH'}
->                         or
->                             X {active false, prompt 'X'}
->                             Y {active false, prompt 'Y'}
+>             MODULES {prompt 'Modules'}
+>         mandatory
+>             CH {active false, abstract true, prompt 'CH', optionalChoice false}
+>                 [0..2]
+>                     X {active false, prompt 'X'}
+>                         optional
+>                             X_MODULE {module true}
+>                     Y {active false, prompt 'Y'}
+>                         optional
+>                             Y_MODULE {module true}
 > constraints
->     X.active + Y.active <= 1
->     CH.active <=> X.active | Y.active
+>     X_MODULE => MODULES
+>     Y_MODULE => MODULES
+>     MODULES | !CH | X | Y
+>     !X | X_MODULE | !Y
+>     !Y | Y_MODULE | !X
 > ```
-> The current UVL library does not accept the first constraint when the model is read from a file.
 
 > ## Rule 2.1.7: Name of a Menu or Choice
 > A menu has no name in Kconfig, and most choices do not have one either.\
@@ -738,7 +747,8 @@ The rules for the transformation are the following:
 > |with an alternative group|bool choice|
 > |with the group cardinality `[0..1]`|bool choice with `optional`|
 > |with an or group that contains at least one tristate feature|tristate choice|
-> |with the group cardinality `[0..n]` for $n$ features, at least one of them tristate|tristate choice with `optional`|
+> |with the group cardinality `[0..n]` for $n$ features, at least one of them tristate|tristate choice, with `optional` if `optionalChoice` is not `false`|
+> |with one of these groups and the attribute `active`|tristate choice|
 > |any other `abstract` feature|menu|
 > |below a bool symbol $t$|symbol, choice or menu with `depends on t`|
 > |Integer or String feature|`int` or `string` symbol, `hex` with the attribute `hex true`|

@@ -532,7 +532,7 @@ Lost with a warning in the log:
 
 Lost without a message:
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn` and `select` are only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

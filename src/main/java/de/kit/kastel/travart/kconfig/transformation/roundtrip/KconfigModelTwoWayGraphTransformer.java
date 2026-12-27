@@ -14,7 +14,6 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation.roundtrip;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
@@ -74,6 +73,8 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	private static final String TRISTATE_ATTRIBUTE_NAME = "active";
 
+	private static final String OPTIONAL_ATTRIBUTE = "optionalChoice";
+
 	private static final String SELECT_MARKER = "hasSelectDep";
 
 	private static final String NAMED_ATTRIBUTE = "named";
@@ -129,7 +130,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		// Process the internal nodes
 		// Add them directly to the root of the feature model
 		for (KconfigNode node : original.nodes().values()) {
-			processNode(node, fm);
+			processNode(node, fm, KconfigModules.isAllowed(graph));
 		}
 
 		// TODO Refactor to make process* methods to directly add the generated constraints instead of returning them
@@ -143,9 +144,6 @@ public class KconfigModelTwoWayGraphTransformer {
 			}
 			if (KconfigContainerRules.isDecidedByConditions(sourceNode)) {
 				KconfigContainerRules.moveBelowDependency(sourceNode, graph, fm);
-				if (sourceNode instanceof KconfigChoice) {
-					TraVarTUtils.addOwnConstraints(fm, processChoiceBlock(sourceNode, fm));
-				}
 				continue;
 			}
 			for (Pair<Formula, Boolean> dependency : dependenciesPerNode.getValue()) {
@@ -197,42 +195,6 @@ public class KconfigModelTwoWayGraphTransformer {
 		return fm;
 	}
 
-	private static Collection<Constraint> processChoiceBlock(KconfigNode choiceBlock, FeatureModel fm) {
-		CoreModelFactory factory = CoreModelFactory.getInstance();
-		Feature respFeature = TraVarTUtils.getFeature(fm, choiceBlock.getName());
-		switch (choiceBlock) {
-		case KconfigBooleanChoice choice -> {
-			return List.of();
-		}
-		case KconfigTristateChoice choice -> {
-			TraVarTUtils.addAttribute(respFeature, TRISTATE_ATTRIBUTE_NAME, false);
-			// The feature corresponding to the choice block can only be "active" iff one of the choices are set to "active"
-			// Use logicNG's pseudo-boolean constraints
-			FormulaFactory ffactory = KconfigExpressions.createFactory();
-			List<Variable> pseudoConjVars = new ArrayList<Variable>();
-			for (Feature child : respFeature.getChildren().stream().flatMap(g -> g.getFeatures().stream())
-					.collect(Collectors.toList())) {
-				pseudoConjVars.add(ffactory.variable(child.getFeatureName() + "." + TRISTATE_ATTRIBUTE_NAME));
-			}
-			Formula atMostOne = ffactory.amo(pseudoConjVars);
-			// Sum of all "active" tristate symbols in a choice block can at most be 1 (amo = at-most-one)
-			// Formula exactlyOne = ffactory.equivalence(ffactory.variable(respFeature.getFeatureName() + "." + TRISTATE_ATTRIBUTE_NAME), ffactory.exo(pseudoConjVars));
-			// Due to a uvl-metamodel bug, the exo variable cannot be parsed correctly!
-			// Use slightly relaxed condition instead...
-			Formula exactlyOne = ffactory.equivalence(
-					ffactory.variable(respFeature.getFeatureName() + "." + TRISTATE_ATTRIBUTE_NAME),
-					ffactory.or(pseudoConjVars));
-			// Iff the parent is set to "active", one of the children must be set to active
-			Constraint atMostOneConstraint = TraVarTUtils.buildConstraintFromFormula(atMostOne);
-			Constraint exactlyOneConstraint = TraVarTUtils.buildConstraintFromFormula(exactlyOne);
-			return List.of(atMostOneConstraint, exactlyOneConstraint);
-		}
-		default -> {
-			throw new UnsupportedOperationException("Cannot process choice block: Unknown type");
-		}
-		}
-	}
-
 	/**
 	 * Convert given config symbol (represented by a KConfigNode object) to a
 	 * feature (or multiple features). The transformation is applied based on the
@@ -243,7 +205,7 @@ public class KconfigModelTwoWayGraphTransformer {
 	 * @param factory factory instance to use during the transformation
 	 * @return
 	 */
-	private static void processNode(KconfigNode node, FeatureModel root) {
+	private static void processNode(KconfigNode node, FeatureModel root, boolean isModuleAllowed) {
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		if (TraVarTUtils.getFeature(root, node.getName()) != null) {
 			// This node was already processed (probably enclosing choice block)
@@ -261,10 +223,14 @@ public class KconfigModelTwoWayGraphTransformer {
 		if (node instanceof KconfigMenuNode || node instanceof KconfigBooleanChoice) {
 			// No ambiguity here: Abstract feature with optional group -> menu
 			TraVarTUtils.setAbstract(feature, true);
-		} else if (node instanceof KconfigTristateNode) {
-			// For tristate symbols, add additional attribute to represent ´t´ state
-			// Additional attribute for tristate choice blocks are added in post-processing
+		}
+		if (node instanceof KconfigTristateNode || node instanceof KconfigTristateChoice) {
+			// Only stores the type, KconfigModules adds a feature for the value m
 			TraVarTUtils.addAttribute(feature, TRISTATE_ATTRIBUTE_NAME, false);
+		}
+		if (isModuleAllowed && node instanceof KconfigTristateChoice choice) {
+			// The group does not show this, because all symbols can be n
+			TraVarTUtils.addAttribute(feature, OPTIONAL_ATTRIBUTE, choice.isOptional());
 		}
 		if (node.getEnclosingNode() != null) {
 			Feature immediateParent;
@@ -273,10 +239,10 @@ public class KconfigModelTwoWayGraphTransformer {
 				if (immediateParent != null) {
 					break;
 				}
-				processNode(node.getEnclosingNode(), root);
+				processNode(node.getEnclosingNode(), root, isModuleAllowed);
 			}
 			if (node.getEnclosingNode() instanceof KconfigChoice choice) {
-				addToChoice(feature, choice, immediateParent, root);
+				addToChoice(feature, choice, immediateParent, root, isModuleAllowed);
 			} else {
 				TraVarTUtils.addToGroup(root, feature, immediateParent, GroupType.OPTIONAL, 0);
 			}
@@ -287,9 +253,10 @@ public class KconfigModelTwoWayGraphTransformer {
 		// TODO Allow multiple groups of the same type (make method UVL-conform)
 	}
 
-	private static void addToChoice(Feature symbol, KconfigChoice choice, Feature choiceFeature, FeatureModel fm) {
+	private static void addToChoice(Feature symbol, KconfigChoice choice, Feature choiceFeature, FeatureModel fm,
+			boolean isModuleAllowed) {
 		if (choiceFeature.getChildren().isEmpty()) {
-			choiceFeature.addChildren(KconfigChoiceGroups.create(choice));
+			choiceFeature.addChildren(KconfigChoiceGroups.create(choice, isModuleAllowed));
 		}
 		choiceFeature.getChildren().getFirst().getFeatures().add(symbol);
 		symbol.setParentGroup(choiceFeature.getChildren().getFirst());
@@ -429,9 +396,10 @@ public class KconfigModelTwoWayGraphTransformer {
 			kmodel.getInnerGraph().dependencies().put(sourceNodes.getFirst(),
 					MutablePair.of(targetExp, selectMarker.intValue() == model.getOwnConstraints().indexOf(ccc)));
 		}
+		KconfigModules.restoreConditions(model, kmodel.getInnerGraph(), n -> !KconfigContainerRules.isDecidedByConditions(n), f);
 		KconfigContainerRules.readFrom(model, kmodel.getInnerGraph(), f);
 		KconfigUndefinedSymbols.readSelects(model, kmodel.getInnerGraph(), f);
-		KconfigModules.restoreConditions(model, kmodel.getInnerGraph(), f);
+		KconfigModules.restoreConditions(model, kmodel.getInnerGraph(), KconfigContainerRules::isDecidedByConditions, f);
 		nameChoicesInConditions(kmodel.getInnerGraph());
 		new KconfigNames(kmodel.getInnerGraph(), nameReplacement).rename(kmodel.getInnerGraph());
 		// Finalize model
@@ -453,20 +421,22 @@ public class KconfigModelTwoWayGraphTransformer {
 			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support several groups below "
 					+ name + ", because a choice contains only one group");
 		}
-		boolean isBool = group.GROUPTYPE == GroupType.ALTERNATIVE || KconfigChoiceGroups.isAtMostOne(group);
-		if (group.GROUPTYPE == GroupType.GROUP_CARDINALITY && !isBool && !KconfigChoiceGroups.isAnyNumber(group)) {
+		boolean isAtMostOne = group.GROUPTYPE == GroupType.ALTERNATIVE || KconfigChoiceGroups.isAtMostOne(group);
+		if (group.GROUPTYPE == GroupType.GROUP_CARDINALITY && !isAtMostOne && !KconfigChoiceGroups.isAnyNumber(group)) {
 			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the cardinality "
 					+ group.getCardinality() + " of the group of " + name);
 		}
-		if (!isBool && group.getFeatures().stream()
+		boolean isMarked = TraVarTUtils.containsAttribute(feature, TRISTATE_ATTRIBUTE_NAME);
+		if (!isAtMostOne && !isMarked && group.getFeatures().stream()
 				.noneMatch(m -> TraVarTUtils.containsAttribute(m, TRISTATE_ATTRIBUTE_NAME))) {
 			// Only one bool symbol of a choice can be selected
 			throw new NotSupportedVariabilityTypeException("The round trip to Kconfig does not support the or group of "
 					+ name + ", because none of its features is tristate");
 		}
-		KconfigChoice choice = isBool ? new KconfigBooleanChoice(name, enclosing)
+		KconfigChoice choice = isAtMostOne && !isMarked ? new KconfigBooleanChoice(name, enclosing)
 				: new KconfigTristateChoice(name, enclosing);
-		choice.setOptional(group.GROUPTYPE == GroupType.GROUP_CARDINALITY);
+		choice.setOptional(group.GROUPTYPE == GroupType.GROUP_CARDINALITY
+				&& !Boolean.FALSE.equals(TraVarTUtils.getAttributeValue(feature, OPTIONAL_ATTRIBUTE)));
 		choice.setNamed(Boolean.TRUE.equals(TraVarTUtils.getAttributeValue(feature, NAMED_ATTRIBUTE)));
 		return choice;
 	}

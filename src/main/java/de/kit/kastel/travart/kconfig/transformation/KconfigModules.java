@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.apache.commons.collections4.ListValuedMap;
@@ -40,7 +41,9 @@ import at.jku.cps.travart.core.factory.impl.CoreModelFactory;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
@@ -112,10 +115,10 @@ public final class KconfigModules {
 	 */
 	public static KconfigGraph addTo(final KconfigGraph graph) {
 		Map<String, KconfigNode> nodes = new LinkedHashMap<>(graph.nodes());
-		if (isModuleAllowed(graph)) {
+		if (isAllowed(graph)) {
 			for (KconfigNode node : graph.nodes().values()) {
 				// In a choice of bool symbols, there is no value m
-				if (node instanceof KconfigTristateNode symbol && !(node.getEnclosingNode() instanceof KconfigChoice)) {
+				if (node instanceof KconfigTristateNode symbol && !(node.getEnclosingNode() instanceof KconfigBooleanChoice)) {
 					String name = node.getName() + SUFFIX;
 					while (nodes.containsKey(name)) {
 						name += UNUSED;
@@ -138,7 +141,8 @@ public final class KconfigModules {
 		return result;
 	}
 
-	private static boolean isModuleAllowed(KconfigGraph graph) {
+	/** Returns whether a symbol can have the value <code>m</code> in this file. */
+	public static boolean isAllowed(final KconfigGraph graph) {
 		return graph.nodes().get(MODULES) instanceof KconfigBooleanNode;
 	}
 
@@ -203,12 +207,15 @@ public final class KconfigModules {
 		FormulaFactory f = name.factory();
 		if (KconfigExpressions.MODULE.equals(name.name())) {
 			// Kconfig replaces "m" by "m && MODULES" in a condition
-			return level == Level.MODULE && isModuleAllowed(graph) ? f.variable(MODULES) : f.falsum();
+			return level == Level.MODULE && isAllowed(graph) ? f.variable(MODULES) : f.falsum();
 		}
 		Optional<KconfigComparison> comparison = KconfigComparison.of(name);
 		if (comparison.isPresent()) {
 			// The result is never m
 			return isEqual(comparison.get(), graph, f);
+		}
+		if (level == Level.YES && isAllowed(graph) && graph.nodes().get(name.name()) instanceof KconfigTristateChoice choice) {
+			return f.or(choice.getContents().stream().map(s -> symbolAt(level, f.variable(s.getName()), graph)).toList());
 		}
 		return level == Level.YES ? f.and(name, isModule(name.name(), graph, f).negate()) : name;
 	}
@@ -239,7 +246,7 @@ public final class KconfigModules {
 			Formula value = at(level, KconfigPromptConditions.resolve(option.value(), graph, f), graph);
 			if (option.isModule()) {
 				// Without modules, Kconfig uses y instead
-				value = level == Level.MODULE || !isModuleAllowed(graph) ? f.verum() : f.literal(MODULES, false);
+				value = level == Level.MODULE || !isAllowed(graph) ? f.verum() : f.literal(MODULES, false);
 			}
 			result = f.or(result, f.and(noneBefore, at(level, condition, graph), value));
 			noneBefore = f.and(noneBefore, f.not(at(Level.MODULE, condition, graph)));
@@ -267,6 +274,31 @@ public final class KconfigModules {
 						f);
 			}
 		}
+		if (isAllowed(graph)) {
+			graph.nodes().values().stream().filter(KconfigTristateChoice.class::isInstance)
+					.forEach(c -> addConstraints(fm, (KconfigTristateChoice) c, graph, original, f));
+		}
+	}
+
+	/**
+	 * Either one symbol of the choice is <code>y</code>, or any number of them is
+	 * <code>m</code>. The constraints are not implications, because the way back would
+	 * read them as <code>depends on</code>.
+	 */
+	private static void addConstraints(FeatureModel fm, KconfigTristateChoice choice, KconfigGraph graph,
+			KconfigGraph original, FormulaFactory f) {
+		List<Formula> symbols = choice.getContents().stream().map(s -> (Formula) f.variable(s.getName())).toList();
+		if (!choice.isOptional()) {
+			add(fm, f.or(f.variable(MODULES), f.literal(choice.getName(), false), f.or(symbols)));
+		}
+		Formula canBeYes = f.and(f.and(limits(choice, graph, original, f)),
+				at(Level.YES, KconfigPromptConditions.readOriginal(choice, graph, f), graph));
+		for (KconfigNode symbol : choice.getContents()) {
+			Formula self = f.variable(symbol.getName());
+			Formula others = f.or(symbols.stream().filter(s -> !s.equals(self)).toList());
+			// A bool symbol can only be y
+			add(fm, f.or(self.negate(), isModule(symbol.getName(), graph, f), f.and(canBeYes, others.negate())));
+		}
 	}
 
 	private static void addConstraints(FeatureModel fm, KconfigModuleNode module, List<Formula> selecting,
@@ -288,6 +320,11 @@ public final class KconfigModules {
 		}
 		Formula visible = at(Level.MODULE, prompt, graph);
 		Formula visibleForYes = at(Level.YES, prompt, graph);
+		if (symbol.getEnclosingNode() instanceof KconfigChoice) {
+			// Default values have no effect in a choice
+			add(fm, f.implication(self, f.or(isModule, visibleForYes)));
+			return;
+		}
 		Formula defaultIsYes = defaultsAt(Level.YES, symbol, graph, f);
 		Formula defaultWithoutUser = visible.equals(visibleForYes) ? defaultIsYes : f.and(visible.negate(), defaultIsYes);
 		add(fm, f.implication(self, f.or(isModule, visibleForYes, f.or(selecting), defaultWithoutUser)));
@@ -333,10 +370,13 @@ public final class KconfigModules {
 	public static void storeConditions(final FeatureModel fm, final KconfigGraph original) {
 		for (KconfigNode node : original.nodes().values()) {
 			Feature feature = TraVarTUtils.getFeature(fm, node.getName());
-			List<Formula> conditions = original.dependencies().get(node).stream()
-					.filter(d -> !d.getRight()).map(MutablePair::getLeft)
-					.filter(c -> usesValue(c, original) || c.type() == FType.FALSE && node.getPrompt() == null).toList();
-			store(feature, DEPENDS_ON_ATTRIBUTE, conditions.stream().map(KconfigExpressions::write).toList());
+			List<Formula> conditions = original.dependencies().get(node).stream().filter(d -> !d.getRight())
+					.map(MutablePair::getLeft).toList();
+			if (conditions.stream()
+					.anyMatch(c -> usesValue(c, original) || c.type() == FType.FALSE && node.getPrompt() == null)) {
+				// Another condition can have the same constraint, so all of them are stored
+				store(feature, DEPENDS_ON_ATTRIBUTE, conditions.stream().map(KconfigExpressions::write).toList());
+			}
 			store(feature, SELECT_ATTRIBUTE, original.dependencies().get(node).stream().filter(MutablePair::getRight)
 					.flatMap(d -> KconfigExpressions.splitSelects(d.getLeft()).stream())
 					.filter(s -> usesValue(s.condition(), original))
@@ -355,13 +395,18 @@ public final class KconfigModules {
 		}
 	}
 
-	/** The way back: replaces the conditions from the constraints by the original ones. */
-	public static void restoreConditions(final FeatureModel fm, final KconfigGraph graph, final FormulaFactory f) {
-		for (KconfigNode node : graph.nodes().values()) {
+	/**
+	 * The way back: replaces the conditions from the constraints by the original ones.
+	 *
+	 * @param nodes the nodes whose conditions are already known
+	 */
+	public static void restoreConditions(final FeatureModel fm, final KconfigGraph graph,
+			final Predicate<KconfigNode> nodes, final FormulaFactory f) {
+		for (KconfigNode node : graph.nodes().values().stream().filter(nodes).toList()) {
 			Feature feature = TraVarTUtils.getFeature(fm, node.getName());
 			if (TraVarTUtils.getAttributeValue(feature, DEPENDS_ON_ATTRIBUTE) instanceof String text) {
-				KconfigDefaults.split(text).stream().map(t -> KconfigExpressions.readCondition(t, f))
-						.forEach(c -> restoreCondition(node, c, graph));
+				restoreDependencies(node,
+						KconfigDefaults.split(text).stream().map(t -> KconfigExpressions.readCondition(t, f)).toList(), graph);
 			}
 			if (TraVarTUtils.getAttributeValue(feature, SELECT_ATTRIBUTE) instanceof String text) {
 				KconfigDefaults.split(text).stream().map(t -> t.split(IF, 2))
@@ -370,15 +415,18 @@ public final class KconfigModules {
 		}
 	}
 
-	private static void restoreCondition(KconfigNode node, Formula original, KconfigGraph graph) {
-		Formula expected = at(Level.MODULE, original, graph);
-		Optional<MutablePair<Formula, Boolean>> dependency = graph.dependencies().get(node).stream()
-				.filter(d -> !d.getRight() && d.getLeft().nnf().equals(expected.nnf())).findFirst();
-		if (dependency.isPresent()) {
-			dependency.get().setLeft(original);
-		} else if (expected.isConstantFormula()) {
-			// There is no constraint for it
-			graph.dependencies().put(node, MutablePair.of(original, false));
+	private static void restoreDependencies(KconfigNode node, List<Formula> originals, KconfigGraph graph) {
+		List<MutablePair<Formula, Boolean>> dependencies = List.copyOf(graph.dependencies().get(node));
+		for (Formula original : originals) {
+			Formula expected = at(Level.MODULE, original, graph).nnf();
+			// Several conditions can have the same constraint
+			List<MutablePair<Formula, Boolean>> same = dependencies.stream()
+					.filter(d -> !d.getRight() && d.getLeft().nnf().equals(expected)).toList();
+			same.forEach(d -> graph.dependencies().get(node).removeIf(other -> other == d));
+			// There is no constraint for a constant
+			if (!same.isEmpty() || expected.isConstantFormula()) {
+				graph.dependencies().put(node, MutablePair.of(original, false));
+			}
 		}
 	}
 

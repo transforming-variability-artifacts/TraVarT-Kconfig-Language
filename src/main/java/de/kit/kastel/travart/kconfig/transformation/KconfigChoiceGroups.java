@@ -26,23 +26,31 @@ import de.vill.model.Group.GroupType;
  * <caption>Groups</caption>
  * <tr><th>Choice</th><th>normal</th><th>optional</th></tr>
  * <tr><td>bool</td><td>alternative</td><td>[0..1]</td></tr>
- * <tr><td>tristate</td><td>or</td><td>[0..n]</td></tr>
+ * <tr><td>tristate, without the symbol MODULES</td><td>alternative</td><td>[0..1]</td></tr>
+ * <tr><td>tristate, with the symbol MODULES</td><td>[0..n]</td><td>[0..n]</td></tr>
  * </table>
+ * If a tristate choice has the value <code>m</code>, any number of its symbols can
+ * be <code>m</code>, also none of them. Without the symbol MODULES, it is the same
+ * as a bool choice.
  */
 public final class KconfigChoiceGroups {
 
 	private KconfigChoiceGroups() {
 	}
 
-	/** Creates the group for the symbols of a choice. */
-	public static Group create(final KconfigChoice choice) {
-		boolean isBool = choice instanceof KconfigBooleanChoice;
-		if (!choice.isOptional()) {
-			return new Group(isBool ? GroupType.ALTERNATIVE : GroupType.OR);
+	/**
+	 * Creates the group for the symbols of a choice.
+	 *
+	 * @param isModuleAllowed whether the file defines the symbol MODULES
+	 */
+	public static Group create(final KconfigChoice choice, final boolean isModuleAllowed) {
+		boolean isAtMostOne = choice instanceof KconfigBooleanChoice || !isModuleAllowed;
+		if (isAtMostOne && !choice.isOptional()) {
+			return new Group(GroupType.ALTERNATIVE);
 		}
 		Group group = new Group(GroupType.GROUP_CARDINALITY);
 		// The UVL library cannot read the bound * yet
-		group.setCardinality(new Cardinality(0, isBool ? 1 : Math.max(1, choice.getContents().size())));
+		group.setCardinality(new Cardinality(0, isAtMostOne ? 1 : Math.max(1, choice.getContents().size())));
 		return group;
 	}
 
