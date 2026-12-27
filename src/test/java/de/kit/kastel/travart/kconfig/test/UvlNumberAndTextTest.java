@@ -128,6 +128,15 @@ class UvlNumberAndTextTest {
 		assertEquals(List.of("int \"N\"", range, "default 0"), symbol(withConstraint(constraint), "N"));
 	}
 
+	/** In UVL, an attribute does not limit a value. */
+	@Test
+	void rangeAttributeNeedsItsConstraint() throws Exception {
+		String uvl = "features\n\tRoot\n\t\tmandatory\n\t\t\tInteger N {range '1 10'}\n";
+		assertEquals(List.of("int \"N\"", "default 0"), symbol(toKconfig(uvl), "N"));
+		assertEquals(List.of("int \"N\"", "range 1 10", "default 0"),
+				symbol(toKconfig(uvl + "constraints\n\tN >= 1 & N <= 10\n"), "N"));
+	}
+
 	@Test
 	void rangeWithAnotherNumber() throws Exception {
 		String kconfig = withConstraint("N >= M");

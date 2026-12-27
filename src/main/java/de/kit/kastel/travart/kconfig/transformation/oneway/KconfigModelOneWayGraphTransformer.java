@@ -112,9 +112,10 @@ public class KconfigModelOneWayGraphTransformer {
 		KconfigConstraintPlacement.setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
 		// These constraints only repeat the conditions of the prompts
-		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
-		KconfigNames names = new KconfigNames(kmodel.getInnerGraph(), nameReplacement);
 		Map<String, KconfigNode> values = createValues(kmodel.getInnerGraph(), model);
+		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model,
+				FeatureValues.addTo(kmodel.getInnerGraph(), values), f);
+		KconfigNames names = new KconfigNames(kmodel.getInnerGraph(), nameReplacement);
 		values.keySet().stream().filter(name -> needsCheck(TraVarTUtils.getFeature(model, name))).forEach(names::addCheck);
 		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, new FeatureValues(values, names, f),
 				names, f).write();
@@ -140,12 +141,9 @@ public class KconfigModelOneWayGraphTransformer {
 			KconfigNumbersAndTexts.createNode(feature, null).ifPresent(value -> {
 				KconfigPrompts.addToNode(feature, value);
 				List<String> defaults = new ArrayList<>(KconfigDefaults.fromFeature(feature));
-				if (value instanceof KconfigIntNode number) {
-					number.setRanges(List.of());
-					if (defaults.isEmpty() || defaults.getLast().contains(" if ")) {
-						// Otherwise the user has to enter a number before the file is valid
-						defaults.add(value instanceof KconfigHexNode ? "0x0" : "0");
-					}
+				if (value instanceof KconfigIntNode && (defaults.isEmpty() || defaults.getLast().contains(" if "))) {
+					// Otherwise the user has to enter a number before the file is valid
+					defaults.add(value instanceof KconfigHexNode ? "0x0" : "0");
 				}
 				value.setDefaults(defaults);
 				values.put(name, value);

@@ -517,7 +517,7 @@ The rules for the transformation are the following. For models that come from Kc
 >     depends on Root
 >     depends on N>5
 > ```
-> Constraints that only repeat the `default` lines of a hidden feature (rule 2.1.8) are left out.\
+> Rule 2.1.8 creates constraints for the `default` and `range` lines of Kconfig. When all constraints of a value only repeat its attributes `default` and `range`, the original lines are written. The attribute `range` without its constraints is ignored, because an attribute does not limit a value in UVL.\
 > Kconfig cannot forbid a single value. If no bool symbol can react to it, the following is not possible. A warning is logged, and Kconfig allows some values that UVL forbids:
 > - A number or text that must not have a value, e.g., `N != 5` or `S != 'a'`
 > - Several areas, e.g., `N < 3 | N > 5` or `S == 'a' | S == 'b'`
@@ -532,7 +532,7 @@ Lost with a warning in the log:
 
 Lost without a message:
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `range`, `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

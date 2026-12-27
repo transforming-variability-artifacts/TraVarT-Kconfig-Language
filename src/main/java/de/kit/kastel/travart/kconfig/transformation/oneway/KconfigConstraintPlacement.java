@@ -36,18 +36,23 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.logicng.datastructures.Tristate;
 import org.logicng.formulas.Equivalence;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Variable;
+import org.logicng.solvers.MiniSat;
+import org.logicng.solvers.SATSolver;
+import org.logicng.solvers.SolverState;
 import org.logicng.transformations.cnf.CNFFactorization;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
@@ -97,7 +102,7 @@ final class KconfigConstraintPlacement {
 	/** The values of numbers and texts. */
 	private final FeatureValues values;
 	private final Map<String, Unit> valueUnits = new LinkedHashMap<>();
-	/** Clauses that only repeat a default value. */
+	/** Clauses that only repeat a default value or a range. */
 	private final Set<Set<Literal>> repeated = new HashSet<>();
 	private int combinations = 0;
 	/** Whether the solver knows all clauses that are not written yet. */
@@ -127,12 +132,13 @@ final class KconfigConstraintPlacement {
 		this.f = f;
 		List<Formula> constraints = TraVarTUtils.getOwnConstraints(model).stream().filter(c -> !ignored.contains(c))
 				.map(values::toFormula).flatMap(Optional::stream).filter(this::hasOnlySymbols).toList();
-		Set<Formula> ofDefaults = findDefaultValues();
+		Set<Formula> ofValues = findOwnConstraints(constraints);
 		this.decisions = new FeatureDecisions(model, constraints, values.rules(), f);
 		decisions.features().stream().filter(x -> graph.nodes().containsKey(x.getFeatureName())).forEach(this::writeIfDecided);
 
 		List<Set<Literal>> open = new ArrayList<>(constraints.stream().flatMap(c -> split(c).stream()).toList());
-		constraints.stream().filter(ofDefaults::contains).forEach(c -> repeated.addAll(split(c)));
+		constraints.stream().filter(c -> c.variables().stream().anyMatch(v -> values.comparison(v.name()).isPresent()))
+				.filter(c -> isImplied(List.of(c), ofValues)).forEach(c -> repeated.addAll(split(c)));
 		createUnits();
 		createValueUnits();
 		constraints.forEach(this::placeAfterOtherSide);
@@ -140,13 +146,42 @@ final class KconfigConstraintPlacement {
 		open.forEach(this::add);
 	}
 
-	/** Returns the constraints that the default values of hidden numbers and texts already ensure. */
-	private Set<Formula> findDefaultValues() {
-		Map<String, KconfigNode> symbols = new HashMap<>(graph.nodes());
-		symbols.putAll(values.symbols());
-		KconfigGraph withValues = new KconfigGraph(symbols, graph.dependencies());
+	/**
+	 * Returns the constraints that the default values and ranges of numbers and texts
+	 * already ensure. A range without its constraints has no meaning in UVL, so it is
+	 * left out.
+	 */
+	private Set<Formula> findOwnConstraints(List<Formula> constraints) {
+		KconfigGraph withValues = FeatureValues.addTo(graph, values.symbols());
+		Set<Formula> result = new HashSet<>();
+		for (KconfigNode symbol : values.symbols().values()) {
+			Set<Formula> own = createConstraints(symbol, withValues);
+			if (symbol instanceof KconfigIntNode number && !isImplied(own, constraints)) {
+				number.setRanges(List.of());
+				own = createConstraints(symbol, withValues);
+			}
+			result.addAll(own);
+		}
+		return result;
+	}
+
+	/** Two constraints can mean the same but look different, so they are compared with a solver. */
+	private boolean isImplied(Collection<Formula> formulas, Collection<Formula> by) {
+		SATSolver solver = MiniSat.miniSat(f);
+		solver.add(values.rules());
+		solver.add(by);
+		SolverState state = solver.saveState();
+		return formulas.stream().allMatch(formula -> {
+			solver.add(formula.negate());
+			boolean isImplied = solver.sat() == Tristate.FALSE;
+			solver.loadState(state);
+			return isImplied;
+		});
+	}
+
+	private Set<Formula> createConstraints(KconfigNode symbol, KconfigGraph withValues) {
 		FeatureModel result = new FeatureModel();
-		values.symbols().values().forEach(s -> KconfigNumbersAndTexts.addConstraints(result, s, withValues, f));
+		KconfigNumbersAndTexts.addConstraints(result, symbol, withValues, f);
 		return TraVarTUtils.getOwnConstraints(result).stream().map(values::toFormula).flatMap(Optional::stream)
 				.collect(Collectors.toSet());
 	}
@@ -230,6 +265,9 @@ final class KconfigConstraintPlacement {
 		valueUnits.forEach((name, unit) -> {
 			KconfigNode symbol = values.symbols().get(name);
 			placeAfterTexts(unit, Stream.concat(Stream.ofNullable(symbol.getPromptCondition()), symbol.getDefaults().stream()));
+			if (symbol instanceof KconfigIntNode number) {
+				placeAfterTexts(unit, number.getRanges().stream());
+			}
 		});
 	}
 

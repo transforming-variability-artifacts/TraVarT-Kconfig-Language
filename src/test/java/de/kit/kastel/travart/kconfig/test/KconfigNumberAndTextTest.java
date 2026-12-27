@@ -176,6 +176,26 @@ class KconfigNumberAndTextTest {
 		assertFalse(back.contains("NCheck"), back);
 	}
 
+	/** Writes a Kconfig file to UVL and back with ONEWAY. */
+	private static String oneWay(String kconfig) throws Exception {
+		return new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(toUvl(kconfig)));
+	}
+
+	/** The value depends on B, so B must not react to the value. */
+	@Test
+	void oneWayKeepsTheLinesOfAHiddenNumber() throws Exception {
+		String lines = "\trange 5 11 if B\n\trange 1 3\n\tdefault 1 if B\n\tdefault 2\n";
+		String back = oneWay("config B\n\tbool \"B\"\n\nconfig N\n\tint\n" + lines + "\nconfig X\n\tbool \"X\"\n\tdepends on N=5\n");
+		assertTrue(back.contains("config N\n\tint\n" + lines), back);
+		assertTrue(back.contains("config B\n\tbool \"B\"\n\tdepends on Kconfig\n\n"), back);
+	}
+
+	@Test
+	void oneWayReadsPromptConditionsWithNumbers() throws Exception {
+		String back = oneWay("config N\n\tint \"N\"\n\tdefault 3\n\nconfig X\n\tbool \"X\" if N<5\n\tdefault y\n");
+		assertTrue(back.contains("config X\n\tbool \"X\" if N<5\n\tdefault y\n\tdepends on Kconfig\n\n"), back);
+	}
+
 	@Test
 	void numberInAChoiceIsAnError() {
 		String kconfig = "choice\n\tprompt \"C\"\n\n" + symbol("int \"N\"") + "endchoice\n";

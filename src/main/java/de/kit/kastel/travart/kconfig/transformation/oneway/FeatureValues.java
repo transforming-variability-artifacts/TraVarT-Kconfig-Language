@@ -34,6 +34,7 @@ import org.logicng.formulas.Literal;
 import org.logicng.formulas.Variable;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigHexNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
@@ -98,6 +99,16 @@ final class FeatureValues {
 		this.symbols = symbols;
 		this.names = names;
 		this.f = f;
+	}
+
+	/**
+	 * Returns a copy of the graph in which the numbers and texts have their real type.
+	 * In the original graph, they are bool symbols until the end of the transformation.
+	 */
+	static KconfigGraph addTo(KconfigGraph graph, Map<String, KconfigNode> symbols) {
+		Map<String, KconfigNode> nodes = new HashMap<>(graph.nodes());
+		nodes.putAll(symbols);
+		return new KconfigGraph(nodes, graph.dependencies());
 	}
 
 	Map<String, KconfigNode> symbols() {
