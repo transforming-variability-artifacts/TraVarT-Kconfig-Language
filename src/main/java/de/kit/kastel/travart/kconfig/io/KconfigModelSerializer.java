@@ -48,10 +48,8 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 	
 	private final static Logger LOGGER = LogManager.getLogger();
 
-	/**
-	 * WIP
-	 */
-	public void serialize(final KconfigModel km, StringBuilder writer, KconfigNode node, int tabulation) throws NotSupportedVariabilityTypeException {
+	/** Writes a node and everything inside it. */
+	private void serialize(final KconfigModel km, StringBuilder writer, KconfigNode node, int tabulation) throws NotSupportedVariabilityTypeException {
 			if (node instanceof KconfigMenuNode menuNode) {
 				switch (node) {
 				case KconfigBooleanChoice bc:
