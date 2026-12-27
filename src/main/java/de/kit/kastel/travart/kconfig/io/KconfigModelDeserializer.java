@@ -16,9 +16,11 @@ package de.kit.kastel.travart.kconfig.io;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.antlr.runtime.tree.CommonTree;
 
@@ -33,6 +35,9 @@ import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 
 public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 
+	/** For example <code>car.Kconfig</code>, <code>Kconfig</code>, <code>Kconfig.debug</code> or <code>Config.in</code>. */
+	private static final Pattern FILE_NAME = Pattern.compile("(.*\\.)?Kconfig(\\..*)?|Config\\.in(\\..*)?");
+
 	private final KconfigModelFactory factory;
 
 	public KconfigModelDeserializer() {
@@ -46,34 +51,40 @@ public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 
 	@Override
 	public KconfigModel deserialize(String serial, Format format) throws NotSupportedVariabilityTypeException {
-		KconfigModelImpl km = factory.create();
-		KconfigParserDispatcher dispatcher = new KconfigParserDispatcher();
-		// Might throw IOException
 		try {
-			CommonTree tree = dispatcher.parse(serial);
-			// Process syntax tree to KconfigGraph
-			TreeProcessor tp = new TreeProcessor();
-			tp.processAST(tree, null, false);
-			// Insert graph into wrapper object
-			km.addAll(tp.getGraph());
-			return km;
-		} catch(IOException e) {
+			return createModel(new KconfigParserDispatcher().parse(serial));
+		} catch (IOException e) {
 			throw new NotSupportedVariabilityTypeException(e);
 		}
 	}
-	
+
+	private KconfigModel createModel(CommonTree tree) {
+		KconfigModelImpl km = factory.create();
+		// Process syntax tree to KconfigGraph
+		TreeProcessor tp = new TreeProcessor();
+		tp.processAST(tree, null, false);
+		// Insert graph into wrapper object
+		km.addAll(tp.getGraph());
+		return km;
+	}
+
+	/** Also reads all files that are included with <code>source</code>. */
 	// TODO Find across-the-board for correctly setting modelName/modelPath etc.
 	@Override
 	public KconfigModel deserializeFromFile(Path filePath) throws IOException, NotSupportedVariabilityTypeException {
-		for (Format format : this.supportedFormats()) {
-			if (filePath.toString().endsWith(format.extension()) && format.isText()) {
-				String content = Files.readString(filePath);
-				var kmod = deserialize(content, format);
-				kmod.setSourceFile(filePath.toString());
-				return kmod;
-			}
+		if (!FILE_NAME.matcher(filePath.getFileName().toString()).matches()) {
+			throw new NotSupportedVariabilityTypeException("No supported text format found that matches the given file's extension.");
 		}
-		throw new NotSupportedVariabilityTypeException("No supported text format found that matches the given file's extension.");
+		if (!Files.exists(filePath)) {
+			throw new NoSuchFileException(filePath.toString());
+		}
+		try {
+			KconfigModel model = createModel(new KconfigParserDispatcher().parse(filePath));
+			model.setSourceFile(filePath.toString());
+			return model;
+		} catch (IOException e) {
+			throw new NotSupportedVariabilityTypeException(e);
+		}
 	}
 
 	@Override

@@ -663,7 +663,7 @@ Lost without a message:
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support, and the constant `m`
 - Symbols that are defined twice
-- `imply`, `visible if`, `option modules` and `source`
+- `imply`, `visible if` and `option modules`
 
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect

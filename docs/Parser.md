@@ -12,6 +12,17 @@ Reading a file has four steps:
 ```java
 KconfigModel model = new KconfigModelDeserializer().deserializeFromFile(Path.of("Kconfig"));
 ```
+Possible file names are, e.g., `Kconfig`, `Kconfig.debug`, `Config.in` and `car.Kconfig`. When the command line transforms a whole folder, it only finds files that end with `.Kconfig`.
+
+## Included files
+`source "drivers/pci/Kconfig"` is replaced by the statements of this file (class `KconfigIncludes`).
+
+- **Folder:** the paths start at the top folder of the source code, also for the main file `arch/i386/Kconfig`. Therefore, the reader starts at the folder of the main file and searches upwards. It uses the nearest folder that contains most of the files that the main file includes.
+- **Missing file:** reading stops with an error. A file that includes itself is an error too.
+- **Only a text:** `deserialize(String, Format)` does not know a folder. The `source` line is left out with a warning, and the symbols of the file are not defined (rule 2.2.10 in [KconfigToUVL.md](KconfigToUVL.md)).
+- **Way back:** the result is one file with everything.
+
+Variables in a path (e.g., `$ARCH`), patterns (e.g., `*/Kconfig`), `rsource` and `osource` are not supported.
 
 ## Conditions
 `KconfigExpressions` converts between Kconfig conditions and [LogicNG](https://github.com/logic-ng/LogicNG) formulas.

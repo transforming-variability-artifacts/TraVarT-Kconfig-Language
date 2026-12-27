@@ -10,6 +10,7 @@
 |`KconfigIfBlockTest`|`if` blocks keep all configurations with both strategies, and the round trip writes them again|
 |`KconfigComparisonTest`|Comparisons in conditions, e.g., `A=y`, `N<5` and `S="text"`, and the way back|
 |`UvlNumberAndTextTest`|Integer and String features of UVL models (ONEWAY): the symbols, their limits and constraints with their values|
+|`KconfigSourceTest`|Files that include other files with `source`|
 |`KconfigUnmetDependencyTest`|`select` that ignores a `depends on`: when it is reported, and that UVL does not allow it|
 |`KconfigNumberAndTextTest`|Symbols with the type `int`, `hex` and `string`: when they are there, their values, and the way back|
 |`KconfigNameTest`|UVL names that are not valid in Kconfig are changed everywhere, without two equal names|

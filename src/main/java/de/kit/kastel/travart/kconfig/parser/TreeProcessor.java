@@ -81,7 +81,7 @@ public class TreeProcessor {
 		if (null == ast.getParent()) {
 			// This is the root of our parse tree. Traverse through the children
 			// With only one statement in the file, the root is this statement itself
-			List<?> statements = ast.isNil() ? ast.getChildren() : List.of(ast);
+			List<?> statements = ast.isNil() ? ListUtils.emptyIfNull(ast.getChildren()) : List.of(ast);
 			for (Object child : statements) {
 				assert !immediateEnclosure;
 				processStatement((CommonTree) child, null, false);

@@ -44,12 +44,14 @@ tokens {
 
 @header {
 package de.kit.kastel.travart.kconfig.parser;
-import java.io.IOException;
-// Required for parsing of source statements
 }
 
 @members {
-  public String baseDir;
+  private KconfigIncludes includes;
+
+  void setIncludes(KconfigIncludes includes) {
+    this.includes = includes;
+  }
 
   private final List<String> errors = new ArrayList<String>();
 
@@ -62,20 +64,12 @@ import java.io.IOException;
     errors.add(msg);
   }
 
-  public String getErrorHeader(RecognitionException e) {
-    String msg = super.getErrorHeader(e);
-    return getSourceName() == null ? msg : getSourceName() + ": " + msg;
-  }
 }
 
 @lexer::header {
 package de.kit.kastel.travart.kconfig.parser;
 }
 @lexer::members {
-  public String getErrorHeader(RecognitionException e) {
-    String msg = super.getErrorHeader(e);
-    return getSourceName() == null ? msg : getSourceName() + ": " + msg;
-   }
 
   private final List<String> errors = new ArrayList<String>();
 
@@ -142,26 +136,11 @@ comment_stmt
     : INDENT!* COMMENT^ prompt NEWLINE! depends_stmt*
     ;
 
+// The statements of the included file replace the source statement
 source_stmt
-@init { CommonTree includetree = null; }
- :
-  INDENT* 'source' include_filename=prompt NEWLINE {
-//    System.out.println($include_filename.text);
-    try {
-      CharStream inputstream = null;
-      inputstream = new ANTLRFileStream(baseDir + "/" + $include_filename.text);
-      LKCLexer innerlexer = new LKCLexer(inputstream);
-      LKCParser innerparser = new LKCParser(new CommonTokenStream(innerlexer));
-      innerparser.baseDir = baseDir;
-      includetree = (CommonTree)(innerparser.input().getTree());
-    } catch (IOException fnf) {
-      fnf.printStackTrace();
-      throw new RuntimeException(fnf);
-    }
-  }
-  -> ^('source' prompt {includetree});
-
-
+    : INDENT* SOURCE path=prompt NEWLINE
+    -> {includes.read($path.text, $SOURCE.getLine())}
+    ;
 
 if_stmt
     : INDENT!* if_expr^ NEWLINE! block INDENT!* ENDIF
@@ -172,7 +151,7 @@ config_stmt
     ;
 
 option_stmt
-    : INDENT!+ config_option^ if_expr? NEWLINE!
+    : INDENT!* config_option^ if_expr? NEWLINE!
     ;
 
 config_option

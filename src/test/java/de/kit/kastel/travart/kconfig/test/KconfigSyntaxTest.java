@@ -88,6 +88,7 @@ class KconfigSyntaxTest {
 	@ValueSource(strings = {
 			"config A\n\tbool \"A\"\n\tdepends on X\n",
 			"config A\n        bool \"A\"\n        depends on X\n",
+			"config A\nbool \"A\"\ndepends on X\n",
 			"config A\r\n\tbool \"A\"\r\n\tdepends on X\r\n",
 			"config A\n\tbool \"A\"\n\tdepends on X",
 			"# Comment\nconfig A # comment\n\tbool \"A\"\n# comment\n\t# comment\n\tdepends on X # comment\n",

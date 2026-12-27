@@ -17,12 +17,13 @@ import java.util.regex.Pattern;
 
 /**
  * Removes everything from a Kconfig file that the grammar does not need: help
- * texts, comments and white space at the end of a line. The number of lines stays
- * the same, so that error messages show the right line.
+ * texts, comments and white space at the end of a line. Paths get quotes. The
+ * number of lines stays the same, so that error messages show the right line.
  */
 final class KconfigPreprocessor {
 
 	private static final Pattern HELP = Pattern.compile("(-+\\s*)?help(\\s*-+)?");
+	private static final Pattern SOURCE_WITHOUT_QUOTES = Pattern.compile("^(\\s*source\\s+)([^\"'\\s]+)");
 	private static final int TAB_WIDTH = 8;
 
 	private KconfigPreprocessor() {
@@ -44,7 +45,8 @@ final class KconfigPreprocessor {
 					inHelp = true;
 					helpIndent = 0;
 				} else {
-					result.append(content);
+					// A path can contain characters that are not allowed in a name
+					result.append(SOURCE_WITHOUT_QUOTES.matcher(content).replaceFirst("$1\"$2\""));
 				}
 			}
 			result.append('\n');
