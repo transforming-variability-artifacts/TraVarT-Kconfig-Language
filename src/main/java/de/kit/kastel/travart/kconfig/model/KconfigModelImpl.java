@@ -15,7 +15,7 @@
 package de.kit.kastel.travart.kconfig.model;
 
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -47,7 +47,7 @@ public final class KconfigModelImpl implements KconfigModel {
 	public KconfigModelImpl(final String factoryId, final String name) {
 		this.factoryId = Objects.requireNonNull(factoryId);
 		this.name = Objects.requireNonNull(name);
-		this.graph = new KconfigGraph(new HashMap<>(), new ArrayListValuedHashMap<>());
+		this.graph = new KconfigGraph(new LinkedHashMap<>(), new ArrayListValuedHashMap<>());
 	}
 
 	@Override

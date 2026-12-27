@@ -221,4 +221,49 @@ class KconfigChoiceTest {
 		KconfigNode symbol = back.getNodes().stream().filter(n -> n.getName().equals("CH")).findFirst().orElseThrow();
 		assertEquals(List.of(), symbol.getDefaults());
 	}
+
+	/** Without a default value, Kconfig selects the first symbol of a choice. */
+	@Test
+	void symbolsOfAChoiceKeepTheirOrder() throws Exception {
+		String kconfig = """
+				config LATER
+					bool "Uses two symbols before they are defined"
+					depends on ZETA || BETA
+
+				choice
+					prompt "CH"
+
+					config GAMMA
+						bool "GAMMA"
+
+					config ZETA
+						bool "ZETA"
+						depends on !OTHER
+
+					config ALPHA
+						bool "ALPHA"
+
+					config BETA
+						bool "BETA"
+
+				endchoice
+
+				config OTHER
+					bool "OTHER"
+
+				""";
+		KconfigModelRoundtripTransformer roundtrip = new KconfigModelRoundtripTransformer();
+		assertEquals(List.of("GAMMA", "ZETA", "ALPHA", "BETA"),
+				choiceSymbols(roundtrip.transform(roundtrip.transform(read(kconfig)))));
+		KconfigModelOneWayTransformer oneWay = new KconfigModelOneWayTransformer();
+		assertEquals(List.of("GAMMA", "ZETA", "ALPHA", "BETA"),
+				choiceSymbols(oneWay.transform(oneWay.transform(read(kconfig)))));
+	}
+
+	private static List<String> choiceSymbols(KconfigModel model) throws Exception {
+		String written = new KconfigModelSerializer().serialize(model);
+		String choice = written.substring(written.indexOf("choice\n"), written.indexOf("endchoice"));
+		return choice.lines().map(String::strip).filter(l -> l.startsWith("config ")).map(l -> l.substring("config ".length()))
+				.toList();
+	}
 }

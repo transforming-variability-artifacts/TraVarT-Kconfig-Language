@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 
@@ -62,7 +62,7 @@ public class TreeProcessor {
 	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
 	private Deque<Tree> ifBlocks = new ArrayDeque<>();
 
-	private final KconfigGraph graph = new KconfigGraph(new HashMap<String, KconfigNode>(),
+	private final KconfigGraph graph = new KconfigGraph(new LinkedHashMap<String, KconfigNode>(),
 			new ArrayListValuedHashMap<KconfigNode, MutablePair<Formula, Boolean>>());
 
 	public KconfigGraph getGraph() {
@@ -221,7 +221,7 @@ public class TreeProcessor {
 		}
 		ifBlocks = ifBlocksOutside;
 		if (immediateEnclosure) enclosingNode.addContent(cs);
-		graph.nodes().put(nodeName, cs);
+		define(nodeName, cs);
 	}
 
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
@@ -286,7 +286,7 @@ public class TreeProcessor {
 			redirectDependencies(placeholder, cs);
 		}
 		if (immediateEnclosure) enclosingNode.addContent(cs);
-		graph.nodes().put(nodeName, cs);
+		define(nodeName, cs);
 	}
 
 	private void processChoiceContent(CommonTree statement, KconfigChoice choice, Deque<String> symbolsBefore,
@@ -432,7 +432,7 @@ public class TreeProcessor {
 			}
 		}
 		// Without a type, the symbol is as good as not defined
-		graph.nodes().put(nodeName, Objects.nonNull(cs) ? cs : placeholder);
+		define(nodeName, Objects.nonNull(cs) ? cs : placeholder);
 	}
 
 	/**
@@ -574,6 +574,12 @@ public class TreeProcessor {
 		case KconfigUnknownNode placeholder -> placeholder;
 		default -> throw new IllegalStateException(nodeName + " is defined more than once. This is only supported for symbols");
 		};
+	}
+
+	/** The nodes have the order of the file, also if a name was used before its definition. */
+	private void define(String name, KconfigNode node) {
+		graph.nodes().remove(name);
+		graph.nodes().put(name, node);
 	}
 
 	private void redirectDependencies(KconfigUnknownNode former, KconfigNode target) {

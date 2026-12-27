@@ -54,5 +54,6 @@ The writer splits the formula into one line per symbol again. Only an implicatio
 ```java
 String text = new KconfigModelSerializer().serialize(model);
 ```
-Symbols are written after the symbols they depend on, if possible. Kconfig does not need this order, it only makes the file easier to read.\
+The writer keeps the order of the file or feature model. Only symbols that depend on a later symbol are moved behind it, if possible. Kconfig does not need this, it only makes the file easier to read.\
+The symbols of a choice are never moved: without a `default` line, Kconfig selects the first one that the user can choose.\
 When elements really depend on each other, e.g., `A` on `B` and `B` on `A`, writing stops with the error "Dependency loop", because Kconfig does not accept such a file. This includes `select` and the conditions of menus and choices, but not the conditions of prompts and default values.

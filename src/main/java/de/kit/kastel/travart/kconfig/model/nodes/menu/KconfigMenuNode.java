@@ -16,8 +16,8 @@ package de.kit.kastel.travart.kconfig.model.nodes.menu;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,7 +34,8 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
 
 public class KconfigMenuNode extends KconfigNode {
 
-	private final Set<KconfigNode> contents = new HashSet<>();
+	/** In the order of their definition. */
+	private final Set<KconfigNode> contents = new LinkedHashSet<>();
 
 	public KconfigMenuNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
@@ -76,7 +77,7 @@ public class KconfigMenuNode extends KconfigNode {
 	public KconfigGraph getSubgraph(final KconfigModel model) {
 		assert model.contains(this);
 		ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();
-		Map<String, KconfigNode> nodeMap = new HashMap<>();
+		Map<String, KconfigNode> nodeMap = new LinkedHashMap<>();
 		for (KconfigNode child : this.getContents()) {
 			dependencies.putAll(child, model.getInnerGraph().dependencies().get(child));
 		}

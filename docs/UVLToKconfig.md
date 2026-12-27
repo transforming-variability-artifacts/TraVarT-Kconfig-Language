@@ -289,7 +289,7 @@ The rules for the transformation are the following. For models that come from Kc
 > - The clause contains $!a$: $a$ gets the line `depends on Y`. This is rule 1.2.1
 > - The clause contains $a$: $a$ is switched on when $Y$ is not met. The prompt gets the condition $Y$, and $a$ gets the line `default y`
 >
-> Every order leads to the same configurations. The order is chosen so that `depends on` can be used as often as possible, because it is easier to read.\
+> Every order leads to the same configurations. The order is chosen so that `depends on` can be used as often as possible, because it is easier to read. A symbol also comes after the symbols in its own `default` lines, because Kconfig does not allow a loop with them. This is even the case when the line is only a suggestion for the user. When no such order exists, the suggestion is left out with a warning.\
 > E.g., the feature model:
 > ```uvl
 > features

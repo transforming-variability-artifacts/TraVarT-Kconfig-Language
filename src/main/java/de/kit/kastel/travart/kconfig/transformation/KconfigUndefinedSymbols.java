@@ -14,7 +14,7 @@
 package de.kit.kastel.travart.kconfig.transformation;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -67,7 +67,7 @@ public final class KconfigUndefinedSymbols {
 	 * <code>n</code> in a condition.
 	 */
 	public static KconfigGraph replace(final KconfigGraph graph) {
-		Map<String, KconfigNode> nodes = new HashMap<>(graph.nodes());
+		Map<String, KconfigNode> nodes = new LinkedHashMap<>(graph.nodes());
 		nodes.values().removeIf(KconfigUnknownNode.class::isInstance);
 		return copy(graph, nodes, s -> s instanceof KconfigUnknownNode || KconfigValueNode.isNumberOrText(s));
 	}

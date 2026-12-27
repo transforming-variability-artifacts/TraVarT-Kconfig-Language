@@ -52,13 +52,14 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 	private void serialize(final KconfigModel km, StringBuilder writer, KconfigNode node, int tabulation) throws NotSupportedVariabilityTypeException {
 			if (node instanceof KconfigMenuNode menuNode) {
 				switch (node) {
+				// Without a default, Kconfig selects the first symbol of a choice. So their order is not changed
 				case KconfigBooleanChoice bc:
 					writer.append("\t".repeat(tabulation) + writeName(bc) + "\n");
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt(typeOf(bc, "bool"), node) + "\n");
 					writeDefaults(node, writer, tabulation+1);
 					writeOptional(bc, writer, tabulation+1);
 					processDependencies(km, bc, writer, tabulation+1);
-					writeAll(km, writer, getDefinitionOrder(bc.getSubgraph(km)), 0, tabulation+1);
+					writeAll(km, writer, List.copyOf(bc.getContents()), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endchoice\n\n");
 					break;
 				case KconfigTristateChoice tc:
@@ -67,7 +68,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 					writeDefaults(node, writer, tabulation+1);
 					writeOptional(tc, writer, tabulation+1);
 					processDependencies(km, tc, writer, tabulation+1);
-					writeAll(km, writer, getDefinitionOrder(tc.getSubgraph(km)), 0, tabulation+1);
+					writeAll(km, writer, List.copyOf(tc.getContents()), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endchoice\n\n");
 					break;
 				case KconfigMenuconfigNode mc:
