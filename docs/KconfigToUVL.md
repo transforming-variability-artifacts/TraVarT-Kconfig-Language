@@ -283,9 +283,9 @@ The rules for the transformation are the following:
 > features
 >     Kconfig
 >         optional
->             A {default 'y if C', visible 'B', prompt 'A'}
 >             B {prompt 'B'}
 >             C {prompt 'C'}
+>             A {default 'y if C', visible 'B', prompt 'A'}
 > constraints
 >     A => B | C
 >     !B => (A <=> (B | C) & C)
@@ -417,12 +417,12 @@ The rules for the transformation are the following:
 > features
 >     Kconfig
 >         optional
+>             B {prompt 'B'}
+>             C {prompt 'C'}
 >             CH {abstract true, prompt 'CH'}
 >                 alternative
 >                     X {prompt 'X'}
 >                     Y {prompt 'Y'}
->             B {prompt 'B'}
->             C {prompt 'C'}
 > constraints
 >     CH <=> B | C
 > ```
@@ -454,9 +454,9 @@ The rules for the transformation are the following:
 > features
 >     Kconfig
 >         optional
->             A {default 'y if C', hidden true}
 >             B {hasSelectDep 0, prompt 'B'}
 >             C {prompt 'C'}
+>             A {default 'y if C', hidden true}
 > constraints
 >     B => A
 >     A <=> C | B
@@ -487,9 +487,9 @@ The rules for the transformation are the following:
 > features
 >     Kconfig
 >         optional
->             A {default 'y if C', visible 'B', prompt 'A'}
 >             B {prompt 'B'}
 >             C {prompt 'C'}
+>             A {default 'y if C', visible 'B', prompt 'A'}
 >             E {default 'y', visible 'B', prompt 'E'}
 > constraints
 >     !B => (A <=> C)

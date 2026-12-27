@@ -14,6 +14,7 @@
 package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -475,5 +476,60 @@ class UvlToKconfigSemanticsTest {
 						optional
 							A
 				""");
+	}
+
+	private static String toKconfig(String uvl) throws Exception {
+		return new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer()
+				.transform(new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT)));
+	}
+
+	/**
+	 * Kconfig does not allow a loop, also if a default value is only a suggestion. An
+	 * example is VIRTUAL_MEM_MAP in arch/ia64/Kconfig of Linux.
+	 */
+	@Test
+	void suggestedDefaultValueCreatesNoLoop() throws Exception {
+		String uvl = """
+				features
+					Root
+						optional
+							A {default 'y if X'}
+						mandatory
+							C
+								alternative
+									X
+									Y
+				constraints
+					Y => A
+				""";
+		assertSameConfigurations(uvl);
+		String kconfig = toKconfig(uvl);
+		assertTrue(kconfig.contains("config A\n\tbool \"A\" if !Y\n\tdefault y"), kconfig);
+		assertFalse(kconfig.contains("depends on A"), kconfig);
+	}
+
+	/** B depends on A, so a loop cannot be avoided. */
+	@Test
+	void suggestedDefaultValueIsLeftOutIfNoOrderIsPossible() throws Exception {
+		String kconfig = toKconfig("""
+				features
+					Root
+						optional
+							A {default 'y if B; n if C'}
+								optional
+									B
+							C
+				""");
+		assertTrue(kconfig.contains("config A\n\tbool \"A\"\n\tdefault n if C\n\tdepends on Root\n"), kconfig);
+	}
+
+	/** Both sides of the equivalence could follow the other one, but the user can only choose A. */
+	@Test
+	void hiddenSideOfAnEquivalenceFollowsTheOther() throws Exception {
+		for (String constraint : List.of("A <=> B", "B <=> A")) {
+			String kconfig = toKconfig("features\n\tRoot\n\t\toptional\n\t\t\tA\n\t\t\tB {hidden true, default 'y if A'}\nconstraints\n\t"
+					+ constraint + "\n");
+			assertTrue(kconfig.contains("config A\n\tbool \"A\"\n\tdepends on Root\n\n"), kconfig);
+		}
 	}
 }

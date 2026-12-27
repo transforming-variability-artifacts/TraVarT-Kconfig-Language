@@ -141,6 +141,7 @@ final class KconfigConstraintPlacement {
 				.filter(c -> isImplied(List.of(c), ofValues)).forEach(c -> repeated.addAll(split(c)));
 		createUnits();
 		createValueUnits();
+		placeAfterOwnConditions();
 		constraints.forEach(this::placeAfterOtherSide);
 		orderUnits(open);
 		open.forEach(this::add);
@@ -271,9 +272,62 @@ final class KconfigConstraintPlacement {
 		});
 	}
 
+	/** Conditions and default values that are already there and decide whether a symbol is selected. */
+	private void placeAfterOwnConditions() {
+		units.forEach((name, unit) -> {
+			KconfigNode symbol = graph.nodes().get(name);
+			placeAfterTexts(unit, Stream.ofNullable(symbol.getPromptCondition()));
+			if (!canAlwaysBeChosen(symbol)) {
+				placeAfterTexts(unit, symbol.getDefaults().stream());
+			}
+		});
+	}
+
+	private static boolean canAlwaysBeChosen(KconfigNode symbol) {
+		return symbol.getPrompt() != null && symbol.getPromptCondition() == null;
+	}
+
 	private void placeAfterTexts(Unit unit, Stream<String> texts) {
-		texts.flatMap(t -> NAME.matcher(t).results().map(r -> valueUnits.getOrDefault(r.group(), units.get(r.group()))))
-				.filter(other -> other != null && other != unit).forEach(other -> placeAfter(unit, Set.of(other)));
+		texts.forEach(t -> placeAfterText(unit, t));
+	}
+
+	/** @return whether this is possible without a loop */
+	private boolean placeAfterText(Unit unit, String text) {
+		return placeAfter(unit, NAME.matcher(text).results().map(r -> unitOfSymbol(r.group()))
+				.filter(other -> other != null && other != unit).collect(Collectors.toSet()));
+	}
+
+	private Unit unitOfSymbol(String name) {
+		if (valueUnits.containsKey(name)) {
+			return valueUnits.get(name);
+		}
+		return decisions.feature(name) == null ? null : units.get(decisions.decidingFeature(name));
+	}
+
+	/**
+	 * If the user can always choose, a default value is only a suggestion. Kconfig
+	 * still does not allow a loop with the symbols in it.
+	 */
+	private void placeAfterSuggestions() {
+		units.forEach((name, unit) -> {
+			KconfigNode symbol = graph.nodes().get(name);
+			if (canAlwaysBeChosen(symbol)) {
+				symbol.setDefaults(placeAfterDefaults(unit, symbol));
+			}
+			if (symbol.getEnclosingNode() != null) {
+				symbol.getEnclosingNode().setDefaults(placeAfterDefaults(unit, symbol.getEnclosingNode()));
+			}
+		});
+	}
+
+	private List<String> placeAfterDefaults(Unit unit, KconfigNode symbol) {
+		return symbol.getDefaults().stream().filter(text -> {
+			boolean isPossible = placeAfterText(unit, text);
+			if (!isPossible) {
+				LOGGER.warn("The default value {} of {} is left out, because it creates a dependency loop", text, symbol.getName());
+			}
+			return isPossible;
+		}).toList();
 	}
 
 	/** Returns the unit that decides a feature or comparison, or null. */
@@ -316,14 +370,7 @@ final class KconfigConstraintPlacement {
 	 * <code>depends on</code> where possible, because it is easier to read.
 	 */
 	private void orderUnits(List<Set<Literal>> open) {
-		// Conditions and default values that are already there
-		units.forEach((name, unit) -> {
-			KconfigNode symbol = graph.nodes().get(name);
-			Stream<String> texts = symbol.getPrompt() == null ? symbol.getDefaults().stream()
-					: Stream.concat(Stream.ofNullable(symbol.getPromptCondition()),
-							symbol.getPromptCondition() == null ? Stream.empty() : symbol.getDefaults().stream());
-			placeAfterTexts(unit, texts);
-		});
+		placeAfterSuggestions();
 		open.forEach(this::chooseLast);
 		List<Set<Literal>> groups = new ArrayList<>();
 		for (Feature parent : decisions.features()) {
