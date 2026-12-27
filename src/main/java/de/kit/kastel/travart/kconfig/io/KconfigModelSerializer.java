@@ -246,11 +246,6 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 			Collection<KconfigNode> visited) {
 		if (current.getEnclosingNode() != null)
 			LOGGER.debug("Current node (" + current.getName() + ") has enclosing node, is this expected?");		
-		var newOrder = order;
-		if (visited.contains(current)) {
-			LOGGER.warn("Does graph contain cascading choice blocks? Serializer cannot handle those very well...");
-			throw new IllegalStateException("Dependency loop? Already visited this node = " + current.getName());
-		}
 		// Are there any nodes that these nodes depend on that we need to process?
 		Stream<MutablePair<Formula, Boolean>> containedDependencies = Stream.empty();
 		if (current instanceof KconfigMenuNode menu) {
@@ -271,9 +266,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 		visited.add(current);
 		dependees = dependees.stream().distinct().toList(); // Cull duplicates!
 		for (KconfigNode dependee : dependees) {
-			if (order.contains(dependee))
-				continue;
-			if (dependee == current) {
+			if (order.contains(dependee) || visited.contains(dependee)) {
+				// Menus and choices can depend on each other through their content. The order is only
+				// for the reader of the file, so it does not have to be perfect
 				continue;
 			}
 			// FIXME Do we need to clone `order` every time we recurse?
@@ -282,9 +277,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 			LOGGER.debug("Updated/calculated new suborder: " + order);
 		}
 		// After dependees and containing nodes are processed, add current node
-		newOrder.add(current);
+		order.add(current);
 		// Return final order
-		return newOrder;
+		return order;
 	}
 
 	@Override
@@ -295,6 +290,7 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 
 	@Override
 	public String serialize(KconfigModel model) throws NotSupportedVariabilityTypeException {
+		KconfigLoops.check(model.getInnerGraph());
 		StringBuilder builder = new StringBuilder();
 		writeAll(model, builder, getDefinitionOrderWithoutChildren(model.getInnerGraph()), 0, 0);
 		return builder.toString();

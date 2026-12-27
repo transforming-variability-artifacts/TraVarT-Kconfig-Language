@@ -16,8 +16,10 @@ package de.kit.kastel.travart.kconfig.transformation.oneway;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.LogManager;
@@ -38,6 +40,7 @@ import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
@@ -141,6 +144,7 @@ public class KconfigModelOneWayGraphTransformer {
 			for (Feature feat : choices.get(i).getFeatures()) {
 				node.addContent(processFeature(feat, node, graph));
 			}
+			moveDefaults(initial, node);
 		}
 		for (Group group : current.getChildren()) {
 			if (group.GROUPTYPE == GroupType.OR) {
@@ -174,6 +178,15 @@ public class KconfigModelOneWayGraphTransformer {
 		return initial;
 	}
 	
+	/** The default value of a choice is one of its symbols, for example <code>A if X</code>. */
+	private static void moveDefaults(KconfigNode symbol, KconfigChoice choice) {
+		Set<String> members = choice.getContents().stream().map(KconfigNode::getName).collect(Collectors.toSet());
+		Map<Boolean, List<String>> defaults = symbol.getDefaults().stream()
+				.collect(Collectors.partitioningBy(d -> members.contains(d.split(" if ", 2)[0])));
+		choice.setDefaults(defaults.get(true));
+		symbol.setDefaults(defaults.get(false));
+	}
+
 	// FIXME How to move this to an abstract superclass?
 	private void post(IBenchmarkingEvent<?> event, Level visibility) {
 		if (Objects.nonNull(emitTo) && (this.verbosity.compareTo(visibility) >= 0)) {

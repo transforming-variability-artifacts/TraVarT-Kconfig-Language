@@ -75,6 +75,7 @@ The rules for the transformation are the following. For models that come from Kc
 > Let $G$ be the $i$-th alternative group of the feature $p$, starting with 0.\
 > Then one choice with the prompt `ALT_i_p` is created. It depends on $p$ and contains the symbols of all features in $G$. It has no name and no type, because Linux does not allow them anymore. Its type is the one of its first symbol, so it is a bool choice.\
 > A group with the cardinality `[0..1]` is transformed in the same way, and the choice gets the line `optional`.\
+> The attribute `default` of $p$ can contain features of $G$, e.g., `default 'A if X; B'`. These values are written at the choice, and not at the symbol of $p$.\
 > E.g., the feature model:
 > ```uvl
 > features

@@ -42,4 +42,5 @@ The writer splits the formula into one line per symbol again. In `!B | A`, the l
 ```java
 String text = new KconfigModelSerializer().serialize(model);
 ```
-Symbols are written after the symbols they depend on. Kconfig does not need this order. When there is no such order, writing stops with the error "Dependency loop".
+Symbols are written after the symbols they depend on, if possible. Kconfig does not need this order, it only makes the file easier to read.\
+When elements really depend on each other, e.g., `A` on `B` and `B` on `A`, writing stops with the error "Dependency loop", because Kconfig does not accept such a file. This includes `select` and the conditions of menus and choices, but not the conditions of prompts and default values.

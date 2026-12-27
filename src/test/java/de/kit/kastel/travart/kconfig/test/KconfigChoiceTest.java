@@ -34,6 +34,7 @@ import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
 
@@ -192,5 +193,32 @@ class KconfigChoiceTest {
 				""";
 		assertEquals(describe(read(kconfig)),
 				describe(new KconfigModelRoundtripTransformer().transform(toUvl(kconfig))));
+	}
+
+	/** At the symbol of the feature, a symbol of the choice as default value is a dependency loop. */
+	@ParameterizedTest
+	@ValueSource(strings = { "\tdefault Y\n", "\tdefault X if B\n\tdefault Y\n", "\tdefault Y\n\tdepends on B\n",
+			"\tdefault Y\n\toptional\n" })
+	void oneWayWritesTheDefaultAtTheChoice(String options) throws Exception {
+		String kconfig = SYMBOLS + choice(options, "", "");
+		FeatureModel uvl = new KconfigModelOneWayTransformer().transform(read(kconfig));
+		KconfigModel back = new KconfigModelOneWayTransformer().transform(uvl);
+		List<String> expected = options.lines().map(String::strip).filter(l -> l.startsWith("default "))
+				.map(l -> l.substring("default ".length())).toList();
+		KconfigNode choice = back.getNodes().stream().filter(KconfigChoice.class::isInstance).findFirst().orElseThrow();
+		assertEquals(expected, choice.getDefaults());
+		Set<String> symbols = Set.of("B", "C", "X", "Y");
+		assertEquals(KconfigConfigurations.of(kconfig), KconfigConfigurations.of(new KconfigModelSerializer().serialize(back))
+				.stream().map(c -> c.stream().filter(symbols::contains).collect(Collectors.toSet())).collect(Collectors.toSet()));
+	}
+
+	/** The user never sees this choice, so its symbols cannot be selected. */
+	@Test
+	void oneWayWritesTheDefaultOfAHiddenChoice() throws Exception {
+		String kconfig = choice("\tdefault Y\n", "", "").replace("bool \"CH\"", "bool");
+		var strategy = new KconfigModelOneWayTransformer();
+		KconfigModel back = strategy.transform(strategy.transform(read(kconfig)));
+		KconfigNode symbol = back.getNodes().stream().filter(n -> n.getName().equals("CH")).findFirst().orElseThrow();
+		assertEquals(List.of(), symbol.getDefaults());
 	}
 }
