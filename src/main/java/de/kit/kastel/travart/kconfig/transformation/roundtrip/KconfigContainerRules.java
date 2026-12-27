@@ -31,10 +31,12 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigModules;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
@@ -92,7 +94,7 @@ final class KconfigContainerRules {
 	/** Moves a menu, choice, number or text below the first bool symbol that it depends on. */
 	static void moveBelowDependency(KconfigNode node, KconfigGraph graph, FeatureModel fm) {
 		Feature feature = TraVarTUtils.getFeature(fm, node.getName());
-		for (Formula condition : conditions(node, graph, new FormulaFactory())) {
+		for (Formula condition : conditions(node, graph, KconfigExpressions.createFactory())) {
 			if (condition instanceof Variable symbol && graph.nodes().get(symbol.name()) instanceof KconfigBooleanNode) {
 				Feature target = TraVarTUtils.getFeature(fm, symbol.name());
 				if (canBeMoved(node, feature, target, fm)) {
@@ -105,7 +107,7 @@ final class KconfigContainerRules {
 
 	/** Decides for all menus, choices and hidden symbols when they are there. */
 	static void addTo(FeatureModel fm, KconfigGraph graph) {
-		FormulaFactory f = new FormulaFactory();
+		FormulaFactory f = KconfigExpressions.createFactory();
 		// From the top to the bottom, because the parents have to be decided first
 		List<Feature> features = new ArrayList<>(List.of(fm.getRootFeature()));
 		for (int i = 0; i < features.size(); i++) {
@@ -118,7 +120,7 @@ final class KconfigContainerRules {
 				if (KconfigValueNode.isNumberOrText(node)) {
 					KconfigNumbersAndTexts.addConstraints(fm, node, graph, f);
 				}
-			} else if (node instanceof KconfigValueNode<?> symbol) {
+			} else if (node instanceof KconfigValueNode<?> symbol && !(node instanceof KconfigModuleNode)) {
 				addValueWithoutUser(fm, symbol, feature, graph, f);
 			}
 		}
@@ -204,8 +206,7 @@ final class KconfigContainerRules {
 			// Its default values never apply, so they must not be written either.
 			KconfigDefaults.removeFrom(feature);
 		}
-		Formula defaultIsOn = KconfigPromptConditions.withoutUndefined(
-				KconfigExpressions.readDefaults(symbol.getDefaults(), f), graph, f);
+		Formula defaultIsOn = KconfigModules.defaultsAt(KconfigModules.Level.MODULE, symbol, graph, f);
 		if (visible.type() == FType.FALSE && conditions.isEmpty() && defaultIsOn.type() == FType.TRUE) {
 			move(feature, parent, GroupType.MANDATORY, fm);
 			return;

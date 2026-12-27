@@ -157,7 +157,7 @@ public final class KconfigUndefinedSymbols {
 	 * @param graph the complete graph
 	 */
 	public static void addTo(final FeatureModel fm, final KconfigGraph graph) {
-		FormulaFactory f = new FormulaFactory();
+		FormulaFactory f = KconfigExpressions.createFactory();
 		for (KconfigNode node : graph.nodes().values()) {
 			Feature feature = TraVarTUtils.getFeature(fm, node.getName());
 			if (node instanceof KconfigUnknownNode) {

@@ -78,12 +78,24 @@ public final class KconfigPromptConditions {
 
 	/** Returns when the prompt is shown, without the <code>depends on</code> lines. */
 	public static Formula read(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
-		return node.getPromptCondition() == null ? f.verum()
-				: withoutUndefined(KconfigExpressions.readCondition(node.getPromptCondition(), f), graph, f);
+		return KconfigModules.at(KconfigModules.Level.MODULE, readOriginal(node, graph, f), graph);
 	}
 
-	/** Kconfig uses the value n for symbols that are not defined. Comparisons are replaced too. */
+	/** Returns the condition as it is written in the file, without a separate value for <code>m</code>. */
+	static Formula readOriginal(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
+		return node.getPromptCondition() == null ? f.verum()
+				: resolve(KconfigExpressions.readCondition(node.getPromptCondition(), f), graph, f);
+	}
+
+	/**
+	 * Returns when a condition has the value <code>m</code> or <code>y</code>. Kconfig
+	 * uses the value n for symbols that are not defined. Comparisons are replaced too.
+	 */
 	public static Formula withoutUndefined(Formula formula, KconfigGraph graph, FormulaFactory f) {
+		return KconfigModules.at(KconfigModules.Level.MODULE, resolve(formula, graph, f), graph);
+	}
+
+	static Formula resolve(Formula formula, KconfigGraph graph, FormulaFactory f) {
 		Formula result = KconfigComparison.resolve(formula, graph);
 		for (Variable name : result.variables()) {
 			if (KconfigComparison.of(name).isEmpty() && !KconfigValueNode.canBeSelected(graph.nodes().get(name.name()))) {

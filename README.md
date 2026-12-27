@@ -39,6 +39,7 @@ In short:
 |Attribute `prompt`|Text shown to the user, `bool "Text"`|
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|
+|Feature `A_MODULE` with the attribute `module`|Value `m` of the `tristate` symbol `A` (from Kconfig)|
 |Integer and String feature|`int`, `hex` and `string`, with the attributes `range` and `hex` . A feature that can be left out also gets a bool symbol such as `NCheck`, which switches the value on (only with ONEWAY)|
 |Attribute `named`|Choice with a name (only with ROUNDTRIP). Without it, the feature has the prompt as name|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|

@@ -39,10 +39,21 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.3: Tristate Symbol
 > Let $s$ be a tristate symbol.\
-> Then rule 2.1.2 is applied, and the feature also gets the attribute `active`.\
-> The feature is selected for the values `y` and `m`, and `active` stands for the value `y`.\
+> Then rule 2.1.2 is applied, and the feature also gets the attribute `active`, so that the way back knows the type.\
+> Kconfig only allows the value `m` when the symbol `MODULES` is selected. If the file defines `MODULES`, an optional feature `s_MODULE` with the attribute `module` is created below $s$. Linux uses the same name in its C code. The values are:
+>
+> |Value of $s$|Feature $s$|Feature `s_MODULE`|
+> |-|-|-|
+> |`n`|not selected|not selected|
+> |`m`|selected|selected|
+> |`y`|selected|not selected|
+>
+> Rule 2.2.12 describes the constraints. If the file does not define `MODULES`, a tristate symbol has the same values as a bool symbol in Kconfig. So only the feature $s$ is created, and a warning is logged. This is often the case when only a part of the Kconfig files is transformed.\
 > E.g., the Kconfig file:
 > ```kconfig
+> config MODULES
+>     bool "Modules"
+>
 > config T
 >     tristate "T"
 > ```
@@ -51,7 +62,12 @@ The rules for the transformation are the following:
 > features
 >     Kconfig
 >         optional
+>             MODULES {prompt 'Modules'}
 >             T {active false, prompt 'T'}
+>                 optional
+>                     T_MODULE {module true}
+> constraints
+>     T_MODULE => MODULES
 > ```
 
 > ## Rule 2.1.4: Menu
@@ -322,7 +338,6 @@ The rules for the transformation are the following:
 > ## Rule 2.2.2: Other Dependencies
 > Let $s$ be a symbol with the line `depends on Y`, and let rule 2.2.1 not apply.\
 > Then the constraint $s => Y$ is created.\
-> When $Y$ is a tristate symbol and $s$ is tristate as well, the constraint is also created for `active`.\
 > E.g., the Kconfig file:
 > ```kconfig
 > config A
@@ -665,8 +680,52 @@ The rules for the transformation are the following:
 > - Symbols of different types, e.g., a number and a text
 > - Numbers that need more than 32 bits
 
+> ## Rule 2.2.12: Values of Tristate Symbols
+> A condition in Kconfig has the value `n`, `m` or `y`: `&&` is the lower and `||` the higher one of two values, and `!m` is `m`. For a condition $Y$ with tristate symbols, let
+> - $Y_m$ be true when $Y$ is `m` or `y`: a symbol $t$ becomes $t$, and $!t$ becomes $!(t \& !t\_MODULE)$
+> - $Y_y$ be true when $Y$ is `y`: a symbol $t$ becomes $t \& !t\_MODULE$, and $!t$ becomes $!t$
+>
+> The rules 2.2.1 to 2.2.11 use $Y_m$, because this is enough to select a feature. For every tristate symbol $s$ with a feature `s_MODULE`, the following constraints decide between `m` and `y`:
+> - $s\_MODULE => MODULES$
+> - $s => s\_MODULE | Y_y$ for every `depends on Y` of $s$ and of the menus and `if` blocks around it
+> - $s\_MODULE => !(t_y \& C_y)$ for every other symbol $t$ with `select s if C`. When $t$ is a bool symbol, its own `depends on` lines are a part of $C$
+> - When the prompt has a condition $P$ or does not exist: $s => s\_MODULE | P_y | S_y | !P_m \& D_y$ and $s\_MODULE => P_m | !D_y$, where $D$ and $S$ are the default values and `select` lines as in rule 2.2.6
+>
+> Constraints that are always true are left out. As in rule 2.2.4, `y` is an error when the `depends on` of $s$ is only `m`, even if another symbol selects $s$.\
+> E.g., the Kconfig file:
+> ```kconfig
+> config MODULES
+>     bool "Modules"
+>
+> config A
+>     tristate "A"
+>
+> config B
+>     tristate "B"
+>     depends on A
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             MODULES {prompt 'Modules'}
+>             A {active false, prompt 'A'}
+>                 optional
+>                     A_MODULE {module true}
+>             B {active false, prompt 'B'}
+>                 optional
+>                     B_MODULE {module true}
+> constraints
+>     B => A
+>     A_MODULE => MODULES
+>     B_MODULE => MODULES
+>     B => B_MODULE | A & !A_MODULE
+> ```
+> `A || !A` is not always true, because its value is `m` when `A` is `m`. So `depends on A || !A` is not left out.
+
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
-> The rules 2.1.1 to 2.2.11 are reversed. The attributes decide what a feature becomes:
+> The rules 2.1.1 to 2.2.12 are reversed. The attributes decide what a feature becomes:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
@@ -679,6 +738,7 @@ The rules for the transformation are the following:
 > |below a bool symbol $t$|symbol, choice or menu with `depends on t`|
 > |Integer or String feature|`int` or `string` symbol, `hex` with the attribute `hex true`|
 > |with the attribute `active`|tristate symbol|
+> |with the attribute `module`|nothing, it is a value of the symbol above it|
 > |any other feature|bool symbol|
 > |`hidden` without `prompt`|symbol without a prompt|
 > |`hidden` with `prompt`|symbol with `depends on n`|
@@ -690,7 +750,7 @@ The rules for the transformation are the following:
 > |`undefined`|nothing, the symbol was not defined before either|
 > |`undefinedSelect`|`select` of undefined symbols and of symbols of a choice|
 >
-> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.1.8, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out.
+> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.1.8, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out, and also all constraints of rule 2.2.12. In all other constraints, a feature `s_MODULE` is replaced by `false`, so that the conditions are the same as in the file again.
 >
 > When a condition in `ifBlock` is not a condition of the feature anymore, because the feature model was changed, the element is written without blocks, and its conditions with `depends on`.
 >

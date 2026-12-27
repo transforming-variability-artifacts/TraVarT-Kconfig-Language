@@ -1,0 +1,389 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.transformation;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+import org.apache.commons.collections4.ListValuedMap;
+import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
+import org.apache.commons.lang3.tuple.MutablePair;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.logicng.formulas.FType;
+import org.logicng.formulas.Formula;
+import org.logicng.formulas.FormulaFactory;
+import org.logicng.formulas.Implication;
+import org.logicng.formulas.Literal;
+import org.logicng.formulas.Not;
+import org.logicng.formulas.Variable;
+
+import at.jku.cps.travart.core.factory.impl.CoreModelFactory;
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import de.kit.kastel.travart.kconfig.model.KconfigGraph;
+import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
+import de.vill.model.Feature;
+import de.vill.model.FeatureModel;
+import de.vill.model.Group;
+import de.vill.model.Group.GroupType;
+import de.vill.model.constraint.AndConstraint;
+import de.vill.model.constraint.Constraint;
+import de.vill.model.constraint.EquivalenceConstraint;
+import de.vill.model.constraint.ImplicationConstraint;
+import de.vill.model.constraint.LiteralConstraint;
+import de.vill.model.constraint.NotConstraint;
+import de.vill.model.constraint.OrConstraint;
+import de.vill.model.constraint.ParenthesisConstraint;
+
+/**
+ * The value <code>m</code> of tristate symbols. The feature <code>A</code> is
+ * selected for <code>m</code> and <code>y</code>, and the optional feature
+ * <code>A_MODULE</code> below it only for <code>m</code>. Linux uses the same name
+ * in its C code.
+ * <p>
+ * Kconfig only allows <code>m</code> if the symbol <code>MODULES</code> is
+ * selected. If the file does not define it, a tristate symbol is the same as a
+ * bool symbol, and there are no such features.
+ * </p>
+ */
+public final class KconfigModules {
+
+	/** The symbol that allows the value <code>m</code>. */
+	public static final String MODULES = "MODULES";
+	/** Marks the additional features. */
+	public static final String ATTRIBUTE = "module";
+
+	private static final String SUFFIX = "_MODULE";
+
+	private static final Logger LOGGER = LogManager.getLogger();
+
+	/** The smallest value that a condition needs to have. */
+	public enum Level {
+		/** The value <code>m</code> or <code>y</code>. This is enough to select a feature. */
+		MODULE,
+		/** Only the value <code>y</code>. */
+		YES
+	}
+
+	private KconfigModules() {
+	}
+
+	/**
+	 * Returns a copy of the graph with a node for the value <code>m</code> of every
+	 * tristate symbol. All conditions of the copy are true for <code>m</code> and
+	 * <code>y</code>.
+	 */
+	public static KconfigGraph addTo(final KconfigGraph graph) {
+		if (!(graph.nodes().get(MODULES) instanceof KconfigBooleanNode)) {
+			if (graph.nodes().values().stream().anyMatch(KconfigTristateNode.class::isInstance)) {
+				LOGGER.warn("The file does not define the symbol {}. As in Kconfig, its tristate symbols cannot be m", MODULES);
+			}
+			return graph;
+		}
+		Map<String, KconfigNode> nodes = new LinkedHashMap<>(graph.nodes());
+		for (KconfigNode node : graph.nodes().values()) {
+			// In a choice of bool symbols, there is no value m
+			if (node instanceof KconfigTristateNode symbol && !(node.getEnclosingNode() instanceof KconfigChoice)) {
+				String name = node.getName() + SUFFIX;
+				while (nodes.containsKey(name)) {
+					name += "_";
+				}
+				nodes.put(name, new KconfigModuleNode(name, symbol));
+			}
+		}
+		ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();
+		KconfigGraph result = new KconfigGraph(nodes, dependencies);
+		Map<String, String> modules = modules(result);
+		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(d -> dependencies.put(node,
+				MutablePair.of(d.getRight() ? selectAt(d.getLeft(), modules) : at(Level.MODULE, d.getLeft(), modules),
+						d.getRight()))));
+		return result;
+	}
+
+	private static Formula selectAt(Formula selects, Map<String, String> modules) {
+		FormulaFactory f = selects.factory();
+		return f.and(KconfigExpressions.splitSelects(selects).stream()
+				.map(s -> f.implication(at(Level.MODULE, s.condition(), modules), s.symbol())).toList());
+	}
+
+	/** The names of the additional nodes, by the name of their symbol. */
+	private static Map<String, String> modules(KconfigGraph graph) {
+		Map<String, String> result = new LinkedHashMap<>();
+		graph.nodes().values().stream().filter(KconfigModuleNode.class::isInstance).map(KconfigModuleNode.class::cast)
+				.forEach(m -> result.put(m.getSymbol().getName(), m.getName()));
+		return result;
+	}
+
+	/**
+	 * Returns when a condition has at least this value. In Kconfig, <code>&amp;&amp;</code>
+	 * is the lower and <code>||</code> the higher one of two values, and
+	 * <code>!m</code> is <code>m</code>.
+	 *
+	 * @param condition a condition as it is written in the file
+	 * @param graph     the graph of {@link #addTo(KconfigGraph)}. Nothing changes for
+	 *                  other graphs
+	 */
+	public static Formula at(final Level level, final Formula condition, final KconfigGraph graph) {
+		return at(level, condition, modules(graph));
+	}
+
+	private static Formula at(Level level, Formula condition, Map<String, String> modules) {
+		if (condition.variables().stream().noneMatch(v -> modules.containsKey(v.name()))) {
+			return condition;
+		}
+		FormulaFactory f = condition.factory();
+		Level opposite = level == Level.YES ? Level.MODULE : Level.YES;
+		return switch (condition.type()) {
+		case LITERAL -> {
+			Literal literal = (Literal) condition;
+			if (!literal.phase()) {
+				yield f.not(at(opposite, literal.variable(), modules));
+			}
+			yield level == Level.YES ? f.and(literal, f.literal(modules.get(literal.name()), false)) : literal;
+		}
+		case NOT -> f.not(at(opposite, ((Not) condition).operand(), modules));
+		case AND -> f.and(condition.stream().map(c -> at(level, c, modules)).toList());
+		case OR -> f.or(condition.stream().map(c -> at(level, c, modules)).toList());
+		case IMPL -> f.implication(at(opposite, ((Implication) condition).left(), modules),
+				at(level, ((Implication) condition).right(), modules));
+		default -> at(level, condition.nnf(), modules);
+		};
+	}
+
+	/**
+	 * Returns when the default values give at least this value to a symbol. The first
+	 * default whose condition is <code>m</code> or <code>y</code> is used.
+	 */
+	public static Formula defaultsAt(final Level level, final KconfigNode node, final KconfigGraph graph,
+			final FormulaFactory f) {
+		Map<String, String> modules = modules(graph);
+		Formula result = f.falsum();
+		Formula noneBefore = f.verum();
+		for (KconfigExpressions.Default option : KconfigExpressions.readDefaultValues(node.getDefaults(), f)) {
+			Formula condition = KconfigPromptConditions.resolve(option.condition(), graph, f);
+			Formula value = at(level, KconfigPromptConditions.resolve(option.value(), graph, f), modules);
+			if (option.isModule()) {
+				// Without modules, Kconfig uses y instead
+				value = level == Level.MODULE || modules.isEmpty() ? f.verum() : f.literal(MODULES, false);
+			}
+			result = f.or(result, f.and(noneBefore, at(level, condition, modules), value));
+			noneBefore = f.and(noneBefore, f.not(at(Level.MODULE, condition, modules)));
+		}
+		return result;
+	}
+
+	/**
+	 * Adds the features for the value <code>m</code>, and the constraints that decide
+	 * between <code>m</code> and <code>y</code>. They have to be the last ones.
+	 *
+	 * @param graph    the graph of {@link #addTo(KconfigGraph)}
+	 * @param original the graph with the conditions as they are written in the file
+	 */
+	public static void addTo(final FeatureModel fm, final KconfigGraph graph, final KconfigGraph original) {
+		FormulaFactory f = KconfigExpressions.createFactory();
+		Map<String, List<Formula>> selecting = selectingYes(graph, original, f);
+		for (KconfigNode node : graph.nodes().values()) {
+			if (node instanceof KconfigModuleNode module) {
+				Feature feature = CoreModelFactory.getInstance().createFeature(module.getName());
+				TraVarTUtils.addAttribute(feature, ATTRIBUTE, true);
+				TraVarTUtils.addToGroup(fm, feature, TraVarTUtils.getFeature(fm, module.getSymbol().getName()),
+						GroupType.OPTIONAL, 0);
+				addConstraints(fm, module, selecting.getOrDefault(module.getSymbol().getName(), List.of()), graph, original,
+						f);
+			}
+		}
+	}
+
+	private static void addConstraints(FeatureModel fm, KconfigModuleNode module, List<Formula> selecting,
+			KconfigGraph graph, KconfigGraph original, FormulaFactory f) {
+		KconfigTristateNode symbol = module.getSymbol();
+		Variable isModule = f.variable(module.getName());
+		Variable self = f.variable(symbol.getName());
+		add(fm, f.implication(isModule, f.variable(MODULES)));
+
+		// The symbol cannot have a higher value than its conditions
+		List<Formula> limits = limits(symbol, graph, original, f);
+		limits.forEach(c -> add(fm, f.implication(self, f.or(isModule, c))));
+		// Nor a lower one than the symbols that select it
+		selecting.forEach(s -> add(fm, f.implication(isModule, s.negate())));
+
+		Formula prompt = symbol.getPrompt() == null ? f.falsum() : KconfigPromptConditions.readOriginal(symbol, graph, f);
+		if (prompt.type() == FType.TRUE) {
+			return;
+		}
+		Formula visible = at(Level.MODULE, prompt, graph);
+		Formula visibleForYes = at(Level.YES, prompt, graph);
+		Formula defaultIsYes = defaultsAt(Level.YES, symbol, graph, f);
+		Formula defaultWithoutUser = visible.equals(visibleForYes) ? defaultIsYes : f.and(visible.negate(), defaultIsYes);
+		add(fm, f.implication(self, f.or(isModule, visibleForYes, f.or(selecting), defaultWithoutUser)));
+		add(fm, f.implication(isModule, f.or(visible, f.and(defaultIsYes, f.and(limits)).negate())));
+	}
+
+	/** The conditions that can be <code>m</code>, of the node and of all menus around it. Returns when they are <code>y</code>. */
+	private static List<Formula> limits(KconfigNode node, KconfigGraph graph, KconfigGraph original, FormulaFactory f) {
+		List<Formula> result = new ArrayList<>();
+		for (KconfigNode current = node; current != null; current = current.getEnclosingNode()) {
+			original.dependencies().get(current).stream().filter(d -> !d.getRight()).map(d -> f.importFormula(d.getLeft()))
+					.filter(c -> !at(Level.MODULE, c, graph).equals(at(Level.YES, c, graph))).map(c -> at(Level.YES, c, graph))
+					.filter(c -> !result.contains(c)).forEach(result::add);
+		}
+		return result;
+	}
+
+	/**
+	 * Returns when the value <code>y</code> is selected, by the name of the selected
+	 * symbol. In Kconfig, a <code>select</code> also has the conditions of its own
+	 * symbol. For a bool symbol, they can be <code>m</code> although it is
+	 * <code>y</code>.
+	 */
+	private static Map<String, List<Formula>> selectingYes(KconfigGraph graph, KconfigGraph original, FormulaFactory f) {
+		Map<String, List<Formula>> result = new LinkedHashMap<>();
+		original.dependencies().entries().stream().filter(d -> d.getValue().getRight())
+				.forEach(d -> KconfigExpressions.splitSelects(d.getValue().getLeft()).forEach(s -> result
+						.computeIfAbsent(s.symbol().name(), name -> new ArrayList<>())
+						.add(f.and(at(Level.YES, f.variable(d.getKey().getName()), graph),
+								at(Level.YES, f.importFormula(s.condition()), graph),
+								d.getKey() instanceof KconfigTristateNode ? f.verum()
+										: f.and(limits(d.getKey(), graph, original, f))))));
+		return result;
+	}
+
+	private static void add(FeatureModel fm, Formula formula) {
+		if (formula.type() != FType.TRUE) {
+			TraVarTUtils.addOwnConstraint(fm, KconfigNumbersAndTexts.toConstraint(formula));
+		}
+	}
+
+	/**
+	 * The way back: returns a feature model without the features for the value
+	 * <code>m</code>. The conditions are the same as in the file again.
+	 */
+	public static FeatureModel removeFrom(final FeatureModel fm) {
+		Set<String> modules = new HashSet<>();
+		Feature root = fm.getRootFeature().clone();
+		collectAndRemove(root, modules);
+		if (modules.isEmpty()) {
+			return fm;
+		}
+		FeatureModel result = CoreModelFactory.getInstance().create();
+		TraVarTUtils.addFeature(result, root);
+		TraVarTUtils.setRoot(result, root);
+		addAll(result, root);
+		TraVarTUtils.getOwnConstraints(fm).stream().filter(c -> !isLimitOfModule(c, fm, modules))
+				.map(c -> withoutModules(c.clone(), modules)).map(Part::constraint).filter(Objects::nonNull)
+				.forEach(c -> TraVarTUtils.addOwnConstraint(result, c));
+		return result;
+	}
+
+	private static void collectAndRemove(Feature feature, Set<String> modules) {
+		for (Group group : List.copyOf(feature.getChildren())) {
+			for (Feature child : List.copyOf(group.getFeatures())) {
+				if (Boolean.TRUE.equals(TraVarTUtils.getAttributeValue(child, ATTRIBUTE))) {
+					modules.add(child.getFeatureName());
+					group.getFeatures().remove(child);
+				} else {
+					collectAndRemove(child, modules);
+				}
+			}
+			if (group.getFeatures().isEmpty()) {
+				feature.getChildren().removeIf(g -> g == group);
+			}
+		}
+	}
+
+	private static void addAll(FeatureModel fm, Feature feature) {
+		feature.getChildren().forEach(g -> g.getFeatures().forEach(child -> {
+			TraVarTUtils.addFeature(fm, child);
+			addAll(fm, child);
+		}));
+	}
+
+	/** <code>A =&gt; A_MODULE | B</code> only decides between the values <code>m</code> and <code>y</code>. */
+	private static boolean isLimitOfModule(Constraint constraint, FeatureModel fm, Set<String> modules) {
+		return constraint instanceof ImplicationConstraint i && i.getLeft() instanceof LiteralConstraint symbol
+				&& literals(i.getRight()).stream().filter(modules::contains).anyMatch(m -> TraVarTUtils.getFeature(fm, m)
+						.getParentFeature().getFeatureName().equals(TraVarTUtils.getLiteralName(symbol)));
+	}
+
+	private static List<String> literals(Constraint constraint) {
+		return constraint instanceof LiteralConstraint literal ? List.of(TraVarTUtils.getLiteralName(literal))
+				: constraint.getConstraintSubParts().stream().flatMap(p -> literals(p).stream()).toList();
+	}
+
+	/** A constraint, or a constant if there is no constraint. */
+	private record Part(Constraint constraint, boolean isTrue) {
+
+		private boolean is(boolean value) {
+			return constraint == null && isTrue == value;
+		}
+	}
+
+	/** Replaces the features by <code>false</code>. */
+	private static Part withoutModules(Constraint constraint, Set<String> modules) {
+		if (literals(constraint).stream().noneMatch(modules::contains)) {
+			return new Part(constraint, false);
+		}
+		List<Part> parts = constraint.getConstraintSubParts().stream().map(p -> withoutModules(p, modules)).toList();
+		return switch (constraint) {
+		case LiteralConstraint literal -> new Part(null, false);
+		case ParenthesisConstraint p -> parts.getFirst();
+		case NotConstraint p -> not(parts.getFirst());
+		case AndConstraint p -> join(parts, true);
+		case OrConstraint p -> join(parts, false);
+		case ImplicationConstraint p -> {
+			if (parts.getFirst().constraint() != null && parts.getLast().constraint() != null) {
+				yield new Part(new ImplicationConstraint(parts.getFirst().constraint(), parts.getLast().constraint()), false);
+			}
+			yield join(List.of(not(parts.getFirst()), parts.getLast()), false);
+		}
+		case EquivalenceConstraint p -> {
+			if (parts.getFirst().constraint() == null) {
+				yield parts.getFirst().isTrue() ? parts.getLast() : not(parts.getLast());
+			}
+			if (parts.getLast().constraint() == null) {
+				yield parts.getLast().isTrue() ? parts.getFirst() : not(parts.getFirst());
+			}
+			yield new Part(new EquivalenceConstraint(parts.getFirst().constraint(), parts.getLast().constraint()), false);
+		}
+		default -> throw new IllegalStateException("The value m is not supported in " + constraint);
+		};
+	}
+
+	private static Part not(Part part) {
+		return part.constraint() == null ? new Part(null, !part.isTrue())
+				: new Part(new NotConstraint(part.constraint()), false);
+	}
+
+	private static Part join(List<Part> parts, boolean isAnd) {
+		if (parts.stream().anyMatch(p -> p.is(!isAnd))) {
+			return new Part(null, !isAnd);
+		}
+		List<Constraint> others = parts.stream().map(Part::constraint).filter(Objects::nonNull).toList();
+		Constraint[] operands = others.toArray(Constraint[]::new);
+		Optional<Constraint> single = others.size() == 1 ? Optional.of(others.getFirst()) : Optional.empty();
+		return others.isEmpty() ? new Part(null, isAnd)
+				: new Part(single.orElseGet(() -> isAnd ? new AndConstraint(operands) : new OrConstraint(operands)), false);
+	}
+}

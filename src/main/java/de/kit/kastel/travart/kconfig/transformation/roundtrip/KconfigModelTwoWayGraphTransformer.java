@@ -50,10 +50,12 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
+import de.kit.kastel.travart.kconfig.transformation.KconfigModules;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
@@ -95,15 +97,16 @@ public class KconfigModelTwoWayGraphTransformer {
 	 */
 	// Build a feature model using the data contained in a finalised TreeProcessor
 	public static FeatureModel processGraph(KconfigModel model, boolean isRoundTrip) {
-		KconfigGraph graph = isRoundTrip ? KconfigUndefinedSymbols.removeSelects(model.getInnerGraph())
+		KconfigGraph original = isRoundTrip ? KconfigUndefinedSymbols.removeSelects(model.getInnerGraph())
 				: KconfigUndefinedSymbols.replace(model.getInnerGraph());
 		KconfigUndefinedSymbols.findSelectsInChoices(model.getInnerGraph()).forEach(text -> LOGGER.warn(
 				"Error in the Kconfig file: {}. As in Kconfig, this has no effect", text));
-		KconfigUnmetDependencies.find(graph).forEach(text -> LOGGER.warn(
+		KconfigUnmetDependencies.find(original).forEach(text -> LOGGER.warn(
 				"Error in the Kconfig file: {}. The feature model only allows it if both are met", text));
+		KconfigGraph graph = KconfigModules.addTo(original);
 		// Initialize factory
 		CoreModelFactory factory = CoreModelFactory.getInstance();
-		FormulaFactory ffactory = new FormulaFactory();
+		FormulaFactory ffactory = KconfigExpressions.createFactory();
 		// First step: Initialize new feature model and convert nodes to features
 		FeatureModel fm = factory.create();
 		// Create the root node
@@ -124,7 +127,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		TraVarTUtils.setRoot(fm, root);
 		// Process the internal nodes
 		// Add them directly to the root of the feature model
-		for (KconfigNode node : graph.nodes().values()) {
+		for (KconfigNode node : original.nodes().values()) {
 			processNode(node, fm);
 		}
 
@@ -183,10 +186,11 @@ public class KconfigModelTwoWayGraphTransformer {
 		KconfigContainerRules.addTo(fm, graph);
 		if (isRoundTrip) {
 			KconfigUndefinedSymbols.addTo(fm, model.getInnerGraph());
-			graph.nodes().values().forEach(n -> KconfigIfBlocks.addToFeature(n, TraVarTUtils.getFeature(fm, n.getName())));
+			original.nodes().values().forEach(n -> KconfigIfBlocks.addToFeature(n, TraVarTUtils.getFeature(fm, n.getName())));
 			graph.nodes().values().stream().filter(n -> n instanceof KconfigChoice choice && choice.isNamed())
 					.forEach(n -> TraVarTUtils.addAttribute(TraVarTUtils.getFeature(fm, n.getName()), NAMED_ATTRIBUTE, true));
 		}
+		KconfigModules.addTo(fm, graph, original);
 		return fm;
 	}
 
@@ -201,7 +205,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			TraVarTUtils.addAttribute(respFeature, TRISTATE_ATTRIBUTE_NAME, false);
 			// The feature corresponding to the choice block can only be "active" iff one of the choices are set to "active"
 			// Use logicNG's pseudo-boolean constraints
-			FormulaFactory ffactory = new FormulaFactory();
+			FormulaFactory ffactory = KconfigExpressions.createFactory();
 			List<Variable> pseudoConjVars = new ArrayList<Variable>();
 			for (Feature child : respFeature.getChildren().stream().flatMap(g -> g.getFeatures().stream())
 					.collect(Collectors.toList())) {
@@ -339,15 +343,10 @@ public class KconfigModelTwoWayGraphTransformer {
 				return List.of();
 			}
 			if (target instanceof KconfigTristateNode || target instanceof KconfigTristateChoice) {
-				// Add two implications, one for "active" attribute, one for the feature selection
-				Constraint tConstraint = factory.createImplicationConstraint(
-						factory.createLiteralConstraint(sourceFeature.getFeatureName() + "." + TRISTATE_ATTRIBUTE_NAME),
-						factory.createLiteralConstraint(
-								targetFeature.getFeatureName() + "." + TRISTATE_ATTRIBUTE_NAME));
-				Constraint sConstraint = factory.createImplicationConstraint(
+				// KconfigModules adds the constraint for the values m and y
+				return List.of(factory.createImplicationConstraint(
 						factory.createLiteralConstraint(sourceFeature.getFeatureName()),
-						factory.createLiteralConstraint(targetFeature.getFeatureName()));
-				return List.of(tConstraint, sConstraint);
+						factory.createLiteralConstraint(targetFeature.getFeatureName())));
 			}
 			if (target instanceof KconfigMenuNode) {
 				// Menus cannot occur as dependency targets
@@ -391,8 +390,9 @@ public class KconfigModelTwoWayGraphTransformer {
 	}
 
 	/** @param nameReplacement replaces every character of a name that is not allowed in Kconfig */
-	public static KconfigModel processToGraph(FeatureModel model, String nameReplacement) throws NotSupportedVariabilityTypeException {
-		FormulaFactory f = new FormulaFactory();
+	public static KconfigModel processToGraph(FeatureModel withModules, String nameReplacement) throws NotSupportedVariabilityTypeException {
+		FeatureModel model = KconfigModules.removeFrom(withModules);
+		FormulaFactory f = KconfigExpressions.createFactory();
 		Feature root = model.getRootFeature();
 		String factoryId = (String) TraVarTUtils.getAttributeValue(root, "factoryId");
 		String modelName = (String) TraVarTUtils.getAttributeValue(root, "name");
@@ -484,7 +484,7 @@ public class KconfigModelTwoWayGraphTransformer {
 	// TODO Support feature models with multi-group features
 	private static KconfigNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph)
 			throws NotSupportedVariabilityTypeException {
-		FormulaFactory f = new FormulaFactory();
+		FormulaFactory f = KconfigExpressions.createFactory();
 		KconfigNode node = null;
 		if (ROOT_NODE_NAME.equals(current.getFeatureName())) {
 			for (Group group : current.getChildren()) {

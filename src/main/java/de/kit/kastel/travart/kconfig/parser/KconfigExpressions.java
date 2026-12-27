@@ -26,6 +26,7 @@ import org.antlr.runtime.tree.Tree;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
+import org.logicng.formulas.FormulaFactoryConfig;
 import org.logicng.formulas.Implication;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Not;
@@ -45,6 +46,10 @@ public final class KconfigExpressions {
 	public record Select(Variable symbol, Formula condition) {
 	}
 
+	/** The default value of a bool or tristate symbol, for example <code>A if B</code>. */
+	public record Default(Formula value, boolean isModule, Formula condition) {
+	}
+
 	/** The value of a number or text, for example of <code>default 5 if A</code>. */
 	public record Value(String text, boolean isQuoted, Formula condition) {
 	}
@@ -54,6 +59,15 @@ public final class KconfigExpressions {
 	}
 
 	private KconfigExpressions() {
+	}
+
+	/**
+	 * Creates a factory for the formulas of Kconfig conditions. It does not replace
+	 * <code>A || !A</code> by <code>y</code>, because the result is <code>m</code> if
+	 * <code>A</code> is <code>m</code>.
+	 */
+	public static FormulaFactory createFactory() {
+		return new FormulaFactory(FormulaFactoryConfig.builder().simplifyComplementaryOperands(false).build());
 	}
 
 	/**
@@ -175,16 +189,20 @@ public final class KconfigExpressions {
 	public static Formula readDefaults(final List<String> defaults, final FormulaFactory factory) {
 		Formula result = factory.falsum();
 		Formula noneBefore = factory.verum();
-		for (String text : defaults) {
-			CommonTree option = parseDefault(text);
-			Formula condition = option.getChildCount() == 1 ? factory.verum()
-					: read(option.getChild(1).getChild(0), factory);
-			Tree value = option.getChild(0);
-			Formula isOn = MODULE.equals(value.getText()) ? factory.verum() : read(value, factory);
-			result = factory.or(result, factory.and(noneBefore, condition, isOn));
-			noneBefore = factory.and(noneBefore, factory.not(condition));
+		for (Default option : readDefaultValues(defaults, factory)) {
+			result = factory.or(result, factory.and(noneBefore, option.condition(), option.value()));
+			noneBefore = factory.and(noneBefore, factory.not(option.condition()));
 		}
 		return result;
+	}
+
+	/** Reads the default values of a bool or tristate symbol. The value <code>m</code> also switches it on. */
+	public static List<Default> readDefaultValues(final List<String> defaults, final FormulaFactory factory) {
+		return defaults.stream().map(KconfigExpressions::parseDefault).map(o -> {
+			boolean isModule = MODULE.equals(o.getChild(0).getText());
+			return new Default(isModule ? factory.verum() : read(o.getChild(0), factory), isModule,
+					readLastCondition(o, factory));
+		}).toList();
 	}
 
 	/** Reads the default values of a number or text. */

@@ -58,7 +58,7 @@ public class TreeProcessor {
 
 	private NamesFromTexts namesFromTexts;
 	
-	private final FormulaFactory factory = new FormulaFactory();
+	private final FormulaFactory factory = KconfigExpressions.createFactory();
 	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
 	private Deque<Tree> ifBlocks = new ArrayDeque<>();
 

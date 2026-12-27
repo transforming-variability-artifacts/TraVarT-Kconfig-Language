@@ -24,6 +24,7 @@ import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 public final class KconfigModelImpl implements KconfigModel {
 
 	public static final String DEFAULT_NAME = "Kconfig";
@@ -67,7 +68,7 @@ public final class KconfigModelImpl implements KconfigModel {
 
 	@Override
 	public void addDependency(final KconfigNode source, final KconfigNode target, boolean reverse) {
-		FormulaFactory f = new FormulaFactory();
+		FormulaFactory f = KconfigExpressions.createFactory();
 		graph.dependencies().put(source, MutablePair.of(f.variable(target.getName()), reverse));
 	}
 

@@ -1,0 +1,183 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import at.jku.cps.travart.core.common.IModelTransformer;
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.io.UVLDeserializer;
+import at.jku.cps.travart.core.io.UVLSerializer;
+import de.kit.kastel.travart.kconfig.io.KconfigFormat;
+import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
+import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
+import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
+import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
+import de.vill.model.FeatureModel;
+
+/**
+ * The values <code>n</code>, <code>m</code> and <code>y</code> of tristate
+ * symbols.
+ */
+class KconfigModuleTest {
+
+	private static final String MODULES = "config MODULES\n\tbool \"Modules\"\n\n";
+
+	/** Also writes the feature model to text and reads it again. */
+	private static FeatureModel toUvl(String kconfig, IModelTransformer<KconfigModel> strategy) throws Exception {
+		KconfigModel model = new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
+		return new UVLDeserializer().deserialize(new UVLSerializer().serialize(strategy.transform(model)),
+				UVLSerializer.UVL_FORMAT);
+	}
+
+	/** The lines are sorted, because the writer can change the order of the symbols. */
+	private static List<String> lines(String kconfig) {
+		return kconfig.lines().map(String::strip).filter(l -> !l.isEmpty()).sorted().toList();
+	}
+
+	/** One letter for the value of each symbol, for example <code>ymn</code>. */
+	private static String configurations(FeatureModel model, List<String> symbols) {
+		Set<Set<String>> configurations = UvlConfigurations.of(model);
+		return configurations.stream().map(c -> symbols.stream()
+				.map(s -> !c.contains(s) ? "n" : c.contains(s + "_MODULE") ? "m" : "y").collect(Collectors.joining()))
+				.sorted().collect(Collectors.joining(" "));
+	}
+
+	/**
+	 * Kconfig files and their configurations. The first letter is the value of
+	 * MODULES, the others are the symbols A, B and C. They were created with
+	 * <code>kconfiglib</code>, an independent implementation of Kconfig.
+	 */
+	private static Stream<Arguments> files() {
+		return Stream.of(
+				Arguments.of("config A\n\ttristate \"A\"",
+						"nn ny ym yn yy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A",
+						"nnn nyn nyy ymm ymn ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\tbool \"B\"\n\tdepends on A",
+						"nnn nyn nyy ymn ymy ynn yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on !A",
+						"nnn nny nyn ymm ymn ynm ynn yny yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\tbool \"B\"\n\tdepends on !A",
+						"nnn nny nyn ymn ymy ynn yny yyn"),
+				// The usual way to forbid B=y with A=m
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A || !A",
+						"nnn nny nyn nyy ymm ymn ynm ynn yny yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on MODULES",
+						"nnn nyn ymm ymn ymy ynm ynn yny yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nmenu \"Menu\"\n\tdepends on A\n\nconfig B\n\ttristate \"B\"\n\nendmenu",
+						"nnn nyn nyy ymm ymn ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nif A\n\nconfig B\n\ttristate \"B\"\n\nendif",
+						"nnn nyn nyy ymm ymn ynn yym yyn yyy"),
+				// select also switches to y
+				Arguments.of("config A\n\ttristate \"A\"\n\tselect B\n\nconfig B\n\ttristate \"B\"",
+						"nnn nny nyy ymm ymy ynm ynn yny yyy"),
+				Arguments.of("config A\n\tbool \"A\"\n\tselect B\n\nconfig B\n\ttristate \"B\"",
+						"nnn nny nyy ynm ynn yny yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\tselect B\n\nconfig B\n\tbool \"B\"",
+						"nnn nny nyy ymy ynn yny yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\tselect B\n\nconfig B\n\ttristate",
+						"nnn nyy ymm ynn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\tselect B if MODULES\n\nconfig B\n\ttristate \"B\"",
+						"nnn nny nyn nyy ymm ymy ynm ynn yny yyy"),
+				// The condition of A limits its select
+				Arguments.of("config B\n\ttristate \"B\"\n\nconfig A\n\tbool \"A\"\n\tdepends on B\n\tselect C\n\nconfig C\n\ttristate",
+						"nnnn nnyn nyyy ynmn ynnn ynyn yymm yyyy"),
+				// Without a user, the default value decides
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault A",
+						"nnn nyy ymm ynn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault !A",
+						"nny nyn ymm yny yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault y if A",
+						"nnn nyy ymm ynn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault m",
+						"nny nyy ymm ynm yym"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault m if A\n\tdefault y",
+						"nny nyy ymm yny yym"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\tbool\n\tdefault A",
+						"nnn nyy ymy ynn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault y\n\tdepends on A",
+						"nnn nyy ymm ynn yyy"),
+				// The condition of a prompt also limits the user
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\" if A",
+						"nnn nyn nyy ymm ymn ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\" if A\n\tdefault y",
+						"nny nyn nyy ymm ymn yny yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\" if !A\n\tdefault m",
+						"nnn nny nyy ymm ymn ynm ynn yny yym"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("files")
+	void bothStrategiesHaveTheSameConfigurations(String file, String expected) throws Exception {
+		List<String> symbols = Stream.of("MODULES", "A", "B", "C").filter(s -> (MODULES + file).contains("config " + s + "\n"))
+				.toList();
+		for (IModelTransformer<KconfigModel> strategy : List.of(new KconfigModelOneWayTransformer(),
+				new KconfigModelRoundtripTransformer())) {
+			assertEquals(expected, configurations(toUvl(MODULES + file, strategy), symbols), file);
+		}
+	}
+
+	@ParameterizedTest
+	@MethodSource("files")
+	void roundTripWritesTheSameFile(String file, String configurations) throws Exception {
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		KconfigModel back = strategy.transform(toUvl(MODULES + file, strategy));
+		assertEquals(lines(MODULES + file), lines(new KconfigModelSerializer().serialize(back)));
+	}
+
+	/** Kconfig only allows m if the symbol MODULES exists and is selected. */
+	@Test
+	void thereIsNoModuleWithoutTheSymbolModules() throws Exception {
+		String kconfig = "config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(kconfig, strategy);
+		assertNull(TraVarTUtils.getFeature(model, "A_MODULE"));
+		assertEquals("nn yn yy", configurations(model, List.of("A", "B")));
+		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
+	}
+
+	@Test
+	void nameThatIsAlreadyUsed() throws Exception {
+		String kconfig = MODULES + "config A\n\ttristate \"A\"\n\nconfig A_MODULE\n\tbool \"Other\"\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(kconfig, strategy);
+		assertNotNull(TraVarTUtils.getFeature(model, "A_MODULE_"));
+		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
+	}
+
+	/** The way back must not change the feature model. */
+	@Test
+	void wayBackKeepsTheFeatureModel() throws Exception {
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(MODULES + "config A\n\ttristate \"A\"\n\tdepends on !MODULES\n", strategy);
+		String before = new UVLSerializer().serialize(model);
+		assertFalse(new KconfigModelSerializer().serialize(strategy.transform(model)).contains("A_MODULE"));
+		assertEquals(before, new UVLSerializer().serialize(model));
+	}
+}

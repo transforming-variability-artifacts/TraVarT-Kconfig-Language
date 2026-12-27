@@ -64,7 +64,7 @@ public final class KconfigIfBlocks {
 	public static Optional<List<MutablePair<Formula, Boolean>>> otherDependencies(final KconfigNode node,
 			final List<MutablePair<Formula, Boolean>> dependencies) {
 		List<MutablePair<Formula, Boolean>> others = new ArrayList<>(dependencies);
-		FormulaFactory f = new FormulaFactory();
+		FormulaFactory f = KconfigExpressions.createFactory();
 		for (String block : node.getIfBlocks()) {
 			Formula condition = KconfigExpressions.readCondition(block, f);
 			Optional<MutablePair<Formula, Boolean>> dependency = others.stream()
