@@ -217,12 +217,6 @@ public final class KconfigNumbersAndTexts {
 		return new LiteralExpression((VariableReference) TraVarTUtils.createLiteral(name).getReference());
 	}
 
-	/** Returns the constraints that only contain features. The others are about a number or text. */
-	public static List<Constraint> withoutComparisons(final FeatureModel fm) {
-		return new ArrayList<>(
-				TraVarTUtils.getOwnConstraints(fm).stream().filter(c -> !containsComparison(c)).toList());
-	}
-
 	private static boolean containsComparison(Constraint constraint) {
 		return constraint instanceof ExpressionConstraint
 				|| constraint.getConstraintSubParts().stream().anyMatch(KconfigNumbersAndTexts::containsComparison);
@@ -338,7 +332,7 @@ public final class KconfigNumbersAndTexts {
 
 	private static Optional<KconfigComparison> toComparison(ExpressionConstraint constraint, KconfigGraph graph) {
 		if (!(constraint.getLeft() instanceof LiteralExpression left)) {
-			return Optional.empty();
+			return constraint.getRight() instanceof LiteralExpression ? toComparison(mirror(constraint), graph) : Optional.empty();
 		}
 		String name = left.getContent().getIdentifier();
 		String operator = switch (constraint) {
@@ -356,6 +350,28 @@ public final class KconfigNumbersAndTexts {
 		case LiteralExpression right -> new KconfigComparison(name, operator, right.getContent().getIdentifier(), false);
 		default -> null;
 		});
+	}
+
+	/** <code>5 &lt; N</code> becomes <code>N &gt; 5</code>. */
+	private static ExpressionConstraint mirror(ExpressionConstraint constraint) {
+		Expression left = constraint.getRight();
+		Expression right = constraint.getLeft();
+		return switch (constraint) {
+		case LowerEquationConstraint c -> new GreaterEquationConstraint(left, right);
+		case LowerEqualsEquationConstraint c -> new GreaterEqualsEquationConstraint(left, right);
+		case GreaterEquationConstraint c -> new LowerEquationConstraint(left, right);
+		case GreaterEqualsEquationConstraint c -> new LowerEqualsEquationConstraint(left, right);
+		case NotEqualsEquationConstraint c -> new NotEqualsEquationConstraint(left, right);
+		default -> new EqualEquationConstraint(left, right);
+		};
+	}
+
+	/** Replaces all comparisons in a constraint, also in the constraint itself. */
+	public static Constraint replaceComparisons(final Constraint constraint,
+			final Function<ExpressionConstraint, Constraint> replacement) {
+		return replaceParts(constraint, part -> part instanceof ExpressionConstraint comparison
+				? Optional.of(replacement.apply(comparison))
+				: Optional.empty());
 	}
 
 	/** Replaces parts of a constraint, also in the constraint itself. */

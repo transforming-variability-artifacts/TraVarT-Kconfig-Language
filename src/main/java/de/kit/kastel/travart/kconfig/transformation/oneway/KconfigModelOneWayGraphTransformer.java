@@ -15,6 +15,8 @@
 package de.kit.kastel.travart.kconfig.transformation.oneway;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.slf4j.event.Level;
 
@@ -43,10 +46,13 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigHexNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
+import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
@@ -108,12 +114,69 @@ public class KconfigModelOneWayGraphTransformer {
 		// These constraints only repeat the conditions of the prompts
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
 		KconfigNames names = new KconfigNames(kmodel.getInnerGraph(), nameReplacement);
-		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, names, f).write();
+		Map<String, KconfigNode> values = createValues(kmodel.getInnerGraph(), model);
+		values.keySet().stream().filter(name -> needsCheck(TraVarTUtils.getFeature(model, name))).forEach(names::addCheck);
+		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, new FeatureValues(values, names, f),
+				names, f).write();
 		names.rename(kmodel.getInnerGraph());
+		values.forEach((name, value) -> addValue(name, value, kmodel.getInnerGraph(), names, f));
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
 		}
 		return kmodel;
+	}
+
+	/** Creates the symbols for the values of Integer and String features. */
+	private static Map<String, KconfigNode> createValues(KconfigGraph graph, FeatureModel model) {
+		Map<String, KconfigNode> values = new LinkedHashMap<>();
+		for (String name : graph.nodes().keySet()) {
+			Feature feature = TraVarTUtils.getFeature(model, name);
+			if (feature == null) {
+				continue; // A choice
+			}
+			if (feature.getFeatureType() == FeatureType.REAL) {
+				LOGGER.warn("Kconfig has no numbers with decimal places, the value of {} is lost", name);
+			}
+			KconfigNumbersAndTexts.createNode(feature, null).ifPresent(value -> {
+				KconfigPrompts.addToNode(feature, value);
+				List<String> defaults = new ArrayList<>(KconfigDefaults.fromFeature(feature));
+				if (value instanceof KconfigIntNode number) {
+					number.setRanges(List.of());
+					if (defaults.isEmpty() || defaults.getLast().contains(" if ")) {
+						// Otherwise the user has to enter a number before the file is valid
+						defaults.add(value instanceof KconfigHexNode ? "0x0" : "0");
+					}
+				}
+				value.setDefaults(defaults);
+				values.put(name, value);
+			});
+		}
+		return values;
+	}
+
+	/** A number or text that is always there with its parent does not need a second symbol. */
+	private static boolean needsCheck(Feature feature) {
+		return feature.getParentGroup() == null || feature.getParentGroup().GROUPTYPE != GroupType.MANDATORY
+				|| !feature.getChildren().isEmpty();
+	}
+
+	/**
+	 * The feature has a bool symbol until now. The symbol with the value depends on
+	 * it, or replaces it.
+	 */
+	private void addValue(String name, KconfigNode value, KconfigGraph graph, KconfigNames names, FormulaFactory f) {
+		value.setName(names.ofValue(name));
+		if (names.of(name).equals(names.ofValue(name))) {
+			KconfigNode selection = graph.nodes().remove(value.getName());
+			List<MutablePair<Formula, Boolean>> conditions = List.copyOf(graph.dependencies().remove(selection));
+			graph.nodes().put(value.getName(), value);
+			conditions.forEach(c -> graph.dependencies().put(value, c));
+			return;
+		}
+		graph.nodes().put(value.getName(), value);
+		graph.dependencies().put(value, MutablePair.of(f.variable(names.of(name)), false));
+		post(new NewFeatureEvent(Instant.now(), names.of(name), this.hashCode()), Level.INFO);
+		post(new OneToNTransformationEvent(Instant.now(), value.getName(), this.hashCode()), Level.DEBUG);
 	}
 
 	/**

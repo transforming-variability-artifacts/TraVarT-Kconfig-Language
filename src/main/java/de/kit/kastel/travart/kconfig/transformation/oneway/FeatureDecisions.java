@@ -59,13 +59,17 @@ final class FeatureDecisions {
 	private final Set<String> neverSelected = new HashSet<>();
 	private final Set<String> selectedWithParent = new HashSet<>();
 
-	/** @param constraints the cross-tree constraints */
-	FeatureDecisions(FeatureModel model, Collection<Formula> constraints, FormulaFactory f) {
+	/**
+	 * @param constraints the cross-tree constraints
+	 * @param rules       what is always true for the comparisons in the constraints
+	 */
+	FeatureDecisions(FeatureModel model, Collection<Formula> constraints, Collection<Formula> rules, FormulaFactory f) {
 		this.f = f;
 		this.tree = MiniSat.miniSat(f);
 		String root = model.getRootFeature().getFeatureName();
 		tree.add(f.variable(root));
 		addToTree(model.getRootFeature());
+		tree.add(rules);
 		this.onlyTree = tree.saveState();
 		features.values().forEach(parent -> parent.getChildren().stream().filter(FeatureDecisions::needsMember)
 				.forEach(g -> tree.add(f.implication(f.variable(parent.getFeatureName()), f.or(variables(g))))));
@@ -169,6 +173,14 @@ final class FeatureDecisions {
 	Optional<Set<Literal>> simplify(Collection<Literal> clause) {
 		Set<Literal> open = new LinkedHashSet<>();
 		for (Literal literal : clause) {
+			if (!features.containsKey(literal.name())) {
+				// A comparison
+				if (open.contains(literal.negate())) {
+					return Optional.empty();
+				}
+				open.add(literal);
+				continue;
+			}
 			String name = alwaysSelected.contains(literal.name()) ? literal.name() : decidingFeature(literal.name());
 			boolean isAlways = alwaysSelected.contains(name);
 			if (isAlways || neverSelected.contains(name)) {

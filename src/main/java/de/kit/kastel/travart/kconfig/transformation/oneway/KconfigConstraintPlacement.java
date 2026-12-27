@@ -84,7 +84,7 @@ final class KconfigConstraintPlacement {
 	/** Combining clauses can create very many new ones. The largest test model needs about 3,200 combinations. */
 	private static final int MAX_COMBINATIONS = 10_000;
 
-	private static final Pattern NAME = Pattern.compile("[^\\s!&|()=]+");
+	private static final Pattern NAME = Pattern.compile("[^\\s!&|()=<>]+");
 
 	private final KconfigGraph graph;
 	private final FormulaFactory f;
@@ -94,11 +94,19 @@ final class KconfigConstraintPlacement {
 	/** The clauses, each one at its last unit. */
 	private final Map<Unit, Set<Set<Literal>>> clauses = new LinkedHashMap<>();
 	private final Map<String, Unit> units = new LinkedHashMap<>();
+	/** The values of numbers and texts. */
+	private final FeatureValues values;
+	private final Map<String, Unit> valueUnits = new LinkedHashMap<>();
+	/** Clauses that only repeat a default value. */
+	private final Set<Set<Literal>> repeated = new HashSet<>();
 	private int combinations = 0;
 	/** Whether the solver knows all clauses that are not written yet. */
 	private boolean isPrepared = false;
 
-	/** One symbol, or all symbols of a choice: only one of them can be selected, so they are decided together. */
+	/**
+	 * One symbol, or all symbols of a choice: only one of them can be selected, so
+	 * they are decided together. The value of a number or text is a unit too.
+	 */
 	private static final class Unit {
 		private final List<String> symbols = new ArrayList<>();
 		private final Set<Unit> earlier = new LinkedHashSet<>();
@@ -111,30 +119,41 @@ final class KconfigConstraintPlacement {
 	}
 
 	/** @param ignored constraints that do not have to be written */
-	KconfigConstraintPlacement(FeatureModel model, KconfigGraph graph, Set<Constraint> ignored, KconfigNames names,
-			FormulaFactory f) {
+	KconfigConstraintPlacement(FeatureModel model, KconfigGraph graph, Set<Constraint> ignored, FeatureValues values,
+			KconfigNames names, FormulaFactory f) {
 		this.graph = graph;
+		this.values = values;
 		this.names = names;
 		this.f = f;
-		int comparisons = TraVarTUtils.getOwnConstraints(model).size()
-				- KconfigNumbersAndTexts.withoutComparisons(model).size();
-		if (comparisons > 0) {
-			LOGGER.warn("{} constraints with numbers or texts are left out", comparisons);
-		}
-		List<Formula> constraints = KconfigNumbersAndTexts.withoutComparisons(model).stream().filter(c -> !ignored.contains(c))
-				.map(c -> TraVarTUtils.buildFormulaFromConstraint(c, f)).filter(this::hasOnlySymbols).toList();
-		this.decisions = new FeatureDecisions(model, constraints, f);
+		List<Formula> constraints = TraVarTUtils.getOwnConstraints(model).stream().filter(c -> !ignored.contains(c))
+				.map(values::toFormula).flatMap(Optional::stream).filter(this::hasOnlySymbols).toList();
+		Set<Formula> ofDefaults = findDefaultValues();
+		this.decisions = new FeatureDecisions(model, constraints, values.rules(), f);
 		decisions.features().stream().filter(x -> graph.nodes().containsKey(x.getFeatureName())).forEach(this::writeIfDecided);
 
 		List<Set<Literal>> open = new ArrayList<>(constraints.stream().flatMap(c -> split(c).stream()).toList());
+		constraints.stream().filter(ofDefaults::contains).forEach(c -> repeated.addAll(split(c)));
 		createUnits();
+		createValueUnits();
 		constraints.forEach(this::placeAfterOtherSide);
 		orderUnits(open);
 		open.forEach(this::add);
 	}
 
+	/** Returns the constraints that the default values of hidden numbers and texts already ensure. */
+	private Set<Formula> findDefaultValues() {
+		Map<String, KconfigNode> symbols = new HashMap<>(graph.nodes());
+		symbols.putAll(values.symbols());
+		KconfigGraph withValues = new KconfigGraph(symbols, graph.dependencies());
+		FeatureModel result = new FeatureModel();
+		values.symbols().values().forEach(s -> KconfigNumbersAndTexts.addConstraints(result, s, withValues, f));
+		return TraVarTUtils.getOwnConstraints(result).stream().map(values::toFormula).flatMap(Optional::stream)
+				.collect(Collectors.toSet());
+	}
+
 	private boolean hasOnlySymbols(Formula constraint) {
-		boolean isSupported = constraint.variables().stream().allMatch(v -> graph.nodes().containsKey(v.name()));
+		boolean isSupported = constraint.variables().stream()
+				.allMatch(v -> graph.nodes().containsKey(v.name()) || values.comparison(v.name()).isPresent());
 		if (!isSupported) {
 			LOGGER.warn("Kconfig cannot express {}, not all parts are symbols", constraint);
 		}
@@ -167,7 +186,7 @@ final class KconfigConstraintPlacement {
 		Formula cnf = nnf.transform(new CNFFactorization());
 		Stream<Formula> parts = cnf.type() == FType.AND ? cnf.stream() : Stream.of(cnf);
 		return parts.filter(p -> !p.isConstantFormula()).map(p -> decisions.simplify(p.literals()))
-				.flatMap(Optional::stream).filter(c -> !c.isEmpty()).toList();
+				.flatMap(Optional::stream).map(values::simplify).flatMap(Optional::stream).filter(c -> !c.isEmpty()).toList();
 	}
 
 	private static long numberOfClauses(Formula nnf) {
@@ -197,6 +216,42 @@ final class KconfigConstraintPlacement {
 		}
 	}
 
+	/** A value comes after the symbol that switches it on, and after everything in its conditions. */
+	private void createValueUnits() {
+		values.symbols().keySet().forEach(name -> {
+			Unit unit = new Unit(false);
+			unit.symbols.add(name);
+			valueUnits.put(name, unit);
+			Unit selection = units.get(decisions.decidingFeature(name));
+			if (selection != null) {
+				unit.earlier.add(selection);
+			}
+		});
+		valueUnits.forEach((name, unit) -> {
+			KconfigNode symbol = values.symbols().get(name);
+			placeAfterTexts(unit, Stream.concat(Stream.ofNullable(symbol.getPromptCondition()), symbol.getDefaults().stream()));
+		});
+	}
+
+	private void placeAfterTexts(Unit unit, Stream<String> texts) {
+		texts.flatMap(t -> NAME.matcher(t).results().map(r -> valueUnits.getOrDefault(r.group(), units.get(r.group()))))
+				.filter(other -> other != null && other != unit).forEach(other -> placeAfter(unit, Set.of(other)));
+	}
+
+	/** Returns the unit that decides a feature or comparison, or null. */
+	private Unit unitOf(String name) {
+		return values.comparison(name).map(c -> c.features().stream().map(valueUnits::get).filter(Objects::nonNull)
+				.reduce((a, b) -> isAfter(b, a) ? b : a).orElse(null)).orElseGet(() -> units.get(name));
+	}
+
+	/** Two values that are compared get a fixed order too. */
+	private boolean isAfter(Unit first, Unit second) {
+		if (clauses.containsKey(first) || clauses.containsKey(second)) {
+			return first.position > second.position;
+		}
+		return placeAfter(first, Set.of(second));
+	}
+
 	private Unit parentOf(String name) {
 		return units.get(decisions.decidingFeature(decisions.feature(name).getParentFeature().getFeatureName()));
 	}
@@ -213,7 +268,8 @@ final class KconfigConstraintPlacement {
 	}
 
 	private Set<Unit> unitsOf(Formula formula) {
-		return formula.variables().stream().map(v -> units.get(decisions.decidingFeature(v.name()))).filter(Objects::nonNull)
+		return formula.variables().stream().map(v -> values.comparison(v.name()).isPresent() ? unitOf(v.name())
+				: units.get(decisions.decidingFeature(v.name()))).filter(Objects::nonNull)
 				.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
@@ -228,8 +284,7 @@ final class KconfigConstraintPlacement {
 			Stream<String> texts = symbol.getPrompt() == null ? symbol.getDefaults().stream()
 					: Stream.concat(Stream.ofNullable(symbol.getPromptCondition()),
 							symbol.getPromptCondition() == null ? Stream.empty() : symbol.getDefaults().stream());
-			texts.flatMap(t -> NAME.matcher(t).results().map(r -> units.get(r.group()))).filter(Objects::nonNull)
-					.forEach(other -> placeAfter(unit, Set.of(other)));
+			placeAfterTexts(unit, texts);
 		});
 		open.forEach(this::chooseLast);
 		List<Set<Literal>> groups = new ArrayList<>();
@@ -242,7 +297,7 @@ final class KconfigConstraintPlacement {
 		}
 		// The member that is switched on should not have a condition of its own, if possible
 		Set<Unit> withCondition = open.stream().flatMap(c -> c.stream().filter(l -> isLast(l, c)))
-				.map(l -> units.get(l.name())).collect(Collectors.toSet());
+				.map(l -> unitOf(l.name())).collect(Collectors.toSet());
 		for (Set<Literal> group : groups) {
 			List<Literal> members = new ArrayList<>(group.stream().filter(Literal::phase).toList());
 			Collections.reverse(members);
@@ -252,7 +307,8 @@ final class KconfigConstraintPlacement {
 		open.addAll(groups);
 
 		List<Unit> order = new ArrayList<>();
-		units.values().forEach(u -> visit(u, order, new HashSet<>(order)));
+		Stream.concat(units.values().stream(), valueUnits.values().stream())
+				.forEach(u -> visit(u, order, new HashSet<>(order)));
 		int position = 0;
 		for (Unit unit : order) {
 			unit.position = position;
@@ -270,21 +326,25 @@ final class KconfigConstraintPlacement {
 	}
 
 	private Set<Unit> others(Literal literal, Set<Literal> clause) {
-		Set<Unit> others = clause.stream().map(l -> units.get(l.name())).collect(Collectors.toCollection(LinkedHashSet::new));
-		others.remove(units.get(literal.name()));
+		Set<Unit> others = clause.stream().map(l -> unitOf(l.name())).collect(Collectors.toCollection(LinkedHashSet::new));
+		others.remove(unitOf(literal.name()));
 		return others;
 	}
 
 	private boolean isLast(Literal literal, Set<Literal> clause) {
-		return units.get(literal.name()).earlier.containsAll(others(literal, clause));
+		return unitOf(literal.name()).earlier.containsAll(others(literal, clause));
 	}
 
 	/** <code>A =&gt; B</code> becomes <code>depends on B</code> if possible, and <code>A | B</code> switches B on. */
 	private void chooseLast(Set<Literal> clause) {
-		List<Literal> candidates = new ArrayList<>(clause.stream().filter(Literal::phase).toList());
+		Map<Boolean, List<Literal>> literals = clause.stream()
+				.collect(Collectors.partitioningBy(l -> values.comparison(l.name()).isPresent()));
+		List<Literal> candidates = new ArrayList<>(literals.get(false).stream().filter(Literal::phase).toList());
 		Collections.reverse(candidates);
-		candidates.addAll(0, clause.stream().filter(l -> !l.phase()).toList());
-		candidates.stream().filter(l -> placeAfter(units.get(l.name()), others(l, clause))).findFirst();
+		candidates.addAll(0, literals.get(false).stream().filter(l -> !l.phase()).toList());
+		// Kconfig has only a few ways to limit a value
+		candidates.addAll(literals.get(true));
+		candidates.stream().filter(l -> placeAfter(unitOf(l.name()), others(l, clause))).findFirst();
 	}
 
 	/** @return whether this is possible without a loop */
@@ -316,7 +376,7 @@ final class KconfigConstraintPlacement {
 	}
 
 	private Unit last(Set<Literal> clause) {
-		return clause.stream().map(l -> units.get(l.name())).max(Comparator.comparingInt(u -> u.position)).orElseThrow();
+		return clause.stream().map(l -> unitOf(l.name())).max(Comparator.comparingInt(u -> u.position)).orElseThrow();
 	}
 
 	private boolean isContained(Set<Literal> clause) {
@@ -356,13 +416,43 @@ final class KconfigConstraintPlacement {
 		// Only the clauses of the earlier symbols are left, so the combinations are checked against them
 		Set<Set<Literal>> own = clauses.remove(unit);
 		isPrepared = false;
-		if (!unit.isChoice) {
+		if (valueUnits.containsValue(unit)) {
+			writeValue(unit.symbols.getFirst(), unit, own);
+		} else if (!unit.isChoice) {
 			writeSymbol(unit.symbols.getFirst(), own);
 		} else if (isOptional(unit) && own.stream().anyMatch(c -> needsSymbol(c, unit))) {
 			writeWithoutChoice(unit, own);
 		} else {
 			writeChoice(unit, own);
 		}
+	}
+
+	private void writeValue(String name, Unit unit, Set<Set<Literal>> own) {
+		if (repeated.containsAll(own) || decisions.isNeverSelected(name)) {
+			return;
+		}
+		Set<String> above = new HashSet<>();
+		for (Feature feature = decisions.feature(name); feature != null; feature = feature.getParentFeature()) {
+			above.add(feature.getFeatureName());
+		}
+		ValueConditions conditions = new ValueConditions(name, values, f);
+		for (Set<Literal> clause : own) {
+			if (clause.stream().anyMatch(l -> l.phase() && above.contains(l.name()))) {
+				continue; // The value is only there if this feature is selected
+			}
+			Map<Boolean, List<Literal>> literals = clause.stream().filter(l -> !above.contains(l.name()))
+					.collect(Collectors.partitioningBy(l -> values.comparison(l.name()).isPresent() && unitOf(l.name()) == unit));
+			if (!conditions.add(literals.get(true), literals.get(false))) {
+				LOGGER.warn("Kconfig cannot limit the value of {} to {}, some wrong values are possible", name, clause);
+			}
+		}
+		conditions.write(values.symbols().get(name), names, this::toText);
+		List<Literal> notSelected = decisions.simplify(List.of(f.literal(name, false))).map(List::copyOf).orElse(List.of());
+		conditions.conflicts().forEach(c -> passOn(join(c, notSelected)));
+	}
+
+	private String toText(Formula formula) {
+		return KconfigExpressions.write(names.rename(values.toKconfig(formula.nnf())));
 	}
 
 	private boolean isOptional(Unit choice) {
@@ -416,7 +506,7 @@ final class KconfigConstraintPlacement {
 				&& isDecidedByOthers(own, name, parent.orElse(List.of()))) {
 			follow(graph.nodes().get(name), switchedOn);
 		} else {
-			conditions.forEach(c -> addDependsOn(name, c));
+			addDependsOn(name, conditions);
 			if (!switchedOnUnless.isEmpty()) {
 				switchOn(graph.nodes().get(name), switchedOn);
 			}
@@ -451,7 +541,7 @@ final class KconfigConstraintPlacement {
 				parent.ifPresent(p -> passOn(join(rest, p)));
 			}
 		}
-		conditions.forEach((name, all) -> all.forEach(c -> addDependsOn(name, c)));
+		conditions.forEach(this::addDependsOn);
 		if (!isOptional(choice) && conditions.values().stream().noneMatch(List::isEmpty)) {
 			passOnThatOneIsPossible(parent.map(p -> p.getFirst().negate()).map(List::of).orElse(List.of()), conditions.values());
 		}
@@ -493,8 +583,9 @@ final class KconfigConstraintPlacement {
 		return Stream.concat(left.stream(), right.stream()).toList();
 	}
 
-	private void addDependsOn(String name, List<Literal> condition) {
-		graph.dependencies().put(graph.nodes().get(name), MutablePair.of(f.or(condition), false));
+	private void addDependsOn(String name, List<List<Literal>> conditions) {
+		values.toKconfig(conditions)
+				.forEach(c -> graph.dependencies().put(graph.nodes().get(name), MutablePair.of(c, false)));
 	}
 
 	/**
@@ -513,12 +604,12 @@ final class KconfigConstraintPlacement {
 	private void follow(KconfigNode symbol, Formula when) {
 		symbol.setPrompt(null);
 		symbol.setPromptCondition(null);
-		symbol.setDefaults(List.of("y if " + KconfigExpressions.write(names.rename(when.nnf()))));
+		symbol.setDefaults(List.of("y if " + toText(when)));
 	}
 
 	/** The user can only change the symbol if the condition is not met. Otherwise it is selected. */
 	private void switchOn(KconfigNode symbol, Formula when) {
-		String canBeChanged = KconfigExpressions.write(names.rename(when.negate().nnf()));
+		String canBeChanged = toText(when.negate());
 		if (symbol.getPrompt() != null && symbol.getPromptCondition() == null) {
 			symbol.setPromptCondition(canBeChanged);
 			symbol.setDefaults(List.of("y"));
@@ -528,7 +619,7 @@ final class KconfigConstraintPlacement {
 		if (symbol.getPromptCondition() != null) {
 			symbol.setPromptCondition("(" + symbol.getPromptCondition() + ") && (" + canBeChanged + ")");
 		}
-		List<String> defaults = new ArrayList<>(List.of("y if " + KconfigExpressions.write(names.rename(when.nnf()))));
+		List<String> defaults = new ArrayList<>(List.of("y if " + toText(when)));
 		defaults.addAll(symbol.getDefaults());
 		symbol.setDefaults(defaults);
 	}

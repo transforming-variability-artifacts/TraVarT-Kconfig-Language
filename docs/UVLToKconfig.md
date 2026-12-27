@@ -208,9 +208,50 @@ The rules for the transformation are the following. For models that come from Kc
 > The replacement `_` is the constant `DEFAULT_REPLACEMENT` in `KconfigNames`. For a single transformation, it can be given to the constructor, e.g., `new KconfigModelOneWayTransformer("X")`. It has to be valid in a Kconfig name.\
 > ROUNDTRIP does the same for symbols, and for choices with a name. Menus and all other choices keep their name, because it is only a text.
 
+> ## Rule 1.1.8: Integer or String Feature
+> Let $n$ be an Integer or String feature.\
+> Then one symbol with the type `int` or `string` is created, or `hex` if $n$ has the attribute `hex true`. It has the name and the prompt of $n$.\
+> In Kconfig, the user cannot switch such a symbol off, it always has a value when its `depends on` is met. Therefore:
+> - If $n$ is mandatory and has no features below it, the symbol depends on the parent of $n$
+> - Otherwise, there is a second symbol with the type bool and the name `nCheck`. It is created with the rules for all other features, and is used wherever the feature $n$ is needed. The symbol with the value depends on it
+>
+> The attribute `default` becomes the `default` lines of the value. A number without such a line for all cases gets `default 0`, because Kconfig needs a number.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         mandatory
+>             Integer PORT {prompt 'Port', default '80'}
+>         optional
+>             String HOST
+> constraints
+>     HOST => PORT != 80
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config PORT
+>     int "Port"
+>     default 80
+>     depends on Root
+>
+> config HOSTCheck
+>     bool "HOST"
+>     depends on Root
+>     depends on PORT!=80
+>
+> config HOST
+>     string "HOST"
+>     depends on HOSTCheck
+> ```
+> Kconfig has no numbers with decimal places. A Real feature becomes a bool symbol, its value is lost with a warning.
+
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
-> Then the symbol of $a$ gets the line `depends on Y`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.7 describe all other cases.\
+> Then the symbol of $a$ gets the line `depends on Y`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.8 describe all other cases.\
 > E.g., the feature model:
 > ```uvl
 > features
@@ -433,15 +474,65 @@ The rules for the transformation are the following. For models that come from Kc
 >     depends on Root
 > ```
 
+> ## Rule 1.2.8: Constraints with Numbers and Texts
+> UVL does not define the result of a comparison with a feature that is not selected. Here, a comparison is only met when all of its features are selected. So `N < 5` means `N & N < 5`.\
+> A comparison is a part of a clause (rule 1.2.2), like a feature. If possible, the clause is written at a bool symbol, e.g., `depends on N=5`. Otherwise, it limits the value itself. Let $Y$ be the other parts of the clause:
+> - Number: the symbol gets a `range`, with the condition that $Y$ is not met. Kconfig uses the first range whose condition is met, so the strictest one comes first
+> - Text: the user cannot change the symbol when $Y$ is not met, and `default` sets the text
+>
+> When two limits contradict each other, a new clause makes sure that both are never needed at the same time (rule 1.2.5).\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         mandatory
+>             Integer N
+>             String S
+>         optional
+>             A
+> constraints
+>     N >= 1 & N <= 10
+>     A => N > 5
+>     S == 'text'
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config N
+>     int "N"
+>     range 1 10
+>     default 0
+>     depends on Root
+>
+> config S
+>     string
+>     default "text"
+>     depends on Root
+>
+> config A
+>     bool "A"
+>     depends on Root
+>     depends on N>5
+> ```
+> Constraints that only repeat the `default` lines of a hidden feature (rule 2.1.8) are left out.\
+> Kconfig cannot forbid a single value. If no bool symbol can react to it, the following is not possible. A warning is logged, and Kconfig allows some values that UVL forbids:
+> - A number or text that must not have a value, e.g., `N != 5` or `S != 'a'`
+> - Several areas, e.g., `N < 3 | N > 5` or `S == 'a' | S == 'b'`
+> - A number that is smaller or larger than another one, e.g., `N < M`. `N <= M` and `N == M` are possible
+
 ## Not working
 Lost with a warning in the log:
 - Constraints with Boolean attributes (e.g., `A.active => B`)
-- Constraints with numbers or texts (e.g., `A => N > 3`)
+- Constraints with calculations or Real features (e.g., `A => N + M > 3`), and values that Kconfig cannot forbid (rule 1.2.8)
+- The value of a Real feature
+- Negative numbers for a feature with the attribute `hex true`
 
 Lost without a message:
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
-- Types: an Integer, Real or String feature becomes a bool symbol
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `hex`, `range`, `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `range`, `ifBlock`, `named`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

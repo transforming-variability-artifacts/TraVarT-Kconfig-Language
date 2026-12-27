@@ -39,11 +39,11 @@ In short:
 |Attribute `prompt`|Text shown to the user, `bool "Text"`|
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|
-|Integer and String feature|`int`, `hex` and `string`, with the attributes `range` and `hex` (only from Kconfig and with ROUNDTRIP, ONEWAY still writes a bool symbol)|
+|Integer and String feature|`int`, `hex` and `string`, with the attributes `range` and `hex` . A feature that can be left out also gets a bool symbol such as `NCheck`, which switches the value on (only with ONEWAY)|
 |Attribute `named`|Choice with a name (only with ROUNDTRIP). Without it, the feature has the prompt as name|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
 |Attributes `undefined` and `undefinedSelect`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
-|Constraint `A => N & N == 5`|`depends on N=5` at `A` (only with ROUNDTRIP)|
+|Constraint `A => N & N == 5`|`depends on N=5` at `A`|
 |Alternative group|`choice`|
 |Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|
 |Abstract feature with an optional group|`menu`|
@@ -69,7 +69,7 @@ For example, with the constraints `A | B` and `B => C`:
 
 So the Kconfig file allows **exactly the same configurations** as the feature model, and the same number of them. The tests check this with random models. The method is known as variable elimination (Davis and Putnam, 1960).
 
-Some symbols therefore have conditions that are not written in the feature model. They follow from its constraints. The details are described in the rules 1.2.1 to 1.2.7 of [UVL to Kconfig](docs/UVLToKconfig.md).
+Some symbols therefore have conditions that are not written in the feature model. They follow from its constraints. The details are described in the rules 1.2.1 to 1.2.8 of [UVL to Kconfig](docs/UVLToKconfig.md).
 
 ### Limits
 Not everything can be transformed yet. With very many constraints between the same features, the number of new conditions is limited. Then some wrong configurations are possible, and a warning is logged. Both documents have a section "Not working".

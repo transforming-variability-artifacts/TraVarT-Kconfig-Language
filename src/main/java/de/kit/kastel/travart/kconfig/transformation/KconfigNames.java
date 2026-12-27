@@ -54,7 +54,12 @@ public final class KconfigNames {
 			"if", "imply", "int", "mainmenu", "menu", "menuconfig", "modules", "on", "option", "optional", "orsource",
 			"osource", "prompt", "range", "rsource", "select", "source", "string", "tristate", "visible");
 
+	/** Added to the name of the bool symbol that switches a number or text on. */
+	private static final String CHECK = "Check";
+
 	private final Map<String, String> changed = new HashMap<>();
+	private final Map<String, String> ofValues = new HashMap<>();
+	private final Set<String> used;
 
 	/**
 	 * Finds a name for all symbols and choices of a model. Menus and choices without
@@ -66,17 +71,43 @@ public final class KconfigNames {
 		List<String> names = graph.nodes().values().stream().filter(KconfigPrompts::canHavePrompt)
 				.filter(n -> !(n instanceof KconfigChoice choice) || choice.isNamed()).map(KconfigNode::getName).toList();
 		// A valid name is never changed, also if another name would be the same afterwards
-		Set<String> used = new HashSet<>(graph.nodes().keySet());
+		used = new HashSet<>(graph.nodes().keySet());
 		// Sorted, so that the numbers are always the same
 		names.stream().filter(n -> !isValid(n)).sorted().forEach(name -> {
 			String base = INVALID_CHARACTER.matcher(name).replaceAll(replacement);
-			String result = RESERVED.contains(base) ? base + replacement : base;
-			for (int i = 2; !used.add(result); i++) {
-				result = base + replacement + i;
-			}
+			String result = findUnused(RESERVED.contains(base) ? base + replacement : base, base + replacement);
 			changed.put(name, result);
 			LOGGER.info("The name {} is not valid in Kconfig, it is written as {}", name, result);
 		});
+	}
+
+	private String findUnused(String name, String nameWithNumber) {
+		String result = name;
+		for (int i = 2; !used.add(result); i++) {
+			result = nameWithNumber + i;
+		}
+		return result;
+	}
+
+	/**
+	 * A number or text gets a second symbol, which is on if the feature is selected.
+	 * The value keeps the name of the feature, the new symbol is called
+	 * <code>NCheck</code>.
+	 */
+	public void addCheck(final String name) {
+		String ofValue = changed.getOrDefault(name, name);
+		ofValues.put(name, ofValue);
+		changed.put(name, findUnused(ofValue + CHECK, ofValue + CHECK));
+	}
+
+	/** Returns the new name of a symbol. */
+	public String of(final String name) {
+		return changed.getOrDefault(name, name);
+	}
+
+	/** Returns the new name of the symbol with the value of a number or text. */
+	public String ofValue(final String name) {
+		return ofValues.getOrDefault(name, of(name));
 	}
 
 	/** Returns the replacement if it can be a part of a Kconfig name. */

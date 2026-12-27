@@ -167,12 +167,13 @@ class KconfigNumberAndTextTest {
 		assertTrue(back.contains("default \"say \\\"hi\\\"\"\n"), back);
 	}
 
-	/** One-way does not write numbers to Kconfig yet, but it must not write an invalid default value. */
+	/** The constraints of the range and of the default do not have to be written a second time. */
 	@Test
-	void oneWayWritesAValidFile() throws Exception {
+	void oneWayWritesTheSameNumber() throws Exception {
 		String back = new KconfigModelSerializer()
 				.serialize(new KconfigModelOneWayTransformer().transform(toUvl(symbol("int \"N\"\ndefault 5\nrange 1 10"))));
-		assertFalse(back.contains("default 5"), back);
+		assertTrue(back.contains("config N\n\tint \"N\"\n\trange 1 10\n\tdefault 5\n"), back);
+		assertFalse(back.contains("NCheck"), back);
 	}
 
 	@Test
