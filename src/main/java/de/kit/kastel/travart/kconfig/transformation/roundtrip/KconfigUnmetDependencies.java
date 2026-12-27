@@ -30,8 +30,10 @@ import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
+import de.kit.kastel.travart.kconfig.transformation.KconfigModules;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 
 /**
@@ -48,14 +50,20 @@ public final class KconfigUnmetDependencies {
 	/**
 	 * Finds the symbols for which this can happen.
 	 *
+	 * @param graph    the graph of {@link KconfigModules#addTo(KconfigGraph)}
+	 * @param original the graph with the conditions as they are written in the file
 	 * @return one text for each of them, with the conditions in the syntax of Kconfig
 	 */
-	public static List<String> find(final KconfigGraph graph) {
+	public static List<String> find(final KconfigGraph graph, final KconfigGraph original) {
 		FormulaFactory f = new FormulaFactory();
 		Map<KconfigNode, Formula> selected = new LinkedHashMap<>();
 		SATSolver solver = MiniSat.miniSat(f);
 		for (KconfigNode node : graph.nodes().values()) {
 			Formula self = f.variable(node.getName());
+			if (node instanceof KconfigModuleNode module) {
+				solver.add(f.implication(self, f.and(f.variable(module.getSymbol().getName()), f.variable(KconfigModules.MODULES))));
+				continue;
+			}
 			if (node instanceof KconfigBooleanChoice choice) {
 				solver.add(f.amo(choice.getContents().stream().map(c -> f.variable(c.getName())).toList()));
 			}
@@ -77,8 +85,8 @@ public final class KconfigUnmetDependencies {
 			Variable isUnmet = f.variable("unmet " + node.getName());
 			solver.add(f.implication(isUnmet, f.and(isSelected, isMet.negate())));
 			if (solver.sat(isUnmet) == Tristate.TRUE) {
-				result.add(node.getName() + " depends on " + KconfigExpressions.write(isMet) + ", but is also selected by "
-						+ KconfigExpressions.write(isSelected));
+				result.add(node.getName() + " depends on " + KconfigExpressions.write(allConditions(node, original, f)) + ", but is also selected by "
+						+ KconfigExpressions.write(KconfigContainerRules.selectedBy(node, original, f)));
 			}
 		});
 		return result;
@@ -89,7 +97,7 @@ public final class KconfigUnmetDependencies {
 		Formula visible = node.getPrompt() == null ? f.falsum() : KconfigPromptConditions.read(node, graph, f);
 		// The default values are only a suggestion if the user can always choose
 		return visible.type() == FType.TRUE ? visible
-				: f.or(visible, withoutUndefined(KconfigExpressions.readDefaults(node.getDefaults(), f), graph, f));
+				: f.or(visible, KconfigModules.defaultsAt(KconfigModules.Level.MODULE, node, graph, f));
 	}
 
 	/** The conditions of the node and of all menus and choices around it. */

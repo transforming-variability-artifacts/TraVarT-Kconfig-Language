@@ -363,7 +363,7 @@ The rules for the transformation are the following:
 > ```
 
 > ## Rule 2.2.3: Dependency on a Constant
-> `depends on n` means that the user can never change the symbol. The feature gets the attribute `hidden` and keeps its `prompt`, and rule 2.2.6 is applied.\
+> `depends on n` means that the user can never change the symbol. The feature gets the attribute `hidden` and keeps its `prompt`, and the constraint $!s$ is created. As in rule 2.2.4, it is an error when another symbol selects $s$.\
 > `depends on y` has no effect and is left out.
 
 > ## Rule 2.2.4: Select
@@ -445,7 +445,7 @@ The rules for the transformation are the following:
 > ```
 
 > ## Rule 2.2.6: Symbol that the User Cannot Choose
-> Let $s$ be a symbol without a prompt or with `depends on n`. It is selected exactly when its default value applies or when another symbol selects it.\
+> Let $s$ be a symbol without a prompt. It is selected exactly when its default value applies or when another symbol selects it.\
 > Then the constraint $s <=> (D && Y) | S$ is created, where
 > - $D$ contains the `depends on` lines of $s$, and the feature above $s$ if that is not always there
 > - $Y$ is true when the first `default` whose condition is met has a value other than `n`
@@ -641,15 +641,17 @@ The rules for the transformation are the following:
 > |Type of $X$|Example|UVL|
 > |  -----  |  -----  |  -----  |
 > |bool, or a choice|`X=y`, `X=n`|$X$, $!X$|
-> |bool, and $V$ is a bool symbol too|`X=V`|$X <=> V$|
+> |bool, and $V$ is a bool symbol too|`X=V`|$X \& V \\| !X \& !V$|
 > |`int` or `hex`|`X=5`|$X \& X == 5$|
 > |`int` or `hex`|`X<5`, `X>=5`|$!X \\| X < 5$, $X \& X >= 5$|
 > |`string`|`X="text"`|$X \& X == 'text'$|
+> |tristate|`X=y`, `X=m`, `X=n`|$X \& !X\_MODULE$, $X\_MODULE$, $!X$ (rule 2.2.12)|
+> |tristate, and $V$ is a bool or tristate symbol|`X=V`|both have the same value|
 > |not defined|`X!=n`|nothing, the result is always the same|
 >
 > A number or text can have no value (rule 2.1.8). In Kconfig, this is the same as an empty text, which comes before every other value. Therefore, the constraint also checks if the feature is there.\
 > For a symbol that is not defined, Kconfig compares its name as a text. So `X!=n` is always true, although $X$ alone counts as `n`. Compared with a number, `n`, `m` and `y` are the numbers 0, 1 and 2.\
-> On the way back, comparisons with numbers and texts are written again. The others are written without a comparison, e.g., `depends on X` instead of `depends on X=y`.\
+> On the way back, comparisons with numbers, texts and tristate symbols are written again. The others are written without a comparison, e.g., `depends on X` instead of `depends on X=y`.\
 > E.g., the Kconfig file:
 > ```kconfig
 > config NET
@@ -675,7 +677,6 @@ The rules for the transformation are the following:
 >     SECURE => NET & !(PORT & PORT == 80)
 > ```
 > Stops with an error:
-> - `y`, `m` and other symbols compared with a tristate symbol, because the feature does not store `m`
 > - `<`, `<=`, `>` and `>=` for symbols that are not numbers
 > - Symbols of different types, e.g., a number and a text
 > - Numbers that need more than 32 bits
@@ -684,6 +685,8 @@ The rules for the transformation are the following:
 > A condition in Kconfig has the value `n`, `m` or `y`: `&&` is the lower and `||` the higher one of two values, and `!m` is `m`. For a condition $Y$ with tristate symbols, let
 > - $Y_m$ be true when $Y$ is `m` or `y`: a symbol $t$ becomes $t$, and $!t$ becomes $!(t \& !t\_MODULE)$
 > - $Y_y$ be true when $Y$ is `y`: a symbol $t$ becomes $t \& !t\_MODULE$, and $!t$ becomes $!t$
+>
+> The constant `m` in a condition is only possible with modules: its $Y_m$ is `MODULES`, and its $Y_y$ is `false`. The result of a comparison is never `m`, so both are the same. For a tristate symbol without a feature `t_MODULE`, `t_MODULE` is `false`.
 >
 > The rules 2.2.1 to 2.2.11 use $Y_m$, because this is enough to select a feature. For every tristate symbol $s$ with a feature `s_MODULE`, the following constraints decide between `m` and `y`:
 > - $s\_MODULE => MODULES$
@@ -723,6 +726,8 @@ The rules for the transformation are the following:
 >     B => B_MODULE | A & !A_MODULE
 > ```
 > `A || !A` is not always true, because its value is `m` when `A` is `m`. So `depends on A || !A` is not left out.
+>
+> ROUNDTRIP also stores conditions that contain the constant `m` or compare a tristate symbol, in the attributes `dependsOn` and `select` of the feature, e.g., `dependsOn 'A!=y'` and `select 'B if A=m'`. The constraints are not enough for the way back: they are the same for `A!=y` and `!A`, but when $A$ is `m`, the first condition is `y` and the second one is `m`.
 
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
 > The rules 2.1.1 to 2.2.12 are reversed. The attributes decide what a feature becomes:
@@ -749,6 +754,7 @@ The rules for the transformation are the following:
 > |`named`|choice with its name|
 > |`undefined`|nothing, the symbol was not defined before either|
 > |`undefinedSelect`|`select` of undefined symbols and of symbols of a choice|
+> |`dependsOn`, `select`|the stored condition instead of the one from the constraint. When the constraint was changed, the attribute is not used|
 >
 > A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.1.8, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out, and also all constraints of rule 2.2.12. In all other constraints, a feature `s_MODULE` is replaced by `false`, so that the conditions are the same as in the file again.
 >
@@ -768,7 +774,7 @@ Lost without a message:
 - `comment`
 
 Stops with an error:
-- Comparisons that rule 2.2.11 does not support, and the constant `m`
+- Comparisons that rule 2.2.11 does not support
 - A choice, or a symbol of a choice, that is defined more than once (rule 2.1.9)
 - `imply`, `visible if` and `option modules`
 
@@ -776,4 +782,4 @@ Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect
 - `menuconfig` is treated like `config`
 - A number without a value (the user does not see it, and no default applies) still has the lower limit of its `range` when it is compared in Kconfig. In UVL, it is not there
-- A symbol without a prompt that has `depends on n` loses this line and its default values on the way back. The configurations stay the same
+- When a condition of `dependsOn` or `select` is always or never met, there is no constraint for it. So the way back always writes it

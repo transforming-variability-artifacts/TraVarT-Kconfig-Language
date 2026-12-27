@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.apache.commons.collections4.ListValuedMap;
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
@@ -43,6 +44,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
@@ -75,7 +77,20 @@ public final class KconfigModules {
 	/** Marks the additional features. */
 	public static final String ATTRIBUTE = "module";
 
+	/**
+	 * The round trip stores the conditions that use the constant <code>m</code> or
+	 * compare a tristate symbol. The constraint is not enough for them: for example,
+	 * <code>!A</code> and <code>A!=y</code> are both not met for <code>y</code>, but
+	 * only the first one has the value <code>m</code> for <code>m</code>. It also
+	 * stores <code>depends on n</code> of a symbol without a prompt.
+	 */
+	public static final String DEPENDS_ON_ATTRIBUTE = "dependsOn";
+	public static final String SELECT_ATTRIBUTE = "select";
+
 	private static final String SUFFIX = "_MODULE";
+	/** Changes a name that the file already uses. */
+	private static final String UNUSED = "_";
+	private static final String IF = " if ";
 
 	private static final Logger LOGGER = LogManager.getLogger();
 
@@ -96,44 +111,53 @@ public final class KconfigModules {
 	 * <code>y</code>.
 	 */
 	public static KconfigGraph addTo(final KconfigGraph graph) {
-		if (!(graph.nodes().get(MODULES) instanceof KconfigBooleanNode)) {
-			if (graph.nodes().values().stream().anyMatch(KconfigTristateNode.class::isInstance)) {
-				LOGGER.warn("The file does not define the symbol {}. As in Kconfig, its tristate symbols cannot be m", MODULES);
-			}
-			return graph;
-		}
 		Map<String, KconfigNode> nodes = new LinkedHashMap<>(graph.nodes());
-		for (KconfigNode node : graph.nodes().values()) {
-			// In a choice of bool symbols, there is no value m
-			if (node instanceof KconfigTristateNode symbol && !(node.getEnclosingNode() instanceof KconfigChoice)) {
-				String name = node.getName() + SUFFIX;
-				while (nodes.containsKey(name)) {
-					name += "_";
+		if (isModuleAllowed(graph)) {
+			for (KconfigNode node : graph.nodes().values()) {
+				// In a choice of bool symbols, there is no value m
+				if (node instanceof KconfigTristateNode symbol && !(node.getEnclosingNode() instanceof KconfigChoice)) {
+					String name = node.getName() + SUFFIX;
+					while (nodes.containsKey(name)) {
+						name += UNUSED;
+					}
+					nodes.put(name, new KconfigModuleNode(name, symbol));
 				}
-				nodes.put(name, new KconfigModuleNode(name, symbol));
 			}
+		} else if (graph.nodes().values().stream().anyMatch(KconfigTristateNode.class::isInstance)) {
+			LOGGER.warn("The file does not define the symbol {}. As in Kconfig, its tristate symbols cannot be m", MODULES);
 		}
 		ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();
 		KconfigGraph result = new KconfigGraph(nodes, dependencies);
-		Map<String, String> modules = modules(result);
-		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(d -> dependencies.put(node,
-				MutablePair.of(d.getRight() ? selectAt(d.getLeft(), modules) : at(Level.MODULE, d.getLeft(), modules),
-						d.getRight()))));
+		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(d -> {
+			Formula condition = d.getRight() ? selectAt(d.getLeft(), result) : at(Level.MODULE, d.getLeft(), result);
+			// For example "depends on !m"
+			if (condition.type() != FType.TRUE) {
+				dependencies.put(node, MutablePair.of(condition, d.getRight()));
+			}
+		}));
 		return result;
 	}
 
-	private static Formula selectAt(Formula selects, Map<String, String> modules) {
+	private static boolean isModuleAllowed(KconfigGraph graph) {
+		return graph.nodes().get(MODULES) instanceof KconfigBooleanNode;
+	}
+
+	private static Formula selectAt(Formula selects, KconfigGraph graph) {
 		FormulaFactory f = selects.factory();
 		return f.and(KconfigExpressions.splitSelects(selects).stream()
-				.map(s -> f.implication(at(Level.MODULE, s.condition(), modules), s.symbol())).toList());
+				.map(s -> f.implication(at(Level.MODULE, s.condition(), graph), s.symbol())).toList());
 	}
 
-	/** The names of the additional nodes, by the name of their symbol. */
-	private static Map<String, String> modules(KconfigGraph graph) {
-		Map<String, String> result = new LinkedHashMap<>();
-		graph.nodes().values().stream().filter(KconfigModuleNode.class::isInstance).map(KconfigModuleNode.class::cast)
-				.forEach(m -> result.put(m.getSymbol().getName(), m.getName()));
-		return result;
+	/** Returns when a symbol has the value <code>m</code>. */
+	private static Formula isModule(String symbol, KconfigGraph graph, FormulaFactory f) {
+		String name = symbol + SUFFIX;
+		while (graph.nodes().containsKey(name)) {
+			if (graph.nodes().get(name) instanceof KconfigModuleNode module && module.getSymbol().getName().equals(symbol)) {
+				return f.variable(name);
+			}
+			name += UNUSED;
+		}
+		return f.falsum();
 	}
 
 	/**
@@ -142,15 +166,11 @@ public final class KconfigModules {
 	 * <code>!m</code> is <code>m</code>.
 	 *
 	 * @param condition a condition as it is written in the file
-	 * @param graph     the graph of {@link #addTo(KconfigGraph)}. Nothing changes for
-	 *                  other graphs
+	 * @param graph     the graph of {@link #addTo(KconfigGraph)}. In other graphs, no
+	 *                  symbol has the value <code>m</code>
 	 */
 	public static Formula at(final Level level, final Formula condition, final KconfigGraph graph) {
-		return at(level, condition, modules(graph));
-	}
-
-	private static Formula at(Level level, Formula condition, Map<String, String> modules) {
-		if (condition.variables().stream().noneMatch(v -> modules.containsKey(v.name()))) {
+		if (condition.variables().stream().noneMatch(v -> canBeModule(v, graph))) {
 			return condition;
 		}
 		FormulaFactory f = condition.factory();
@@ -158,18 +178,52 @@ public final class KconfigModules {
 		return switch (condition.type()) {
 		case LITERAL -> {
 			Literal literal = (Literal) condition;
-			if (!literal.phase()) {
-				yield f.not(at(opposite, literal.variable(), modules));
-			}
-			yield level == Level.YES ? f.and(literal, f.literal(modules.get(literal.name()), false)) : literal;
+			yield literal.phase() ? symbolAt(level, literal.variable(), graph) : f.not(at(opposite, literal.variable(), graph));
 		}
-		case NOT -> f.not(at(opposite, ((Not) condition).operand(), modules));
-		case AND -> f.and(condition.stream().map(c -> at(level, c, modules)).toList());
-		case OR -> f.or(condition.stream().map(c -> at(level, c, modules)).toList());
-		case IMPL -> f.implication(at(opposite, ((Implication) condition).left(), modules),
-				at(level, ((Implication) condition).right(), modules));
-		default -> at(level, condition.nnf(), modules);
+		case NOT -> f.not(at(opposite, ((Not) condition).operand(), graph));
+		case AND -> f.and(condition.stream().map(c -> at(level, c, graph)).toList());
+		case OR -> f.or(condition.stream().map(c -> at(level, c, graph)).toList());
+		case IMPL -> f.implication(at(opposite, ((Implication) condition).left(), graph),
+				at(level, ((Implication) condition).right(), graph));
+		default -> at(level, condition.nnf(), graph);
 		};
+	}
+
+	private static boolean canBeModule(Variable name, KconfigGraph graph) {
+		return usesValue(name, graph) || isModule(name.name(), graph, name.factory()).type() != FType.FALSE;
+	}
+
+	/** Checks for the constant <code>m</code> and comparisons with tristate symbols. */
+	private static boolean usesValue(Variable name, KconfigGraph graph) {
+		return KconfigExpressions.MODULE.equals(name.name())
+				|| KconfigComparison.of(name).filter(c -> c.isTristate(graph)).isPresent();
+	}
+
+	private static Formula symbolAt(Level level, Variable name, KconfigGraph graph) {
+		FormulaFactory f = name.factory();
+		if (KconfigExpressions.MODULE.equals(name.name())) {
+			// Kconfig replaces "m" by "m && MODULES" in a condition
+			return level == Level.MODULE && isModuleAllowed(graph) ? f.variable(MODULES) : f.falsum();
+		}
+		Optional<KconfigComparison> comparison = KconfigComparison.of(name);
+		if (comparison.isPresent()) {
+			// The result is never m
+			return isEqual(comparison.get(), graph, f);
+		}
+		return level == Level.YES ? f.and(name, isModule(name.name(), graph, f).negate()) : name;
+	}
+
+	private static Formula isEqual(KconfigComparison comparison, KconfigGraph graph, FormulaFactory f) {
+		Variable symbol = f.variable(comparison.left());
+		String value = comparison.right();
+		if (graph.nodes().containsKey(value)) {
+			return f.and(KconfigComparison.isSame(symbol, f.variable(value)),
+					KconfigComparison.isSame(isModule(comparison.left(), graph, f), isModule(value, graph, f)));
+		}
+		if (KconfigExpressions.MODULE.equals(value)) {
+			return isModule(comparison.left(), graph, f);
+		}
+		return KconfigComparison.NO.equals(value) ? symbol.negate() : symbolAt(Level.YES, symbol, graph);
 	}
 
 	/**
@@ -178,18 +232,17 @@ public final class KconfigModules {
 	 */
 	public static Formula defaultsAt(final Level level, final KconfigNode node, final KconfigGraph graph,
 			final FormulaFactory f) {
-		Map<String, String> modules = modules(graph);
 		Formula result = f.falsum();
 		Formula noneBefore = f.verum();
 		for (KconfigExpressions.Default option : KconfigExpressions.readDefaultValues(node.getDefaults(), f)) {
 			Formula condition = KconfigPromptConditions.resolve(option.condition(), graph, f);
-			Formula value = at(level, KconfigPromptConditions.resolve(option.value(), graph, f), modules);
+			Formula value = at(level, KconfigPromptConditions.resolve(option.value(), graph, f), graph);
 			if (option.isModule()) {
 				// Without modules, Kconfig uses y instead
-				value = level == Level.MODULE || modules.isEmpty() ? f.verum() : f.literal(MODULES, false);
+				value = level == Level.MODULE || !isModuleAllowed(graph) ? f.verum() : f.literal(MODULES, false);
 			}
-			result = f.or(result, f.and(noneBefore, at(level, condition, modules), value));
-			noneBefore = f.and(noneBefore, f.not(at(Level.MODULE, condition, modules)));
+			result = f.or(result, f.and(noneBefore, at(level, condition, graph), value));
+			noneBefore = f.and(noneBefore, f.not(at(Level.MODULE, condition, graph)));
 		}
 		return result;
 	}
@@ -276,11 +329,89 @@ public final class KconfigModules {
 		}
 	}
 
+	/** Stores the original conditions, see {@link #DEPENDS_ON_ATTRIBUTE}. */
+	public static void storeConditions(final FeatureModel fm, final KconfigGraph original) {
+		for (KconfigNode node : original.nodes().values()) {
+			Feature feature = TraVarTUtils.getFeature(fm, node.getName());
+			List<Formula> conditions = original.dependencies().get(node).stream()
+					.filter(d -> !d.getRight()).map(MutablePair::getLeft)
+					.filter(c -> usesValue(c, original) || c.type() == FType.FALSE && node.getPrompt() == null).toList();
+			store(feature, DEPENDS_ON_ATTRIBUTE, conditions.stream().map(KconfigExpressions::write).toList());
+			store(feature, SELECT_ATTRIBUTE, original.dependencies().get(node).stream().filter(MutablePair::getRight)
+					.flatMap(d -> KconfigExpressions.splitSelects(d.getLeft()).stream())
+					.filter(s -> usesValue(s.condition(), original))
+					.map(s -> s.symbol().name() + IF + KconfigExpressions.write(s.condition())).toList());
+		}
+	}
+
+	private static boolean usesValue(Formula condition, KconfigGraph graph) {
+		return condition.variables().stream().anyMatch(v -> usesValue(v, graph));
+	}
+
+	private static void store(Feature feature, String attribute, List<String> texts) {
+		if (!texts.isEmpty()) {
+			TraVarTUtils.addAttribute(feature, attribute,
+					KconfigPrompts.toUvlText(String.join(KconfigDefaults.SEPARATOR, texts)));
+		}
+	}
+
+	/** The way back: replaces the conditions from the constraints by the original ones. */
+	public static void restoreConditions(final FeatureModel fm, final KconfigGraph graph, final FormulaFactory f) {
+		for (KconfigNode node : graph.nodes().values()) {
+			Feature feature = TraVarTUtils.getFeature(fm, node.getName());
+			if (TraVarTUtils.getAttributeValue(feature, DEPENDS_ON_ATTRIBUTE) instanceof String text) {
+				KconfigDefaults.split(text).stream().map(t -> KconfigExpressions.readCondition(t, f))
+						.forEach(c -> restoreCondition(node, c, graph));
+			}
+			if (TraVarTUtils.getAttributeValue(feature, SELECT_ATTRIBUTE) instanceof String text) {
+				KconfigDefaults.split(text).stream().map(t -> t.split(IF, 2))
+						.forEach(t -> restoreSelect(node, f.variable(t[0]), KconfigExpressions.readCondition(t[1], f), graph));
+			}
+		}
+	}
+
+	private static void restoreCondition(KconfigNode node, Formula original, KconfigGraph graph) {
+		Formula expected = at(Level.MODULE, original, graph);
+		Optional<MutablePair<Formula, Boolean>> dependency = graph.dependencies().get(node).stream()
+				.filter(d -> !d.getRight() && d.getLeft().nnf().equals(expected.nnf())).findFirst();
+		if (dependency.isPresent()) {
+			dependency.get().setLeft(original);
+		} else if (expected.isConstantFormula()) {
+			// There is no constraint for it
+			graph.dependencies().put(node, MutablePair.of(original, false));
+		}
+	}
+
+	private static void restoreSelect(KconfigNode node, Variable symbol, Formula original, KconfigGraph graph) {
+		FormulaFactory f = symbol.factory();
+		Formula expected = at(Level.MODULE, original, graph);
+		Optional<MutablePair<Formula, Boolean>> dependency = graph.dependencies().get(node).stream()
+				.filter(MutablePair::getRight).findFirst();
+		List<KconfigExpressions.Select> selects = new ArrayList<>(
+				dependency.map(d -> KconfigExpressions.splitSelects(d.getLeft())).orElse(List.of()));
+		Optional<KconfigExpressions.Select> select = selects.stream()
+				.filter(s -> s.symbol().equals(symbol) && s.condition().nnf().equals(expected.nnf())).findFirst();
+		select.ifPresent(selects::remove);
+		if (select.isEmpty() && !expected.isConstantFormula()) {
+			return;
+		}
+		selects.add(new KconfigExpressions.Select(symbol, original));
+		Formula all = f.and(selects.stream().map(s -> f.implication(s.condition(), s.symbol())).toList());
+		if (dependency.isPresent()) {
+			dependency.get().setLeft(all);
+		} else {
+			graph.dependencies().put(node, MutablePair.of(all, true));
+		}
+	}
+
 	/**
 	 * The way back: returns a feature model without the features for the value
-	 * <code>m</code>. The conditions are the same as in the file again.
+	 * <code>m</code>. The conditions are the same as in the file again, except for the
+	 * ones of {@link #restoreConditions}.
+	 *
+	 * @param indexAttribute an attribute with the position of a constraint
 	 */
-	public static FeatureModel removeFrom(final FeatureModel fm) {
+	public static FeatureModel removeFrom(final FeatureModel fm, final String indexAttribute) {
 		Set<String> modules = new HashSet<>();
 		Feature root = fm.getRootFeature().clone();
 		collectAndRemove(root, modules);
@@ -291,9 +422,21 @@ public final class KconfigModules {
 		TraVarTUtils.addFeature(result, root);
 		TraVarTUtils.setRoot(result, root);
 		addAll(result, root);
-		TraVarTUtils.getOwnConstraints(fm).stream().filter(c -> !isLimitOfModule(c, fm, modules))
-				.map(c -> withoutModules(c.clone(), modules)).map(Part::constraint).filter(Objects::nonNull)
-				.forEach(c -> TraVarTUtils.addOwnConstraint(result, c));
+		List<Integer> newIndexes = new ArrayList<>();
+		for (Constraint constraint : TraVarTUtils.getOwnConstraints(fm)) {
+			Constraint changed = isLimitOfModule(constraint, fm, modules) ? null
+					: withoutModules(constraint.clone(), modules).constraint();
+			newIndexes.add(changed == null ? -1 : result.getOwnConstraints().size());
+			if (changed != null) {
+				TraVarTUtils.addOwnConstraint(result, changed);
+			}
+		}
+		for (Feature feature : result.getFeatureMap().values()) {
+			if (TraVarTUtils.getAttributeValue(feature, indexAttribute) instanceof Number index && index.intValue() >= 0
+					&& index.intValue() < newIndexes.size()) {
+				TraVarTUtils.addAttribute(feature, indexAttribute, newIndexes.get(index.intValue()));
+			}
+		}
 		return result;
 	}
 
@@ -323,8 +466,17 @@ public final class KconfigModules {
 	/** <code>A =&gt; A_MODULE | B</code> only decides between the values <code>m</code> and <code>y</code>. */
 	private static boolean isLimitOfModule(Constraint constraint, FeatureModel fm, Set<String> modules) {
 		return constraint instanceof ImplicationConstraint i && i.getLeft() instanceof LiteralConstraint symbol
-				&& literals(i.getRight()).stream().filter(modules::contains).anyMatch(m -> TraVarTUtils.getFeature(fm, m)
+				&& alternatives(i.getRight()).filter(modules::contains).anyMatch(m -> TraVarTUtils.getFeature(fm, m)
 						.getParentFeature().getFeatureName().equals(TraVarTUtils.getLiteralName(symbol)));
+	}
+
+	private static Stream<String> alternatives(Constraint constraint) {
+		return switch (constraint) {
+		case LiteralConstraint literal -> Stream.of(TraVarTUtils.getLiteralName(literal));
+		case OrConstraint or -> or.getConstraintSubParts().stream().flatMap(KconfigModules::alternatives);
+		case ParenthesisConstraint inner -> alternatives(inner.getContent());
+		default -> Stream.empty();
+		};
 	}
 
 	private static List<String> literals(Constraint constraint) {

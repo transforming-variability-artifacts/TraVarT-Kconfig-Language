@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
@@ -129,7 +130,62 @@ class KconfigModuleTest {
 				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\" if A\n\tdefault y",
 						"nny nyn nyy ymm ymn yny yym yyn yyy"),
 				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\" if !A\n\tdefault m",
-						"nnn nny nyy ymm ymn ynm ynn yny yym"));
+						"nnn nny nyy ymm ymn ynm ynn yny yym"),
+				// The constant m
+				Arguments.of("config A\n\ttristate \"A\"\n\tdepends on m",
+						"nn ym yn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\tdepends on !m",
+						"nn ny ym yn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\tdepends on m && !MODULES",
+						"nn yn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A || m",
+						"nnn nyn nyy ymm ymn ynm ynn yym yyn yyy"),
+				Arguments.of("config A\n\tbool \"A\"\n\tdepends on m",
+						"nn yn yy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tselect A if m",
+						"nnn nny nyn nyy ymm ymn ymy ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault y if m",
+						"nnn nyn ymm ynm yym"),
+				// Comparisons, their result is never m
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A=y",
+						"nnn nyn nyy ymn ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A!=y",
+						"nnn nny nyn ymm ymn ymy ynm ynn yny yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A=m",
+						"nnn nyn ymm ymn ymy ynn yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A!=m",
+						"nnn nny nyn nyy ymn ynm ynn yny yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A=n",
+						"nnn nny nyn ymn ynm ynn yny yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A!=n",
+						"nnn nyn nyy ymm ymn ymy ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on y=A",
+						"nnn nyn nyy ymn ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A=2",
+						"nnn nyn nyy ymn ynn yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on !(A=m) || A=y",
+						"nnn nny nyn nyy ymn ynm ynn yny yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A || A=n",
+						"nnn nny nyn nyy ymm ymn ynm ynn yny yym yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\nconfig C\n\tbool \"C\"\n\tdepends on A=B",
+						"nnnn nnny nnyn nynn nyyn nyyy ymmn ymmy ymnn ymyn ynmn ynnn ynny ynyn yymn yynn yyyn yyyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\tbool \"B\"\n\nconfig C\n\tbool \"C\"\n\tdepends on B!=A",
+						"nnnn nnyn nnyy nynn nyny nyyn ymnn ymny ymyn ymyy ynnn ynyn ynyy yynn yyny yyyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\" if A=m",
+						"nnn nyn ymm ymn ymy ynn yyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault m if A=y",
+						"nnn nyy ymn ynn yym"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault A!=n",
+						"nnn nyy ymy ynn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tselect C if A=m\n\nconfig C\n\ttristate \"C\"",
+						"nnnn nnny nnyn nnyy nynn nyny nyyn nyyy ymmm ymmy ymnm ymnn ymny ymyy ynmm ynmn ynmy ynnm ynnn ynny ynym ynyn ynyy yymm yymn yymy yynm yynn yyny yyym yyyn yyyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nif A!=m\n\nconfig B\n\tbool \"B\"\n\nendif",
+						"nnn nny nyn nyy ymn ynn yny yyn yyy"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nmenu \"Menu\"\n\tdepends on A=m\n\nconfig B\n\ttristate \"B\"\n\nendmenu",
+						"nnn nyn ymm ymn ymy ynn yyn"),
+				// Not possible, so select is an error
+				Arguments.of("config A\n\ttristate \"A\"\n\nconfig B\n\ttristate\n\tdefault y\n\tdepends on A!=A\n\nconfig C\n\tbool \"C\"\n\tselect B",
+						"nnnn nynn ymnn ynnn yynn"));
 	}
 
 	@ParameterizedTest
@@ -148,7 +204,9 @@ class KconfigModuleTest {
 	void roundTripWritesTheSameFile(String file, String configurations) throws Exception {
 		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
 		KconfigModel back = strategy.transform(toUvl(MODULES + file, strategy));
-		assertEquals(lines(MODULES + file), lines(new KconfigModelSerializer().serialize(back)));
+		// All comparisons are written in the same way
+		String expected = file.replace("y=A", "A=y").replace("A=2", "A=y").replace("!(A=m)", "A!=m");
+		assertEquals(lines(MODULES + expected), lines(new KconfigModelSerializer().serialize(back)));
 	}
 
 	/** Kconfig only allows m if the symbol MODULES exists and is selected. */
@@ -169,6 +227,38 @@ class KconfigModuleTest {
 		FeatureModel model = toUvl(kconfig, strategy);
 		assertNotNull(TraVarTUtils.getFeature(model, "A_MODULE_"));
 		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
+	}
+
+	/** The constraint is the same for A!=y and !A, but the values are not. */
+	@Test
+	void roundTripStoresTheCondition() throws Exception {
+		String kconfig = MODULES + "config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A!=y\n\tselect C if A=m\n"
+				+ "\nconfig C\n\ttristate \"C\"\n";
+		FeatureModel model = toUvl(kconfig, new KconfigModelRoundtripTransformer());
+		assertEquals("A!=y", TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(model, "B"), "dependsOn"));
+		assertEquals("C if A=m", TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(model, "B"), "select"));
+		assertNull(TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(toUvl(kconfig, new KconfigModelOneWayTransformer()), "B"),
+				"dependsOn"));
+	}
+
+	/** Without MODULES, the conditions with m are never met, but they are not lost. */
+	@Test
+	void conditionsAreKeptWithoutTheSymbolModules() throws Exception {
+		String kconfig = "config A\n\ttristate \"A\"\n\nconfig B\n\ttristate \"B\"\n\tdepends on A=m\n\nconfig C\n\ttristate \"C\"\n\tdepends on A=y || m\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(kconfig, strategy);
+		assertEquals("nnn ynn yny", configurations(model, List.of("A", "B", "C")));
+		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
+	}
+
+	/** If the constraint was changed in the feature model, the stored condition is not used. */
+	@Test
+	void changedConstraintIsUsed() throws Exception {
+		String kconfig = MODULES + "config A\n\ttristate \"A\"\n\nconfig B\n\tbool \"B\"\n\tdepends on A!=n && MODULES\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		String uvl = new UVLSerializer().serialize(toUvl(kconfig, strategy)).replace("B => A & MODULES", "B => A | MODULES");
+		KconfigModel back = strategy.transform(new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT));
+		assertTrue(new KconfigModelSerializer().serialize(back).contains("depends on A || MODULES"));
 	}
 
 	/** The way back must not change the feature model. */

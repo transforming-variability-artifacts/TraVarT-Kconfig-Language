@@ -47,6 +47,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
@@ -101,9 +102,9 @@ public class KconfigModelTwoWayGraphTransformer {
 				: KconfigUndefinedSymbols.replace(model.getInnerGraph());
 		KconfigUndefinedSymbols.findSelectsInChoices(model.getInnerGraph()).forEach(text -> LOGGER.warn(
 				"Error in the Kconfig file: {}. As in Kconfig, this has no effect", text));
-		KconfigUnmetDependencies.find(original).forEach(text -> LOGGER.warn(
-				"Error in the Kconfig file: {}. The feature model only allows it if both are met", text));
 		KconfigGraph graph = KconfigModules.addTo(original);
+		KconfigUnmetDependencies.find(graph, original).forEach(text -> LOGGER.warn(
+				"Error in the Kconfig file: {}. The feature model only allows it if both are met", text));
 		// Initialize factory
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		FormulaFactory ffactory = KconfigExpressions.createFactory();
@@ -153,7 +154,8 @@ public class KconfigModelTwoWayGraphTransformer {
 				if (dependency.getRight() || 
 						!dependency.getLeft().isAtomicFormula() || 
 						!dependency.getLeft().literals().stream().allMatch(Literal::phase) ||
-						dependency.getLeft() instanceof Variable v && KconfigComparison.of(v).isPresent()) {
+						dependency.getLeft() instanceof Variable v && (KconfigComparison.of(v).isPresent()
+								|| graph.nodes().get(v.name()) instanceof KconfigModuleNode)) {
 					Formula fImpl = ffactory.implication(ffactory.variable(sourceNode.getName()), ffactory.importFormula(dependency.getLeft()));
 					Constraint impl = null;
 					try {
@@ -186,6 +188,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		KconfigContainerRules.addTo(fm, graph);
 		if (isRoundTrip) {
 			KconfigUndefinedSymbols.addTo(fm, model.getInnerGraph());
+			KconfigModules.storeConditions(fm, original);
 			original.nodes().values().forEach(n -> KconfigIfBlocks.addToFeature(n, TraVarTUtils.getFeature(fm, n.getName())));
 			graph.nodes().values().stream().filter(n -> n instanceof KconfigChoice choice && choice.isNamed())
 					.forEach(n -> TraVarTUtils.addAttribute(TraVarTUtils.getFeature(fm, n.getName()), NAMED_ATTRIBUTE, true));
@@ -391,7 +394,7 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	/** @param nameReplacement replaces every character of a name that is not allowed in Kconfig */
 	public static KconfigModel processToGraph(FeatureModel withModules, String nameReplacement) throws NotSupportedVariabilityTypeException {
-		FeatureModel model = KconfigModules.removeFrom(withModules);
+		FeatureModel model = KconfigModules.removeFrom(withModules, SELECT_MARKER);
 		FormulaFactory f = KconfigExpressions.createFactory();
 		Feature root = model.getRootFeature();
 		String factoryId = (String) TraVarTUtils.getAttributeValue(root, "factoryId");
@@ -428,6 +431,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		KconfigContainerRules.readFrom(model, kmodel.getInnerGraph(), f);
 		KconfigUndefinedSymbols.readSelects(model, kmodel.getInnerGraph(), f);
+		KconfigModules.restoreConditions(model, kmodel.getInnerGraph(), f);
 		nameChoicesInConditions(kmodel.getInnerGraph());
 		new KconfigNames(kmodel.getInnerGraph(), nameReplacement).rename(kmodel.getInnerGraph());
 		// Finalize model

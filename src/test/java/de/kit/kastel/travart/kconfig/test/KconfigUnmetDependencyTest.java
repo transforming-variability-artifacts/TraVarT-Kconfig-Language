@@ -27,6 +27,7 @@ import at.jku.cps.travart.core.common.IModelTransformer;
 import de.kit.kastel.travart.kconfig.io.KconfigFormat;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.KconfigModules;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigUnmetDependencies;
@@ -40,6 +41,10 @@ class KconfigUnmetDependencyTest {
 		return new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
 	}
 
+	private static List<String> find(KconfigModel model) {
+		return KconfigUnmetDependencies.find(KconfigModules.addTo(model.getInnerGraph()), model.getInnerGraph());
+	}
+
 	/** A depends on D, or is in a menu that does. */
 	@ParameterizedTest
 	@ValueSource(strings = { "config A\n\tbool \"A\"\n\tdepends on D\n", "config A\n\tbool\n\tdepends on D\n",
@@ -48,7 +53,7 @@ class KconfigUnmetDependencyTest {
 	void featureModelDoesNotAllowTheError(String a) throws Exception {
 		String kconfig = DE + a + "\nconfig B\n\tbool \"B\"\n\tselect A\n";
 		assertEquals(List.of("A depends on D, but is also selected by B"),
-				KconfigUnmetDependencies.find(read(kconfig).getInnerGraph()));
+				find(read(kconfig)));
 		Set<Set<String>> all = KconfigConfigurations.of(kconfig);
 		Set<Set<String>> correct = all.stream().filter(c -> !c.contains("B") || c.contains("D")).collect(Collectors.toSet());
 		for (IModelTransformer<KconfigModel> strategy : List.of(new KconfigModelOneWayTransformer(),
@@ -64,26 +69,26 @@ class KconfigUnmetDependencyTest {
 	@ValueSource(strings = { "\tdepends on D\n\tselect A\n", "\tdepends on D && E\n\tselect A\n", "\tselect A if D\n",
 			"\tselect D\n\tselect A\n", "\tdepends on !D && D\n\tselect A\n" })
 	void conditionIsAlwaysMet(String options) throws Exception {
-		assertEquals(List.of(), KconfigUnmetDependencies.find(read(
-				DE + "config A\n\tbool \"A\"\n\tdepends on D\n\nconfig B\n\tbool \"B\"\n" + options).getInnerGraph()));
+		assertEquals(List.of(), find(read(
+				DE + "config A\n\tbool \"A\"\n\tdepends on D\n\nconfig B\n\tbool \"B\"\n" + options)));
 	}
 
 	/** The check must not stop because of a default value that the transformation does not need. */
 	@Test
 	void unsupportedDefaultValueIsNotRead() throws Exception {
-		assertEquals(List.of(), KconfigUnmetDependencies.find(read(DE + """
+		assertEquals(List.of(), find(read(DE + """
 				config T
 					tristate "T"
 
 				config A
 					bool "A"
 					default y if T=y
-				""").getInnerGraph()));
+				""")));
 	}
 
 	@Test
 	void choiceIgnoresSelect() throws Exception {
-		assertEquals(List.of(), KconfigUnmetDependencies.find(read(DE + """
+		assertEquals(List.of(), find(read(DE + """
 				choice
 					prompt "C"
 
@@ -99,6 +104,6 @@ class KconfigUnmetDependencyTest {
 				config B
 					bool "B"
 					select A
-				""").getInnerGraph()));
+				""")));
 	}
 }

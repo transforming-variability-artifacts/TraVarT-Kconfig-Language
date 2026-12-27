@@ -18,6 +18,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
+import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Variable;
@@ -52,7 +53,8 @@ public final class KconfigPromptConditions {
 		// They are at the end, a "depends on" or "select" can look the same
 		List<Constraint> constraints = KconfigNumbersAndTexts.withoutValues(fm, graph).reversed();
 		for (KconfigNode node : graph.nodes().values()) {
-			if (!KconfigValueNode.canBeSelected(node) || node.getPromptCondition() == null) {
+			boolean isNeverVisible = graph.dependencies().get(node).stream().anyMatch(d -> d.getLeft().type() == FType.FALSE);
+			if (!KconfigValueNode.canBeSelected(node) || node.getPromptCondition() == null || isNeverVisible) {
 				continue;
 			}
 			Formula notVisible = read(node, graph, f).negate();
@@ -95,10 +97,12 @@ public final class KconfigPromptConditions {
 		return KconfigModules.at(KconfigModules.Level.MODULE, resolve(formula, graph, f), graph);
 	}
 
+	/** The constant <code>m</code> and comparisons with tristate symbols stay as they are. */
 	static Formula resolve(Formula formula, KconfigGraph graph, FormulaFactory f) {
 		Formula result = KconfigComparison.resolve(formula, graph);
 		for (Variable name : result.variables()) {
-			if (KconfigComparison.of(name).isEmpty() && !KconfigValueNode.canBeSelected(graph.nodes().get(name.name()))) {
+			if (KconfigComparison.of(name).isEmpty() && !KconfigExpressions.MODULE.equals(name.name())
+					&& !KconfigValueNode.canBeSelected(graph.nodes().get(name.name()))) {
 				result = result.substitute(name, f.falsum());
 			}
 		}

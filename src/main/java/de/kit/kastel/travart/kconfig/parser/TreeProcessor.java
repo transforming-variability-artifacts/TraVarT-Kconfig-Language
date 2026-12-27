@@ -539,7 +539,8 @@ public class TreeProcessor {
 		// Check if the target node is already present
 		for (Variable nodeVar : parsedTarget.variables()) {
 			// A name that is only compared is not a dependency, and its text is used if it is not defined
-			if (graph.nodes().get(nodeVar.name()) == null && KconfigComparison.of(nodeVar).isEmpty()) {
+			if (graph.nodes().get(nodeVar.name()) == null && KconfigComparison.of(nodeVar).isEmpty()
+					&& !KconfigExpressions.MODULE.equals(nodeVar.name())) {
 				// Target node was not processed yet, create placeholder node with unknown type
 				var targetNode = new KconfigUnknownNode(nodeVar.name());
 				graph.nodes().put(nodeVar.name(), targetNode);

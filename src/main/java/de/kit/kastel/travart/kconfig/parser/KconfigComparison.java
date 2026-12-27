@@ -53,7 +53,7 @@ public record KconfigComparison(String left, String operator, String right, bool
 	private static final int HEX_BASE = 16;
 
 	private static final String YES = "y";
-	private static final String NO = "n";
+	public static final String NO = "n";
 	private static final String MODULE = "m";
 	/** Compared with a number, these values count as 0, 1 and 2. */
 	private static final List<String> VALUES = List.of(NO, MODULE, YES);
@@ -100,8 +100,27 @@ public record KconfigComparison(String left, String operator, String right, bool
 	}
 
 	/**
-	 * Replaces all comparisons in a formula, except for the ones with numbers and
-	 * texts. This needs the types of all symbols.
+	 * Returns when both have the same value. This is not written as an equivalence:
+	 * LogicNG uses the same formula for <code>A &lt;=&gt; B</code> and
+	 * <code>B &lt;=&gt; A</code>, but the constraint for a symbol has to start with it.
+	 */
+	public static Formula isSame(final Formula first, final Formula second) {
+		FormulaFactory f = first.factory();
+		return f.or(f.and(first, second), f.and(first.negate(), second.negate()));
+	}
+
+	/** Checks whether the value <code>m</code> is possible on one of the two sides. */
+	public boolean isTristate(final KconfigGraph graph) {
+		return symbols().stream().map(graph.nodes()::get).anyMatch(KconfigComparison::isTristate);
+	}
+
+	private static boolean isTristate(KconfigNode node) {
+		return node instanceof KconfigTristateNode || node instanceof KconfigTristateChoice;
+	}
+
+	/**
+	 * Replaces all comparisons in a formula, except for the ones with numbers, texts
+	 * and tristate symbols. This needs the types of all symbols.
 	 */
 	public static Formula resolve(final Formula formula, final KconfigGraph graph) {
 		Formula result = formula;
@@ -153,18 +172,16 @@ public record KconfigComparison(String left, String operator, String right, bool
 		}
 		Formula symbol = f.variable(left);
 		String value = toNumber(right, false).filter(v -> v >= 0 && v < VALUES.size()).map(VALUES::get).orElse(right);
+		if (isTristate(first) || isTristate(second)) {
+			return isSelectable(second) || VALUES.contains(value)
+					? f.variable(new KconfigComparison(left, operator, value, false).toString())
+					: f.falsum();
+		}
 		if (second == null && NO.equals(value)) {
 			return symbol.negate();
 		}
-		boolean isTristate = first instanceof KconfigTristateNode || first instanceof KconfigTristateChoice;
 		if (isSelectable(second)) {
-			if (isTristate || second instanceof KconfigTristateNode || second instanceof KconfigTristateChoice) {
-				throw notSupported("tristate symbols, because it needs the value m");
-			}
-			return f.equivalence(symbol, f.variable(right));
-		}
-		if (second == null && isTristate && (YES.equals(value) || MODULE.equals(value))) {
-			throw notSupported("tristate symbols, because it needs the value m");
+			return isSame(symbol, f.variable(right));
 		}
 		return second == null && YES.equals(value) ? symbol : f.falsum();
 	}

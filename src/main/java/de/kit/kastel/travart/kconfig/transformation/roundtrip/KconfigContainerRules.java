@@ -35,7 +35,6 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigModuleNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
-import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigModules;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
@@ -95,7 +94,8 @@ final class KconfigContainerRules {
 	static void moveBelowDependency(KconfigNode node, KconfigGraph graph, FeatureModel fm) {
 		Feature feature = TraVarTUtils.getFeature(fm, node.getName());
 		for (Formula condition : conditions(node, graph, KconfigExpressions.createFactory())) {
-			if (condition instanceof Variable symbol && graph.nodes().get(symbol.name()) instanceof KconfigBooleanNode) {
+			if (condition instanceof Variable symbol && graph.nodes().get(symbol.name()) instanceof KconfigBooleanNode
+					&& !(graph.nodes().get(symbol.name()) instanceof KconfigModuleNode)) {
 				Feature target = TraVarTUtils.getFeature(fm, symbol.name());
 				if (canBeMoved(node, feature, target, fm)) {
 					move(feature, target, GroupType.OPTIONAL, fm);
@@ -138,11 +138,6 @@ final class KconfigContainerRules {
 		boolean isNeverThere = KconfigValueNode.isNumberOrText(node) ? conditions.contains(f.falsum())
 				: isNeverVisible(node, graph, f);
 		if (isNeverThere) {
-			if (KconfigValueNode.isNumberOrText(node) && node.getPrompt() == null) {
-				// The way back does not write "depends on n" without a prompt, so there must not be a value either
-				KconfigDefaults.removeFrom(feature);
-				feature.getAttributes().remove(KconfigNumbersAndTexts.RANGE_ATTRIBUTE);
-			}
 			// Stands for "depends on n" on the way back, or for the missing prompt of a choice
 			TraVarTUtils.setHidden(feature, true);
 			conditions.remove(f.falsum());
@@ -201,10 +196,10 @@ final class KconfigContainerRules {
 			// The position in the tree already says this
 			conditions.remove(f.variable(parent.getFeatureName()));
 		}
-		if (symbol.getPrompt() == null && conditions.contains(f.falsum())) {
-			// The way back does not write "depends on n" for a symbol without a prompt.
-			// Its default values never apply, so they must not be written either.
-			KconfigDefaults.removeFrom(feature);
+		if (conditions.contains(f.falsum())) {
+			// It is an error if another symbol selects it
+			addConstraint(fm, self.negate());
+			return;
 		}
 		Formula defaultIsOn = KconfigModules.defaultsAt(KconfigModules.Level.MODULE, symbol, graph, f);
 		if (visible.type() == FType.FALSE && conditions.isEmpty() && defaultIsOn.type() == FType.TRUE) {

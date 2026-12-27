@@ -40,7 +40,8 @@ public final class KconfigExpressions {
 
 	private static final String YES = "y";
 	private static final String NO = "n";
-	private static final String MODULE = "m";
+	/** The name of the variable for the constant <code>m</code>. */
+	public static final String MODULE = "m";
 
 	/** The symbol is switched on if the condition is met. */
 	public record Select(Variable symbol, Formula condition) {
@@ -73,7 +74,7 @@ public final class KconfigExpressions {
 	/**
 	 * Builds the formula for a condition in the syntax tree. The comparisons still
 	 * have to be replaced with {@link KconfigComparison#resolve}, because the types of
-	 * the symbols are not known here.
+	 * the symbols are not known here. The constant <code>m</code> is a variable.
 	 */
 	static Formula read(final Tree condition, final FormulaFactory factory) {
 		return switch (condition.getType()) {
@@ -86,9 +87,6 @@ public final class KconfigExpressions {
 		default -> switch (condition.getText()) {
 			case YES -> factory.verum();
 			case NO -> factory.falsum();
-			// This is a constant and not an undefined symbol, but the formula has no value for it
-			case MODULE -> throw new IllegalStateException(
-					"The constant m is not supported in the condition in line " + condition.getLine());
 			default -> factory.variable(condition.getText());
 			};
 		};
@@ -320,6 +318,10 @@ public final class KconfigExpressions {
 	 * implication, there the last positive symbol is the selected one.
 	 */
 	public static List<Select> splitSelects(final Formula formula) {
+		if (formula.type() == FType.TRUE) {
+			// The condition is never met
+			return List.of();
+		}
 		if (formula.type() == FType.AND) {
 			return parts(formula).stream().flatMap(p -> splitSelects(p).stream()).toList();
 		}

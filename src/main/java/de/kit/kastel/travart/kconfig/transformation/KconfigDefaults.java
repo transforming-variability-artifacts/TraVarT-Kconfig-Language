@@ -41,10 +41,6 @@ public final class KconfigDefaults {
 		}
 	}
 
-	public static void removeFrom(final Feature feature) {
-		feature.getAttributes().remove(DEFAULT_ATTRIBUTE);
-	}
-
 	public static List<String> fromFeature(final Feature feature) {
 		return TraVarTUtils.getAttributeValue(feature, DEFAULT_ATTRIBUTE) instanceof String text
 				? split(text)

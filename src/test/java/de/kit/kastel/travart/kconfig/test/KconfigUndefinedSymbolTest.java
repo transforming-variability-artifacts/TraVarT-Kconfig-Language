@@ -16,7 +16,6 @@ package de.kit.kastel.travart.kconfig.test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -203,7 +202,11 @@ class KconfigUndefinedSymbolTest {
 	/** <code>m</code> is a value and not an undefined symbol. */
 	@ParameterizedTest
 	@ValueSource(strings = { "depends on m", "depends on X && m", "select X if m" })
-	void constantInAConditionIsAnError(String option) {
-		assertThrows(IllegalStateException.class, () -> read(X + "config A\n\ttristate \"A\"\n\t" + option + "\n"));
+	void constantIsNotASymbol(String option) throws Exception {
+		String kconfig = X + "config A\n\ttristate \"A\"\n\t" + option + "\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(kconfig, strategy);
+		assertNull(TraVarTUtils.getFeature(model, "m"));
+		assertEquals(lines(kconfig), lines(write(model, strategy)));
 	}
 }

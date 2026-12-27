@@ -128,7 +128,7 @@ class KconfigComparisonTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "TRI=y", "TRI!=m", "TRI=A", "A<B", "S<\"a\"", "N=S", "N=A", "N=0xC0000000" })
+	@ValueSource(strings = { "TRI<A", "A<B", "S<\"a\"", "N=S", "N=A", "N=0xC0000000" })
 	void unsupportedComparisonIsAnError(String comparison) {
 		String kconfig = AB + NUMBERS + "config TRI\n\ttristate \"TRI\"\n\n" + X + comparison + "\n";
 		String message = assertThrows(IllegalStateException.class, () -> read(kconfig)).getMessage();

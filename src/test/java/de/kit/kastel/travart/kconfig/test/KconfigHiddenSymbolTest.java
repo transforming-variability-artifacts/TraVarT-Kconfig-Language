@@ -176,10 +176,9 @@ class KconfigHiddenSymbolTest {
 				describe(read(SYMBOLS + "config H\n\tbool\n\tprompt \"H\" if B\n")));
 	}
 
-	/** The model does not know the value of a tristate symbol, only whether it is selected. */
 	@Test
 	void unsupportedConditionOfPromptIsAnError() throws Exception {
-		KconfigModel model = read(SYMBOLS + "config T\n\ttristate \"T\"\n\nconfig H\n\tbool \"H\" if T=y\n");
+		KconfigModel model = read(SYMBOLS + "config H\n\tbool \"H\" if B<C\n");
 		assertThrows(IllegalStateException.class, () -> new KconfigModelRoundtripTransformer().transform(model));
 	}
 
@@ -246,6 +245,14 @@ class KconfigHiddenSymbolTest {
 		String separate = SYMBOLS + "config H\n\t%s\n\tdefault %s\n".formatted(type, value);
 		assertEquals(describe(read(separate)), describe(read(SYMBOLS + "config H\n\t" + line + "\n")));
 		assertEquals(describe(read(separate)), describe(new KconfigModelRoundtripTransformer().transform(toUvl(separate))));
+	}
+
+	/** Another symbol can select it, but this is an error in the file. */
+	@Test
+	void symbolThatIsNeverThereKeepsItsLines() throws Exception {
+		String kconfig = SYMBOLS + "config H\n\tbool\n\tdefault y\n\tdepends on n\n\nconfig S\n\tbool \"S\"\n\tselect H\n";
+		assertEquals(List.of("!H", "S => H"), constraints(toUvl(kconfig)));
+		assertEquals(describe(read(kconfig)), describe(new KconfigModelRoundtripTransformer().transform(toUvl(kconfig))));
 	}
 
 	/** The value of a symbol with a prompt is only a suggestion, so it does not have to be understood. */
