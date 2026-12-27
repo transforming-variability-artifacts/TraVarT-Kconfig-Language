@@ -36,6 +36,10 @@ tokens {
   NOT='!';
   EQUAL='=';
   UNEQUAL='!=';
+  LESS='<';
+  LESS_EQUAL='<=';
+  GREATER='>';
+  GREATER_EQUAL='>=';
 }
 
 @header {
@@ -220,7 +224,7 @@ unary_expr
     ;
 
 equals_expr
-    : primary ((EQUAL|UNEQUAL)^ primary)?
+    : primary ((EQUAL|UNEQUAL|LESS|LESS_EQUAL|GREATER|GREATER_EQUAL)^ primary)?
     ;
 
 /**

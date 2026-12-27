@@ -23,8 +23,9 @@ KconfigModel model = new KconfigModelDeserializer().deserializeFromFile(Path.of(
 |`A \|\| B`|or|
 |`y`, `n`|true, false|
 |`A=n`, `A!=n`|the same as `!A`, `A`|
+|`N=5`, `N<5`, `S="text"`|a variable with the comparison as name (class `KconfigComparison`)|
 
-Other comparisons stop with an error, because the model does not store the value of a symbol.\
+The type of a symbol is only known when the complete file was read. Therefore, comparisons with bool symbols are replaced at the end. Rule 2.2.11 in [KconfigToUVL.md](KconfigToUVL.md) lists all supported comparisons, the others stop with an error.\
 Single characters such as `&`, `|` and `~` are not valid in Kconfig and are reported as syntax errors.
 
 ## Select

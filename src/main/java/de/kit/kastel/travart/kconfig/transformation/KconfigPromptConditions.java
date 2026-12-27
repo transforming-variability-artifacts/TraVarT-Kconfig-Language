@@ -26,6 +26,7 @@ import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.vill.model.FeatureModel;
 import de.vill.model.constraint.Constraint;
@@ -49,27 +50,27 @@ public final class KconfigPromptConditions {
 	public static Set<Constraint> findConstraints(FeatureModel fm, KconfigGraph graph, FormulaFactory f) {
 		Set<Constraint> result = Collections.newSetFromMap(new IdentityHashMap<>());
 		// They are at the end, a "depends on" or "select" can look the same
-		List<Constraint> constraints = KconfigNumbersAndTexts.withoutComparisons(fm).reversed();
+		List<Constraint> constraints = KconfigNumbersAndTexts.withoutValues(fm, graph).reversed();
 		for (KconfigNode node : graph.nodes().values()) {
 			if (!KconfigValueNode.canBeSelected(node) || node.getPromptCondition() == null) {
 				continue;
 			}
 			Formula notVisible = read(node, graph, f).negate();
 			constraints.stream().filter(c -> c instanceof ImplicationConstraint i
-					&& notVisible.equals(TraVarTUtils.buildFormulaFromConstraint(i.getLeft(), f))
-					&& decidesOnly(f.variable(node.getName()), i.getRight(), f))
+					&& notVisible.equals(KconfigNumbersAndTexts.toFormula(i.getLeft(), graph, f))
+					&& decidesOnly(f.variable(node.getName()), i.getRight(), graph, f))
 					.findFirst().ifPresent(result::add);
 		}
 		return result;
 	}
 
-	private static boolean decidesOnly(Variable symbol, Constraint constraint, FormulaFactory f) {
+	private static boolean decidesOnly(Variable symbol, Constraint constraint, KconfigGraph graph, FormulaFactory f) {
 		return switch (constraint) {
-		case ParenthesisConstraint inner -> decidesOnly(symbol, inner.getContent(), f);
+		case ParenthesisConstraint inner -> decidesOnly(symbol, inner.getContent(), graph, f);
 		// The other side can be a single symbol too, so the order is important
-		case EquivalenceConstraint e -> symbol.equals(TraVarTUtils.buildFormulaFromConstraint(e.getLeft(), f));
+		case EquivalenceConstraint e -> symbol.equals(KconfigNumbersAndTexts.toFormula(e.getLeft(), graph, f));
 		default -> {
-			Formula value = TraVarTUtils.buildFormulaFromConstraint(constraint, f);
+			Formula value = KconfigNumbersAndTexts.toFormula(constraint, graph, f);
 			yield value.equals(symbol) || value.equals(symbol.negate());
 		}
 		};
@@ -81,11 +82,11 @@ public final class KconfigPromptConditions {
 				: withoutUndefined(KconfigExpressions.readCondition(node.getPromptCondition(), f), graph, f);
 	}
 
-	/** Kconfig uses the value n for symbols that are not defined. */
+	/** Kconfig uses the value n for symbols that are not defined. Comparisons are replaced too. */
 	public static Formula withoutUndefined(Formula formula, KconfigGraph graph, FormulaFactory f) {
-		Formula result = formula;
-		for (Variable name : formula.variables()) {
-			if (!KconfigValueNode.canBeSelected(graph.nodes().get(name.name()))) {
+		Formula result = KconfigComparison.resolve(formula, graph);
+		for (Variable name : result.variables()) {
+			if (KconfigComparison.of(name).isEmpty() && !KconfigValueNode.canBeSelected(graph.nodes().get(name.name()))) {
 				result = result.substitute(name, f.falsum());
 			}
 		}

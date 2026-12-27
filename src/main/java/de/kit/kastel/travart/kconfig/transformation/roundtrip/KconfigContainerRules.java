@@ -139,6 +139,7 @@ final class KconfigContainerRules {
 			if (KconfigValueNode.isNumberOrText(node) && node.getPrompt() == null) {
 				// The way back does not write "depends on n" without a prompt, so there must not be a value either
 				KconfigDefaults.removeFrom(feature);
+				feature.getAttributes().remove(KconfigNumbersAndTexts.RANGE_ATTRIBUTE);
 			}
 			// Stands for "depends on n" on the way back, or for the missing prompt of a choice
 			TraVarTUtils.setHidden(feature, true);
@@ -227,7 +228,7 @@ final class KconfigContainerRules {
 	}
 
 	private static void addConstraint(FeatureModel fm, Formula formula) {
-		TraVarTUtils.addOwnConstraint(fm, TraVarTUtils.buildConstraintFromFormula(formula));
+		TraVarTUtils.addOwnConstraint(fm, KconfigNumbersAndTexts.toConstraint(formula));
 	}
 
 	/**
@@ -235,15 +236,15 @@ final class KconfigContainerRules {
 	 * are only stored in an equivalence.
 	 */
 	static void readFrom(FeatureModel fm, KconfigGraph graph, FormulaFactory f) {
-		for (EquivalenceConstraint constraint : KconfigNumbersAndTexts.withoutComparisons(fm).stream()
+		for (EquivalenceConstraint constraint : KconfigNumbersAndTexts.withoutValues(fm, graph).stream()
 				.filter(EquivalenceConstraint.class::isInstance).map(EquivalenceConstraint.class::cast).toList()) {
-			Formula left = TraVarTUtils.buildFormulaFromConstraint(constraint.getLeft(), f);
+			Formula left = KconfigNumbersAndTexts.toFormula(constraint.getLeft(), graph, f);
 			if (!(left instanceof Variable name) || !isDecidedByConditions(graph.nodes().get(name.name()))
 					|| !conditions(graph.nodes().get(name.name()), graph, f).isEmpty()) {
 				continue;
 			}
 			KconfigNode node = graph.nodes().get(name.name());
-			Formula condition = TraVarTUtils.buildFormulaFromConstraint(constraint.getRight(), f);
+			Formula condition = KconfigNumbersAndTexts.toFormula(constraint.getRight(), graph, f);
 			Feature parent = TraVarTUtils.getFeature(fm, node.getName()).getParentFeature();
 			if (!condition.equals(generalCondition(node, parent, graph, f))) {
 				graph.dependencies().put(node, MutablePair.of(condition, false));

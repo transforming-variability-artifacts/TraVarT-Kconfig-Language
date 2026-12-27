@@ -43,6 +43,7 @@ In short:
 |Attribute `named`|Choice with a name (only with ROUNDTRIP). Without it, the feature has the prompt as name|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
 |Attributes `undefined` and `undefinedSelect`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
+|Constraint `A => N & N == 5`|`depends on N=5` at `A` (only with ROUNDTRIP)|
 |Alternative group|`choice`|
 |Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|
 |Abstract feature with an optional group|`menu`|

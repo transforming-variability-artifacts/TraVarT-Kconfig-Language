@@ -20,12 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions.Select;
 
@@ -71,7 +73,9 @@ final class KconfigLoops {
 	}
 
 	private static Set<String> names(Formula condition) {
-		return condition.variables().stream().map(v -> v.name()).collect(Collectors.toSet());
+		return condition.variables().stream()
+				.flatMap(v -> KconfigComparison.of(v).map(c -> c.symbols().stream()).orElseGet(() -> Stream.of(v.name())))
+				.collect(Collectors.toSet());
 	}
 
 	/** @throws IllegalStateException if elements depend on each other */

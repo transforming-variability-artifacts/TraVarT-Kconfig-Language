@@ -238,9 +238,9 @@ The rules for the transformation are the following:
 >         mandatory
 >             Integer BASE {default '0x10 if NET; 0x20', hidden true, hex true}
 > constraints
->     PORT => PORT >= 1 & PORT <= 1024
 >     BASE & NET => BASE == 16
 >     BASE & !NET => BASE == 32
+>     PORT => PORT >= 1 & PORT <= 1024
 > ```
 > Not exact:
 > - The UVL library can only read numbers from -2147483648 to 2147483647. A constraint with a larger number, e.g., `0xC0000000`, is left out with a warning. The value is still in the attribute
@@ -571,8 +571,53 @@ The rules for the transformation are the following:
 > ```
 > In conditions of prompts and in default values, $u$ is replaced by `n` with both strategies. Their text is stored in an attribute, so nothing is lost.
 
+> ## Rule 2.2.11: Comparison
+> Let `X=V` be a comparison in a condition, e.g., in `depends on` or in the condition of a prompt. `X!=V` is the negation of it.
+>
+> |Type of $X$|Example|UVL|
+> |  -----  |  -----  |  -----  |
+> |bool, or a choice|`X=y`, `X=n`|$X$, $!X$|
+> |bool, and $V$ is a bool symbol too|`X=V`|$X <=> V$|
+> |`int` or `hex`|`X=5`|$X \& X == 5$|
+> |`int` or `hex`|`X<5`, `X>=5`|$!X \\| X < 5$, $X \& X >= 5$|
+> |`string`|`X="text"`|$X \& X == 'text'$|
+> |not defined|`X!=n`|nothing, the result is always the same|
+>
+> A number or text can have no value (rule 2.1.8). In Kconfig, this is the same as an empty text, which comes before every other value. Therefore, the constraint also checks if the feature is there.\
+> For a symbol that is not defined, Kconfig compares its name as a text. So `X!=n` is always true, although $X$ alone counts as `n`. Compared with a number, `n`, `m` and `y` are the numbers 0, 1 and 2.\
+> On the way back, comparisons with numbers and texts are written again. The others are written without a comparison, e.g., `depends on X` instead of `depends on X=y`.\
+> E.g., the Kconfig file:
+> ```kconfig
+> config NET
+>     bool "Network"
+>
+> config PORT
+>     int "Port"
+>
+> config SECURE
+>     bool "Secure connection"
+>     depends on NET=y && PORT!=80
+> ```
+> is transformed to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             NET {prompt 'Network'}
+>             SECURE {prompt 'Secure connection'}
+>         mandatory
+>             Integer PORT {prompt 'Port'}
+> constraints
+>     SECURE => NET & !(PORT & PORT == 80)
+> ```
+> Stops with an error:
+> - `y`, `m` and other symbols compared with a tristate symbol, because the feature does not store `m`
+> - `<`, `<=`, `>` and `>=` for symbols that are not numbers
+> - Symbols of different types, e.g., a number and a text
+> - Numbers that need more than 32 bits
+
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
-> The rules 2.1.1 to 2.2.10 are reversed. The attributes decide what a feature becomes:
+> The rules 2.1.1 to 2.2.11 are reversed. The attributes decide what a feature becomes:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
@@ -614,7 +659,7 @@ Lost without a message:
 - `comment`
 
 Stops with an error:
-- Comparisons other than `A=n` and `A!=n`, and the constant `m`
+- Comparisons that rule 2.2.11 does not support, and the constant `m`
 - Symbols that are defined twice
 - `imply`, `visible if`, `option modules` and `source`
 

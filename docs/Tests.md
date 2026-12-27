@@ -8,6 +8,7 @@
 |`KconfigChoiceTest`|When a choice or menu is there, whether it can be empty and which symbols belong to it, with the exact number of configurations|
 |`KconfigDependsOnTest`|Where `depends on` places a feature in UVL, and that nothing is lost on the way back|
 |`KconfigIfBlockTest`|`if` blocks keep all configurations with both strategies, and the round trip writes them again|
+|`KconfigComparisonTest`|Comparisons in conditions, e.g., `A=y`, `N<5` and `S="text"`, and the way back|
 |`KconfigNumberAndTextTest`|Symbols with the type `int`, `hex` and `string`: when they are there, their values, and the way back|
 |`KconfigNameTest`|UVL names that are not valid in Kconfig are changed everywhere, without two equal names|
 |`KconfigUndefinedSymbolTest`|Symbols that are used but not defined have the value `n` with both strategies, and the round trip writes the same file again|

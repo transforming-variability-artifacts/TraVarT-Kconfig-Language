@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.transformation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -31,6 +32,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigHexNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigStringNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions.Range;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions.Value;
@@ -43,8 +45,14 @@ import de.vill.model.constraint.Constraint;
 import de.vill.model.constraint.EqualEquationConstraint;
 import de.vill.model.constraint.ExpressionConstraint;
 import de.vill.model.constraint.GreaterEqualsEquationConstraint;
+import de.vill.model.constraint.GreaterEquationConstraint;
 import de.vill.model.constraint.ImplicationConstraint;
+import de.vill.model.constraint.LiteralConstraint;
 import de.vill.model.constraint.LowerEqualsEquationConstraint;
+import de.vill.model.constraint.LowerEquationConstraint;
+import de.vill.model.constraint.NotConstraint;
+import de.vill.model.constraint.NotEqualsEquationConstraint;
+import de.vill.model.constraint.OrConstraint;
 import de.vill.model.expression.Expression;
 import de.vill.model.expression.LiteralExpression;
 import de.vill.model.expression.NumberExpression;
@@ -69,9 +77,6 @@ public final class KconfigNumbersAndTexts {
 	public static final String HEX_ATTRIBUTE = "hex";
 
 	private static final Logger LOGGER = LogManager.getLogger();
-
-	private static final int HEX_BASE = 16;
-	private static final String HEX_PREFIX = "0[xX]";
 
 	private KconfigNumbersAndTexts() {
 	}
@@ -180,7 +185,7 @@ public final class KconfigNumbersAndTexts {
 		Formula when = f.and(condition,
 				f.and(value.getReferences().stream().map(r -> f.variable(r.getIdentifier())).distinct().toList()));
 		if (when.type() != FType.FALSE) {
-			TraVarTUtils.addOwnConstraint(fm, new ImplicationConstraint(TraVarTUtils.buildConstraintFromFormula(when), value));
+			TraVarTUtils.addOwnConstraint(fm, new ImplicationConstraint(toConstraint(when), value));
 		}
 	}
 
@@ -200,18 +205,16 @@ public final class KconfigNumbersAndTexts {
 		return number.map(NumberExpression::new);
 	}
 
-	/** The UVL library can only read numbers with 32 bits. */
 	private static Optional<Integer> number(String text, KconfigNode node) {
-		boolean isHex = node instanceof KconfigHexNode || text.matches(HEX_PREFIX + ".*");
-		try {
-			return Optional.of(isHex ? Integer.valueOf(text.replaceFirst(HEX_PREFIX, ""), HEX_BASE) : Integer.valueOf(text));
-		} catch (NumberFormatException e) {
-			return Optional.empty();
-		}
+		return KconfigComparison.toNumber(text, node instanceof KconfigHexNode);
 	}
 
 	private static LiteralExpression reference(KconfigNode node) {
-		return new LiteralExpression((VariableReference) TraVarTUtils.createLiteral(node.getName()).getReference());
+		return reference(node.getName());
+	}
+
+	private static LiteralExpression reference(String name) {
+		return new LiteralExpression((VariableReference) TraVarTUtils.createLiteral(name).getReference());
 	}
 
 	/** Returns the constraints that only contain features. The others are about a number or text. */
@@ -223,5 +226,150 @@ public final class KconfigNumbersAndTexts {
 	private static boolean containsComparison(Constraint constraint) {
 		return constraint instanceof ExpressionConstraint
 				|| constraint.getConstraintSubParts().stream().anyMatch(KconfigNumbersAndTexts::containsComparison);
+	}
+
+	/** Returns all constraints that do not come from the value of a number or text (see {@link #addConstraints}). */
+	public static List<Constraint> withoutValues(final FeatureModel fm, final KconfigGraph graph) {
+		return new ArrayList<>(TraVarTUtils.getOwnConstraints(fm).stream()
+				.filter(c -> !containsComparison(c) || !isValue(c) && isSupported(c, graph)).toList());
+	}
+
+	/** Such a constraint starts with the symbol whose value it decides: <code>N &amp; A =&gt; N == 5</code>. */
+	private static boolean isValue(Constraint constraint) {
+		return constraint instanceof ImplicationConstraint i && comparisons(i.getRight()).stream()
+						.anyMatch(c -> literals(i.getLeft()).contains(c.getReferences().getFirst().getIdentifier()));
+	}
+
+	private static List<String> literals(Constraint constraint) {
+		return constraint instanceof LiteralConstraint literal ? List.of(TraVarTUtils.getLiteralName(literal))
+				: constraint.getConstraintSubParts().stream().flatMap(p -> literals(p).stream()).toList();
+	}
+
+	private static List<ExpressionConstraint> comparisons(Constraint constraint) {
+		return constraint instanceof ExpressionConstraint comparison ? List.of(comparison)
+				: constraint.getConstraintSubParts().stream().flatMap(p -> comparisons(p).stream()).toList();
+	}
+
+	private static boolean isSupported(Constraint constraint, KconfigGraph graph) {
+		boolean isSupported = comparisons(constraint).stream().allMatch(c -> toComparison(c, graph).isPresent());
+		if (!isSupported) {
+			LOGGER.warn("Kconfig cannot express {}, the constraint is left out", constraint);
+		}
+		return isSupported;
+	}
+
+	/**
+	 * Creates the UVL constraint for a formula. In Kconfig, a number or text without
+	 * a value is the same as an empty text, which comes before every other value. So
+	 * <code>N=5</code> becomes <code>N &amp; N == 5</code>, but <code>N&lt;5</code>
+	 * becomes <code>!N | N &lt; 5</code>.
+	 */
+	public static Constraint toConstraint(final Formula formula) {
+		return replaceParts(TraVarTUtils.buildConstraintFromFormula(formula), part -> part instanceof LiteralConstraint literal
+				? KconfigComparison.of(formula.factory().variable(TraVarTUtils.getLiteralName(literal)))
+						.map(KconfigNumbersAndTexts::toConstraint)
+				: Optional.empty());
+	}
+
+	private static Constraint toConstraint(KconfigComparison comparison) {
+		String name = comparison.left();
+		LiteralExpression left = reference(name);
+		if (comparison.isText()) {
+			String text = comparison.right().replaceAll("\\\\(.)", "$1");
+			Constraint isEqual = new EqualEquationConstraint(left, new StringExpression(KconfigPrompts.toUvlText(text)));
+			return text.isEmpty() ? orMissing(name, isEqual) : new AndConstraint(TraVarTUtils.createLiteral(name), isEqual);
+		}
+		boolean isTrueForMissing = comparison.operator().startsWith("<");
+		Optional<Integer> number = KconfigComparison.toNumber(comparison.right(), false);
+		if (number.isPresent()) {
+			Constraint compared = compare(left, comparison.operator(), new NumberExpression(number.get()));
+			return isTrueForMissing ? orMissing(name, compared)
+					: new AndConstraint(TraVarTUtils.createLiteral(name), compared);
+		}
+		String other = comparison.right();
+		Constraint bothThere = new AndConstraint(TraVarTUtils.createLiteral(name), TraVarTUtils.createLiteral(other),
+				compare(left, comparison.operator(), reference(other)));
+		return switch (comparison.operator()) {
+		case "<" -> new OrConstraint(new AndConstraint(missing(name), TraVarTUtils.createLiteral(other)), bothThere);
+		case "<=" -> orMissing(name, bothThere);
+		case ">" -> new OrConstraint(new AndConstraint(TraVarTUtils.createLiteral(name), missing(other)), bothThere);
+		case ">=" -> orMissing(other, bothThere);
+		default -> new OrConstraint(new AndConstraint(missing(name), missing(other)), bothThere);
+		};
+	}
+
+	private static Constraint missing(String name) {
+		return new NotConstraint(TraVarTUtils.createLiteral(name));
+	}
+
+	private static Constraint orMissing(String name, Constraint constraint) {
+		return new OrConstraint(missing(name), constraint);
+	}
+
+	private static Constraint compare(Expression left, String operator, Expression right) {
+		return switch (operator) {
+		case "<" -> new LowerEquationConstraint(left, right);
+		case "<=" -> new LowerEqualsEquationConstraint(left, right);
+		case ">" -> new GreaterEquationConstraint(left, right);
+		case ">=" -> new GreaterEqualsEquationConstraint(left, right);
+		default -> new EqualEquationConstraint(left, right);
+		};
+	}
+
+	/** The way back: builds the formula for a constraint, see {@link #toConstraint(Formula)}. */
+	public static Formula toFormula(final Constraint constraint, final KconfigGraph graph, final FormulaFactory f) {
+		if (!containsComparison(constraint)) {
+			return TraVarTUtils.buildFormulaFromConstraint(constraint, f);
+		}
+		Constraint withNames = replaceParts(constraint.clone(), part -> part instanceof ExpressionConstraint comparison
+				? toComparison(comparison, graph).map(c -> comparison instanceof NotEqualsEquationConstraint
+						? new NotConstraint(TraVarTUtils.createLiteral(c.toString()))
+						: TraVarTUtils.createLiteral(c.toString()))
+				: Optional.empty());
+		Formula result = TraVarTUtils.buildFormulaFromConstraint(withNames, f);
+		// In Kconfig, a comparison already includes that the symbol has a value
+		for (var variable : result.variables()) {
+			for (String symbol : KconfigComparison.of(variable).map(KconfigComparison::symbols).orElse(List.of())) {
+				result = result.substitute(f.variable(symbol), f.verum());
+			}
+		}
+		return result;
+	}
+
+	private static Optional<KconfigComparison> toComparison(ExpressionConstraint constraint, KconfigGraph graph) {
+		if (!(constraint.getLeft() instanceof LiteralExpression left)) {
+			return Optional.empty();
+		}
+		String name = left.getContent().getIdentifier();
+		String operator = switch (constraint) {
+		case LowerEquationConstraint c -> "<";
+		case LowerEqualsEquationConstraint c -> "<=";
+		case GreaterEquationConstraint c -> ">";
+		case GreaterEqualsEquationConstraint c -> ">=";
+		default -> KconfigComparison.EQUAL;
+		};
+		return Optional.ofNullable(switch (constraint.getRight()) {
+		case NumberExpression number ->
+			KconfigComparison.ofNumber(name, operator, (int) number.getNumber(), graph.nodes().get(name));
+		case StringExpression text ->
+			new KconfigComparison(name, operator, text.getString().strip().replaceAll("([\\\\\"])", "\\\\$1"), true);
+		case LiteralExpression right -> new KconfigComparison(name, operator, right.getContent().getIdentifier(), false);
+		default -> null;
+		});
+	}
+
+	/** Replaces parts of a constraint, also in the constraint itself. */
+	private static Constraint replaceParts(Constraint constraint, Function<Constraint, Optional<Constraint>> replacement) {
+		Optional<Constraint> other = replacement.apply(constraint);
+		if (other.isPresent()) {
+			return other.get();
+		}
+		for (Constraint part : List.copyOf(constraint.getConstraintSubParts())) {
+			Constraint changed = replaceParts(part, replacement);
+			if (changed != part) {
+				constraint.replaceConstraintSubPart(part, changed);
+			}
+		}
+		return constraint;
 	}
 }

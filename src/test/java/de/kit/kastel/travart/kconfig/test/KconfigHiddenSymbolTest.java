@@ -176,10 +176,10 @@ class KconfigHiddenSymbolTest {
 				describe(read(SYMBOLS + "config H\n\tbool\n\tprompt \"H\" if B\n")));
 	}
 
-	/** The model does not know the value of a symbol, only whether it is selected. */
+	/** The model does not know the value of a tristate symbol, only whether it is selected. */
 	@Test
 	void unsupportedConditionOfPromptIsAnError() throws Exception {
-		KconfigModel model = read(SYMBOLS + "config H\n\tbool \"H\" if B=y\n");
+		KconfigModel model = read(SYMBOLS + "config T\n\ttristate \"T\"\n\nconfig H\n\tbool \"H\" if T=y\n");
 		assertThrows(IllegalStateException.class, () -> new KconfigModelRoundtripTransformer().transform(model));
 	}
 

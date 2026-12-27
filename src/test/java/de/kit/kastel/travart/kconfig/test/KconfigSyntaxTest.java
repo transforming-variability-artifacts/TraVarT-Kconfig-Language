@@ -80,8 +80,8 @@ class KconfigSyntaxTest {
 
 	@Test
 	void unsupportedComparisonIsReported() {
-		Exception exception = assertThrows(Exception.class, () -> readAndWrite("depends on X=y"));
-		assertTrue(exception.getMessage().contains("X=y"), exception.getMessage());
+		Exception exception = assertThrows(Exception.class, () -> readAndWrite("depends on X<Y"));
+		assertTrue(exception.getMessage().contains("X<Y"), exception.getMessage());
 	}
 
 	@ParameterizedTest

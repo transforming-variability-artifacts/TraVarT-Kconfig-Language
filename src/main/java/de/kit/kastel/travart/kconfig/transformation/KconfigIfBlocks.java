@@ -16,7 +16,6 @@ package de.kit.kastel.travart.kconfig.transformation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
@@ -39,21 +38,19 @@ public final class KconfigIfBlocks {
 
 	public static final String ATTRIBUTE = "ifBlock";
 
-	private static final String SEPARATOR = "; ";
-
 	private KconfigIfBlocks() {
 	}
 
 	public static void addToFeature(final KconfigNode node, final Feature feature) {
 		if (!node.getIfBlocks().isEmpty()) {
 			TraVarTUtils.addAttribute(feature, ATTRIBUTE,
-					KconfigPrompts.toUvlText(String.join(SEPARATOR, node.getIfBlocks())));
+					KconfigPrompts.toUvlText(String.join(KconfigDefaults.SEPARATOR, node.getIfBlocks())));
 		}
 	}
 
 	public static void addToNode(final Feature feature, final KconfigNode node) {
 		if (TraVarTUtils.getAttributeValue(feature, ATTRIBUTE) instanceof String text) {
-			node.setIfBlocks(List.of(text.split(Pattern.quote(SEPARATOR))));
+			node.setIfBlocks(KconfigDefaults.split(text));
 		}
 	}
 

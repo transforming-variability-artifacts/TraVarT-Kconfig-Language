@@ -86,13 +86,10 @@ public class TreeProcessor {
 				assert !immediateEnclosure;
 				processStatement((CommonTree) child, null, false);
 			}
-			// Close all nodes once we are done traversing
+			// Symbols without a type have no node
 			graph.nodes().values().removeIf(Objects::isNull);
-			/* 
-			 * Heads up: If there are null entries in the value map,
-			 * the Kconfig file might contain int/hex/string configuration symbols,
-			 * which are not yet supported!
-			 */
+			resolveComparisons();
+			// Close all nodes once we are done traversing
 			graph.nodes().values().forEach((e) -> {
 				e.close();
 				if (e instanceof KconfigUnknownNode) {
@@ -140,6 +137,20 @@ public class TreeProcessor {
 		if (node != null && !ifBlocks.isEmpty()) {
 			ifBlocks.forEach(condition -> addDependency(node, KconfigExpressions.read(condition, factory), false));
 			node.setIfBlocks(ifBlocks.stream().map(KconfigExpressions::conditionToText).toList());
+		}
+	}
+
+	/** This is only possible at the end, when the types of all symbols are known. */
+	private void resolveComparisons() {
+		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node)
+				.forEach(d -> d.setLeft(KconfigComparison.resolve(d.getLeft(), graph))));
+		for (KconfigNode node : graph.nodes().values()) {
+			// The blocks have to be the same as the dependencies
+			node.setIfBlocks(node.getIfBlocks().stream().map(block -> {
+				Formula condition = KconfigExpressions.readCondition(block, factory);
+				Formula resolved = KconfigComparison.resolve(condition, graph);
+				return resolved.equals(condition) ? block : KconfigExpressions.write(resolved);
+			}).toList());
 		}
 	}
 
@@ -524,7 +535,8 @@ public class TreeProcessor {
 	private void addDependency(KconfigNode cs, Formula parsedTarget, boolean reverseDependency) {
 		// Check if the target node is already present
 		for (Variable nodeVar : parsedTarget.variables()) {
-			if (graph.nodes().get(nodeVar.name()) == null) {
+			// A name that is only compared is not a dependency, and its text is used if it is not defined
+			if (graph.nodes().get(nodeVar.name()) == null && KconfigComparison.of(nodeVar).isEmpty()) {
 				// Target node was not processed yet, create placeholder node with unknown type
 				var targetNode = new KconfigUnknownNode(nodeVar.name());
 				graph.nodes().put(nodeVar.name(), targetNode);

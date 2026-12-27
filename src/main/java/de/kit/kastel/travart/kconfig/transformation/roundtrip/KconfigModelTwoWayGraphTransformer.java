@@ -49,6 +49,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
@@ -144,12 +145,13 @@ public class KconfigModelTwoWayGraphTransformer {
 				// Last term in or predicate is to check if any negated literals occur
 				if (dependency.getRight() || 
 						!dependency.getLeft().isAtomicFormula() || 
-						!dependency.getLeft().literals().stream().allMatch(Literal::phase)) {
+						!dependency.getLeft().literals().stream().allMatch(Literal::phase) ||
+						dependency.getLeft() instanceof Variable v && KconfigComparison.of(v).isPresent()) {
 					Formula fImpl = ffactory.implication(ffactory.variable(sourceNode.getName()), ffactory.importFormula(dependency.getLeft()));
 					Constraint impl = null;
 					try {
 						// Might fail if formula is in subset of LogicNG not supported by UVL?
-						impl = TraVarTUtils.buildConstraintFromFormula(fImpl);
+						impl = KconfigNumbersAndTexts.toConstraint(fImpl);
 						TraVarTUtils.addOwnConstraint(fm, impl);
 					} catch (Exception e) {
 						System.err.println("UVL constraint formula parser failed! Check " + sourceNode.getName());
@@ -397,13 +399,13 @@ public class KconfigModelTwoWayGraphTransformer {
 		kmodel.setSourceFile((String) TraVarTUtils.getAttributeValue(root, "sourceFile"));
 		processFeature(root, null, kmodel.getInnerGraph());
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
-		for (ImplicationConstraint ccc : KconfigNumbersAndTexts.withoutComparisons(model).stream()
+		for (ImplicationConstraint ccc : KconfigNumbersAndTexts.withoutValues(model, kmodel.getInnerGraph()).stream()
 				.filter(c -> !promptConstraints.contains(c))
 				.filter(ImplicationConstraint.class::isInstance).map(ImplicationConstraint.class::cast)
 				.collect(Collectors.toList())) {
 			// By filtering non-implications, we also ignore the constraints that added by, e.g., tristate choices
-			Formula sourceExp = TraVarTUtils.buildFormulaFromConstraint(ccc.getLeft(), f);
-			Formula targetExp = TraVarTUtils.buildFormulaFromConstraint(ccc.getRight(), f);
+			Formula sourceExp = KconfigNumbersAndTexts.toFormula(ccc.getLeft(), kmodel.getInnerGraph(), f);
+			Formula targetExp = KconfigNumbersAndTexts.toFormula(ccc.getRight(), kmodel.getInnerGraph(), f);
 			var sourceNodes = TreeProcessor.extractNodes(sourceExp, kmodel.getInnerGraph());
 			if (sourceNodes.isEmpty()) {
 				continue; // Probably an implication with attributes, ignore it

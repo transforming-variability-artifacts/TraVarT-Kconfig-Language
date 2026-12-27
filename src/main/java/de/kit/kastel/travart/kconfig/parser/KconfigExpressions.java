@@ -14,6 +14,7 @@
 package de.kit.kastel.travart.kconfig.parser;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -55,16 +56,18 @@ public final class KconfigExpressions {
 	}
 
 	/**
-	 * Builds the formula for a condition in the syntax tree. Of the comparisons,
-	 * only <code>A=n</code> and <code>A!=n</code> are supported: the formula knows
-	 * whether a symbol is selected, but not its value.
+	 * Builds the formula for a condition in the syntax tree. The comparisons still
+	 * have to be replaced with {@link KconfigComparison#resolve}, because the types of
+	 * the symbols are not known here.
 	 */
 	static Formula read(final Tree condition, final FormulaFactory factory) {
 		return switch (condition.getType()) {
 		case LKCParser.OR -> factory.or(read(condition.getChild(0), factory), read(condition.getChild(1), factory));
 		case LKCParser.AND -> factory.and(read(condition.getChild(0), factory), read(condition.getChild(1), factory));
 		case LKCParser.NOT -> factory.not(read(condition.getChild(0), factory));
-		case LKCParser.EQUAL, LKCParser.UNEQUAL -> readComparison(condition, factory);
+		case LKCParser.EQUAL, LKCParser.UNEQUAL, LKCParser.LESS, LKCParser.LESS_EQUAL, LKCParser.GREATER,
+			LKCParser.GREATER_EQUAL ->
+			readComparison(condition, factory);
 		default -> switch (condition.getText()) {
 			case YES -> factory.verum();
 			case NO -> factory.falsum();
@@ -77,12 +80,32 @@ public final class KconfigExpressions {
 	}
 
 	private static Formula readComparison(final Tree comparison, final FormulaFactory factory) {
-		if (!NO.equals(comparison.getChild(1).getText())) {
-			throw new IllegalStateException("Comparison is not supported in line " + comparison.getLine() + ": "
-					+ comparison.getChild(0).getText() + comparison.getText() + comparison.getChild(1).getText());
+		Tree left = comparison.getChild(0);
+		Tree right = comparison.getChild(1);
+		if (!isWord(left) || !isWord(right)) {
+			throw new IllegalStateException("Only symbols and values can be compared, see line " + comparison.getLine());
 		}
-		Formula symbol = read(comparison.getChild(0), factory);
-		return comparison.getType() == LKCParser.EQUAL ? factory.not(symbol) : symbol;
+		boolean isEqual = comparison.getType() == LKCParser.EQUAL || comparison.getType() == LKCParser.UNEQUAL;
+		boolean isSwapped = isEqual && isValue(left) && !isValue(right);
+		Tree symbol = isSwapped ? right : left;
+		Tree value = isSwapped ? left : right;
+		if (symbol.getType() == LKCParser.WORD_QUOTE) {
+			// Both sides are texts, so the result is always the same
+			return factory.constant(left.getText().equals(right.getText()) == (comparison.getType() == LKCParser.EQUAL));
+		}
+		Formula result = factory.variable(new KconfigComparison(symbol.getText(),
+				isEqual ? KconfigComparison.EQUAL : comparison.getText(), value.getText(),
+				value.getType() == LKCParser.WORD_QUOTE).toString());
+		return comparison.getType() == LKCParser.UNEQUAL ? result.negate() : result;
+	}
+
+	private static boolean isWord(final Tree operand) {
+		return operand.getType() == LKCParser.WORD || operand.getType() == LKCParser.WORD_QUOTE;
+	}
+
+	private static boolean isValue(final Tree operand) {
+		return operand.getType() == LKCParser.WORD_QUOTE || YES.equals(operand.getText()) || NO.equals(operand.getText())
+				|| MODULE.equals(operand.getText());
 	}
 
 	/**
@@ -114,12 +137,24 @@ public final class KconfigExpressions {
 		return switch (condition.getType()) {
 		case LKCParser.OR -> conditionToText(condition.getChild(0)) + " || " + conditionToText(condition.getChild(1));
 		case LKCParser.AND -> operandToText(condition.getChild(0)) + " && " + operandToText(condition.getChild(1));
-		case LKCParser.NOT -> "!" + operandToText(condition.getChild(0));
-		case LKCParser.EQUAL, LKCParser.UNEQUAL ->
+		case LKCParser.NOT -> {
+			Tree negated = condition.getChild(0);
+			yield isComparison(negated) ? "!(" + conditionToText(negated) + ")" : "!" + operandToText(negated);
+		}
+		case LKCParser.EQUAL, LKCParser.UNEQUAL, LKCParser.LESS, LKCParser.LESS_EQUAL, LKCParser.GREATER,
+			LKCParser.GREATER_EQUAL ->
 			conditionToText(condition.getChild(0)) + condition.getText() + conditionToText(condition.getChild(1));
 		// The text can be in single quotes in the file
 		case LKCParser.WORD_QUOTE -> "\"" + condition.getText().replaceAll("(?<!\\\\)\"", "\\\\\"") + "\"";
 		default -> condition.getText();
+		};
+	}
+
+	private static boolean isComparison(final Tree condition) {
+		return switch (condition.getType()) {
+		case LKCParser.EQUAL, LKCParser.UNEQUAL, LKCParser.LESS, LKCParser.LESS_EQUAL, LKCParser.GREATER,
+			LKCParser.GREATER_EQUAL -> true;
+		default -> false;
 		};
 	}
 
@@ -192,6 +227,8 @@ public final class KconfigExpressions {
 		return switch (condition.getType()) {
 		case LKCParser.AND -> requires(condition.getChild(0), symbol) || requires(condition.getChild(1), symbol);
 		case LKCParser.UNEQUAL -> NO.equals(condition.getChild(1).getText()) && requires(condition.getChild(0), symbol);
+		case LKCParser.EQUAL -> (YES.equals(condition.getChild(1).getText()) || MODULE.equals(condition.getChild(1).getText()))
+				&& requires(condition.getChild(0), symbol);
 		case LKCParser.WORD_QUOTE -> false;
 		default -> condition.getText().equals(symbol);
 		};
@@ -220,7 +257,7 @@ public final class KconfigExpressions {
 		return switch (formula.type()) {
 		case TRUE -> YES;
 		case FALSE -> NO;
-		case LITERAL -> (((Literal) formula).phase() ? "" : "!") + ((Literal) formula).name();
+		case LITERAL -> write((Literal) formula);
 		case AND -> join(formula, " && ");
 		case OR -> join(formula, " || ");
 		case NOT -> "!(" + write(((Not) formula).operand()) + ")";
@@ -228,6 +265,15 @@ public final class KconfigExpressions {
 		case IMPL, EQUIV -> write(formula.nnf());
 		default -> throw new IllegalArgumentException("Kconfig cannot express " + formula);
 		};
+	}
+
+	private static String write(final Literal literal) {
+		Optional<KconfigComparison> comparison = KconfigComparison.of(literal.variable());
+		if (!literal.phase() && comparison.isPresent()) {
+			return KconfigComparison.EQUAL.equals(comparison.get().operator()) ? literal.name().replaceFirst("=", "!=")
+					: "!(" + literal.name() + ")";
+		}
+		return (literal.phase() ? "" : "!") + literal.name();
 	}
 
 	private static String join(final Formula formula, final String operator) {
