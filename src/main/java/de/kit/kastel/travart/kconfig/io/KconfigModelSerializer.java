@@ -143,6 +143,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 			findIfBlock(km, node, depth).ifPresent(b -> blocks.computeIfAbsent(b, x -> new ArrayList<>()).add(node));
 		}
 		for (KconfigNode node : nodes) {
+			if (node instanceof KconfigUnknownNode) {
+				continue; // It was not defined in the original file either
+			}
 			Optional<String> block = findIfBlock(km, node, depth);
 			if (block.isEmpty()) {
 				serialize(km, writer, node, tabulation);

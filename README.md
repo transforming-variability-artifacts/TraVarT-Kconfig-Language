@@ -25,7 +25,7 @@ There are also two strategies:
 1. ONEWAY - The result can be used on its own in the target language.
 2. ROUNDTRIP - The result can be transformed back. This is supported for models that come from Kconfig (Kconfig to UVL to Kconfig). A model that was written in UVL can only be transformed with ONEWAY.
 
-For Kconfig to UVL, both strategies give the same result.
+For Kconfig to UVL, both strategies keep the same configurations. The result of ROUNDTRIP has additional attributes and features that the way back needs.
 
 The transformations are rule-based. All rules are described with examples:
 - [UVL to Kconfig](docs/UVLToKconfig.md)
@@ -40,6 +40,7 @@ In short:
 |Attribute `hidden`|Symbol without a prompt|
 |Attribute `active`|`tristate`|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
+|Attributes `undefined` and `undefinedSelect`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
 |Alternative group|`choice`|
 |Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|
 |Abstract feature with an optional group|`menu`|

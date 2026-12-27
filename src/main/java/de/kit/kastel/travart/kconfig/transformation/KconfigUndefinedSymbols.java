@@ -1,0 +1,180 @@
+/*******************************************************************************
+ * This Source Code Form is subject to the terms of the Mozilla
+ * Public License, v. 2.0. If a copy of the MPL was not distributed
+ * with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ *
+ * Contributors:
+ * 	@author Kevin Feichtinger
+ *
+ * Copyright 2024 Karlsruhe Institute of Technology (KIT)
+ * KASTEL - Dependability of Software-intensive Systems
+ * All rights reserved
+ *******************************************************************************/
+package de.kit.kastel.travart.kconfig.transformation;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.apache.commons.collections4.ListValuedMap;
+import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
+import org.apache.commons.lang3.tuple.MutablePair;
+import org.logicng.formulas.FType;
+import org.logicng.formulas.Formula;
+import org.logicng.formulas.FormulaFactory;
+import org.logicng.formulas.Variable;
+
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import de.kit.kastel.travart.kconfig.model.KconfigGraph;
+import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
+import de.kit.kastel.travart.kconfig.parser.KconfigExpressions.Select;
+import de.vill.model.Feature;
+import de.vill.model.FeatureModel;
+
+/**
+ * Symbols that are used in a <code>depends on</code> or <code>select</code>, but
+ * not defined in the file. In Kconfig, they always have the value <code>n</code>,
+ * and selecting them has no effect.
+ * <ul>
+ * <li>One-way: they are replaced by <code>n</code>.</li>
+ * <li>Round trip: they become a feature that is never selected, with the attribute
+ * <code>undefined</code>. A <code>select</code> of such a symbol is stored in the
+ * attribute <code>undefinedSelect</code>, because a constraint would forbid the
+ * selecting feature.</li>
+ * </ul>
+ */
+public final class KconfigUndefinedSymbols {
+
+	public static final String ATTRIBUTE = "undefined";
+	public static final String SELECT_ATTRIBUTE = "undefinedSelect";
+
+	private static final String SEPARATOR = "; ";
+	private static final String IF = " if ";
+
+	private KconfigUndefinedSymbols() {
+	}
+
+	/** Returns a copy of the graph in which all undefined symbols are replaced by <code>n</code>. */
+	public static KconfigGraph replace(final KconfigGraph graph) {
+		Map<String, KconfigNode> nodes = new HashMap<>(graph.nodes());
+		nodes.values().removeIf(KconfigUnknownNode.class::isInstance);
+		return copy(graph, nodes, true);
+	}
+
+	/** Returns a copy of the graph without the <code>select</code> of undefined symbols. */
+	public static KconfigGraph removeSelects(final KconfigGraph graph) {
+		return copy(graph, graph.nodes(), false);
+	}
+
+	private static KconfigGraph copy(KconfigGraph graph, Map<String, KconfigNode> nodes, boolean replaceConditions) {
+		ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();
+		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(dependency -> {
+			Formula formula = dependency.getLeft();
+			boolean isSelect = dependency.getRight();
+			Formula result = formula;
+			if (isSelect && containsUndefined(formula, graph)) {
+				result = withoutUndefinedSelects(formula, graph, replaceConditions);
+			} else if (replaceConditions) {
+				result = replace(formula, graph);
+			}
+			// "depends on y" restricts nothing
+			if (result.type() != FType.TRUE) {
+				dependencies.put(node, MutablePair.of(result, isSelect));
+			}
+		}));
+		return new KconfigGraph(nodes, dependencies);
+	}
+
+	private static Formula withoutUndefinedSelects(Formula selects, KconfigGraph graph, boolean replaceConditions) {
+		FormulaFactory f = selects.factory();
+		return f.and(KconfigExpressions.splitSelects(selects).stream().filter(s -> !isUndefined(s.symbol(), graph))
+				.map(s -> f.or(f.not(replaceConditions ? replace(s.condition(), graph) : s.condition()).nnf(), s.symbol()))
+				.toList());
+	}
+
+	private static Formula replace(Formula formula, KconfigGraph graph) {
+		Formula result = formula;
+		for (Variable symbol : formula.variables()) {
+			if (isUndefined(symbol, graph)) {
+				result = result.substitute(symbol, formula.factory().falsum());
+			}
+		}
+		return result;
+	}
+
+	private static boolean containsUndefined(Formula formula, KconfigGraph graph) {
+		return formula.variables().stream().anyMatch(s -> isUndefined(s, graph));
+	}
+
+	private static boolean isUndefined(Variable symbol, KconfigGraph graph) {
+		return graph.nodes().get(symbol.name()) instanceof KconfigUnknownNode;
+	}
+
+	/**
+	 * Marks the features of undefined symbols, and stores where they are selected.
+	 *
+	 * @param graph the complete graph
+	 */
+	public static void addTo(final FeatureModel fm, final KconfigGraph graph) {
+		FormulaFactory f = new FormulaFactory();
+		for (KconfigNode node : graph.nodes().values()) {
+			Feature feature = TraVarTUtils.getFeature(fm, node.getName());
+			if (node instanceof KconfigUnknownNode) {
+				TraVarTUtils.addAttribute(feature, ATTRIBUTE, true);
+				TraVarTUtils.addOwnConstraint(fm,
+						TraVarTUtils.buildConstraintFromFormula(f.literal(node.getName(), false)));
+				continue;
+			}
+			List<String> selects = graph.dependencies().get(node).stream()
+					.filter(d -> d.getRight() && containsUndefined(d.getLeft(), graph))
+					.flatMap(d -> KconfigExpressions.splitSelects(d.getLeft()).stream())
+					.filter(s -> isUndefined(s.symbol(), graph)).map(KconfigUndefinedSymbols::toText).toList();
+			if (!selects.isEmpty()) {
+				TraVarTUtils.addAttribute(feature, SELECT_ATTRIBUTE,
+						KconfigPrompts.toUvlText(String.join(SEPARATOR, selects)));
+			}
+		}
+	}
+
+	private static String toText(Select select) {
+		String symbol = select.symbol().name();
+		return select.condition().type() == FType.TRUE ? symbol
+				: symbol + IF + KconfigExpressions.write(select.condition());
+	}
+
+	public static boolean isUndefined(final Feature feature) {
+		return Boolean.TRUE.equals(TraVarTUtils.getAttributeValue(feature, ATTRIBUTE));
+	}
+
+	/** The way back: reads where undefined symbols are selected. */
+	public static void readSelects(final FeatureModel fm, final KconfigGraph graph, final FormulaFactory f) {
+		for (KconfigNode node : graph.nodes().values()) {
+			if (TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(fm, node.getName()),
+					SELECT_ATTRIBUTE) instanceof String text) {
+				List<Formula> selects = new ArrayList<>();
+				for (String select : text.split(Pattern.quote(SEPARATOR))) {
+					String[] parts = select.split(IF, 2);
+					Formula condition = parts.length == 1 ? f.verum() : KconfigExpressions.readCondition(parts[1], f);
+					selects.add(f.or(f.not(condition).nnf(), f.variable(parts[0])));
+				}
+				addSelects(node, graph, f.and(selects), f);
+			}
+		}
+	}
+
+	/** All select statements of a node are kept in one formula. */
+	private static void addSelects(KconfigNode node, KconfigGraph graph, Formula selects, FormulaFactory f) {
+		for (MutablePair<Formula, Boolean> dependency : graph.dependencies().get(node)) {
+			if (dependency.getRight()) {
+				dependency.setLeft(f.and(dependency.getLeft(), selects));
+				return;
+			}
+		}
+		graph.dependencies().put(node, MutablePair.of(selects, true));
+	}
+}

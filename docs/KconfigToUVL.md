@@ -435,8 +435,59 @@ The rules for the transformation are the following:
 > ```
 > With ROUNDTRIP, `A` also has the attribute `ifBlock 'X'`, and `B` has `ifBlock 'X; !A'`.
 
+> ## Rule 2.2.10: Undefined Symbol
+> Let $u$ be a symbol that is used in the file, but not defined in it.\
+> In Kconfig, $u$ always has the value `n`, and `select u` has no effect. This often happens when only a part of the Kconfig files is transformed. A warning with the name is logged.
+>
+> With ONEWAY, $u$ is replaced by `n` in all conditions, and `select u` is left out. There is no feature for $u$. A condition that can never be met then becomes `depends on n` (rule 2.2.3).
+>
+> With ROUNDTRIP, $u$ is transformed to a feature with the attribute `undefined`, and the constraint `!u` is added. So the feature can never be selected, and all conditions stay as they are. No feature is moved below $u$. A constraint for `select u` would forbid the feature that selects $u$, so it is stored in the attribute `undefinedSelect` of this feature, e.g., `undefinedSelect 'u; v if X'`. The way back writes the original conditions and does not define $u$.\
+> E.g., the Kconfig file, in which `FOO` and `BAR` are not defined:
+> ```kconfig
+> config X
+>     bool "X"
+>
+> config A
+>     bool "A"
+>     depends on FOO || X
+>     select BAR
+>
+> config B
+>     bool "B"
+>     depends on FOO
+> ```
+> is transformed with ONEWAY to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             X {prompt 'X'}
+>                 optional
+>                     A {prompt 'A'}
+>             B {hidden true, prompt 'B'}
+> constraints
+>     !B
+> ```
+> and with ROUNDTRIP to:
+> ```uvl
+> features
+>     Kconfig
+>         optional
+>             A {undefinedSelect 'BAR', prompt 'A'}
+>             B {prompt 'B'}
+>             BAR {undefined true}
+>             FOO {undefined true}
+>             X {prompt 'X'}
+> constraints
+>     A => FOO | X
+>     B => FOO
+>     !BAR
+>     !FOO
+> ```
+> In conditions of prompts and in default values, $u$ is replaced by `n` with both strategies. Their text is stored in an attribute, so nothing is lost.
+
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
-> The rules 2.1.1 to 2.2.9 are reversed. The attributes decide what a feature becomes:
+> The rules 2.1.1 to 2.2.10 are reversed. The attributes decide what a feature becomes:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
@@ -454,8 +505,10 @@ The rules for the transformation are the following:
 > |`visible`|condition of the prompt|
 > |`default`|one `default` line for each value|
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
+> |`undefined`|nothing, the symbol was not defined before either|
+> |`undefinedSelect`|`select` of undefined symbols|
 >
-> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.2.6 and 2.2.7 are left out.
+> A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out.
 >
 > When a condition in `ifBlock` is not a condition of the feature anymore, because the feature model was changed, the element is written without blocks, and its conditions with `depends on`.
 >
@@ -468,7 +521,7 @@ The rules for the transformation are the following:
 
 ## Not working
 Lost without a message:
-- `int`, `hex` and `string` symbols without `depends on`
+- `int`, `hex` and `string` symbols without `depends on`. In conditions, they are the same as undefined symbols (rule 2.2.10)
 - `comment`
 
 Stops with an error:

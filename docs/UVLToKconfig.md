@@ -403,7 +403,7 @@ Lost with a warning in the log:
 Lost without a message:
 - Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Types: an Integer, Real or String feature becomes a bool symbol
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock` is only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `undefined` and `undefinedSelect` are only used by ROUNDTRIP
 
 Stops with an error:
 - Constraints with numbers or texts

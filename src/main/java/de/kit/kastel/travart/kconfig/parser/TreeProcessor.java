@@ -30,6 +30,8 @@ import org.apache.commons.collections4.ListUtils;
 import org.apache.commons.collections4.PredicateUtils;
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
 import org.apache.commons.lang3.tuple.MutablePair;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.FType;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
@@ -47,6 +49,8 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 
 // TODO: Refactor into KconfigPostProcessor
 public class TreeProcessor {
+
+	private static final Logger LOGGER = LogManager.getLogger();
 	
 	private final FormulaFactory factory = new FormulaFactory();
 	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
@@ -84,7 +88,7 @@ public class TreeProcessor {
 			graph.nodes().values().forEach((e) -> {
 				e.close();
 				if (e instanceof KconfigUnknownNode) {
-					System.err.println("Final graph contains node of unknown type, check " + e.getName());
+					LOGGER.warn("Symbol {} is used but not defined. Its value is always n", e.getName());
 				}
 			});			
 			// Sort dependencies according to heuristic (see rule 1)
@@ -256,10 +260,12 @@ public class TreeProcessor {
 			cs.setDefaults(defaults);
 		}
 		ifBlocks = ifBlocksOutside;
-		if (!Objects.isNull(placeholder))
+		if (Objects.nonNull(placeholder) && Objects.nonNull(cs)) {
 			redirectDependencies(placeholder, cs);
+		}
 		if (immediateEnclosure) enclosingNode.addContent(cs);
-		graph.nodes().put(nodeName, cs);
+		// Without a node for its type, the symbol is as good as not defined
+		graph.nodes().put(nodeName, Objects.nonNull(cs) ? cs : placeholder);
 	}
 
 	private void processChoiceContent(CommonTree statement, KconfigChoice choice, Deque<String> symbolsBefore,
@@ -379,8 +385,9 @@ public class TreeProcessor {
 			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
 		}
-		if (!Objects.isNull(placeholder))
+		if (Objects.nonNull(placeholder) && Objects.nonNull(cs)) {
 			redirectDependencies(placeholder, cs);
+		}
 		if (immediateEnclosure) {
 			if (Objects.isNull(enclosingNode)) {
 				System.err.println("Illegal state: immediateEnclosure is true but enclosingNode is null! Check " + nodeName);
@@ -392,7 +399,8 @@ public class TreeProcessor {
 				enclosingNode.addContent(cs);
 			}
 		}
-		graph.nodes().put(nodeName, cs);
+		// Without a node for its type, the symbol is as good as not defined
+		graph.nodes().put(nodeName, Objects.nonNull(cs) ? cs : placeholder);
 	}
 
 	/**

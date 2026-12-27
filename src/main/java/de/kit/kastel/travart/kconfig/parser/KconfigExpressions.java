@@ -60,6 +60,9 @@ public final class KconfigExpressions {
 		default -> switch (condition.getText()) {
 			case YES -> factory.verum();
 			case NO -> factory.falsum();
+			// This is a constant and not an undefined symbol, but the formula has no value for it
+			case MODULE -> throw new IllegalStateException(
+					"The constant m is not supported in the condition in line " + condition.getLine());
 			default -> factory.variable(condition.getText());
 			};
 		};

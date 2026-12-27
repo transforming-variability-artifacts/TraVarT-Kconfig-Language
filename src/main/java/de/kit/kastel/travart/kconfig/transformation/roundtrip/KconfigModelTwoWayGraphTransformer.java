@@ -41,6 +41,7 @@ import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
@@ -54,6 +55,7 @@ import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
 import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
+import de.kit.kastel.travart.kconfig.transformation.KconfigUndefinedSymbols;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group;
@@ -83,12 +85,13 @@ public class KconfigModelTwoWayGraphTransformer {
 	 * underlying KconfigGraph. Model metadata copied into root feature of the
 	 * generated feature model.
 	 *
-	 * @param keepIfBlocks whether the feature model stores the if blocks, so that the
-	 *                     way back can write them again
+	 * @param isRoundTrip whether the feature model stores everything that the way back
+	 *                    needs to write the same file again, for example the if blocks
 	 */
 	// Build a feature model using the data contained in a finalised TreeProcessor
-	public static FeatureModel processGraph(KconfigModel model, boolean keepIfBlocks) {
-		KconfigGraph graph = model.getInnerGraph();
+	public static FeatureModel processGraph(KconfigModel model, boolean isRoundTrip) {
+		KconfigGraph graph = isRoundTrip ? KconfigUndefinedSymbols.removeSelects(model.getInnerGraph())
+				: KconfigUndefinedSymbols.replace(model.getInnerGraph());
 		// Initialize factory
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		FormulaFactory ffactory = new FormulaFactory();
@@ -168,7 +171,8 @@ public class KconfigModelTwoWayGraphTransformer {
 			}
 		}
 		KconfigContainerRules.addTo(fm, graph);
-		if (keepIfBlocks) {
+		if (isRoundTrip) {
+			KconfigUndefinedSymbols.addTo(fm, model.getInnerGraph());
 			graph.nodes().values().forEach(n -> KconfigIfBlocks.addToFeature(n, TraVarTUtils.getFeature(fm, n.getName())));
 		}
 		return fm;
@@ -305,9 +309,11 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		if (source instanceof KconfigTristateNode || source instanceof KconfigTristateChoice) {
 			// TODO Do not ignore menuconfig nodes
-			if (target instanceof KconfigBooleanNode || target instanceof KconfigBooleanChoice) {
+			if (target instanceof KconfigBooleanNode || target instanceof KconfigBooleanChoice
+					|| target instanceof KconfigUnknownNode) {
 				// Boolean configuration symbols do not affect the "active" attribute, process dependency as if it's a boolean-to-boolean dependency
-				if (!KconfigContainerRules.canBeMoved(source, sourceFeature, targetFeature, fm) || target instanceof KconfigBooleanChoice) {
+				if (!KconfigContainerRules.canBeMoved(source, sourceFeature, targetFeature, fm)
+						|| !(target instanceof KconfigBooleanNode)) {
 					// No structural changes
 					// Additionally, avoid structural processing of dependencies on choice blocks
 					Constraint dependencyRuleExpression = factory.createImplicationConstraint(
@@ -342,8 +348,10 @@ public class KconfigModelTwoWayGraphTransformer {
 			throw new UnsupportedOperationException("Cannot process constraint: Unknown node type (left-hand side), check " + source.getName());
 		}
 		// return null;
-		if (target instanceof KconfigBooleanNode) { // TODO Do not ignore menuconfig nodes
-			if (KconfigContainerRules.canBeMoved(source, sourceFeature, targetFeature, fm)) {
+		if (target instanceof KconfigBooleanNode || target instanceof KconfigUnknownNode) { // TODO Do not ignore menuconfig nodes
+			// An undefined symbol is never there, so nothing is moved below it
+			if (target instanceof KconfigBooleanNode
+					&& KconfigContainerRules.canBeMoved(source, sourceFeature, targetFeature, fm)) {
 				KconfigContainerRules.move(sourceFeature, targetFeature, GroupType.OPTIONAL, fm);
 				// Emit no cross-tree constraints
 				return List.of();
@@ -407,6 +415,7 @@ public class KconfigModelTwoWayGraphTransformer {
 					MutablePair.of(targetExp, selectMarker.intValue() == model.getOwnConstraints().indexOf(ccc)));
 		}
 		KconfigContainerRules.readFrom(model, kmodel.getInnerGraph(), f);
+		KconfigUndefinedSymbols.readSelects(model, kmodel.getInnerGraph(), f);
 		return kmodel;
 	}
 
@@ -478,7 +487,8 @@ public class KconfigModelTwoWayGraphTransformer {
 			}
 			node = menu;
 		} else {
-			node = TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)
+			node = KconfigUndefinedSymbols.isUndefined(current) ? new KconfigUnknownNode(current.getFeatureName())
+					: TraVarTUtils.containsAttribute(current, TRISTATE_ATTRIBUTE_NAME)
 					? new KconfigTristateNode(current.getFeatureName(), enclosing)
 					: new KconfigBooleanNode(current.getFeatureName(), enclosing);
 			// Symbols are in the optional group, choices and menus in the mandatory group
