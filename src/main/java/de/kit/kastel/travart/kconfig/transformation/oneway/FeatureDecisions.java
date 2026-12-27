@@ -14,7 +14,9 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation.oneway;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -36,6 +38,7 @@ import org.logicng.solvers.MiniSat;
 import org.logicng.solvers.SATSolver;
 import org.logicng.solvers.SolverState;
 
+import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group;
@@ -71,8 +74,7 @@ final class FeatureDecisions {
 		addToTree(model.getRootFeature());
 		tree.add(rules);
 		this.onlyTree = tree.saveState();
-		features.values().forEach(parent -> parent.getChildren().stream().filter(FeatureDecisions::needsMember)
-				.forEach(g -> tree.add(f.implication(f.variable(parent.getFeatureName()), f.or(variables(g))))));
+		features.values().forEach(parent -> parent.getChildren().forEach(g -> addBounds(parent, g)));
 		tree.add(constraints);
 		alwaysSelected.add(root);
 		if (tree.sat() == Tristate.TRUE) {
@@ -91,8 +93,12 @@ final class FeatureDecisions {
 			members.forEach(m -> tree.add(f.implication(m, parent)));
 			switch (group.GROUPTYPE) {
 			case MANDATORY -> members.forEach(m -> tree.add(f.implication(parent, m)));
-			case ALTERNATIVE -> tree.add(f.amo(members));
-			case GROUP_CARDINALITY -> tree.add(f.cc(CType.LE, group.getCardinality().upper, members));
+			case ALTERNATIVE, GROUP_CARDINALITY -> {
+				// Only a choice ensures this, all other cardinalities are constraints
+				if (!KconfigChoiceGroups.isOtherCardinality(group)) {
+					tree.add(f.amo(members));
+				}
+			}
 			default -> {
 				// Members of an optional group only need their parent, an or group is a constraint
 			}
@@ -105,8 +111,22 @@ final class FeatureDecisions {
 		return group.getFeatures().stream().map(m -> f.variable(m.getFeatureName())).toList();
 	}
 
-	private static boolean needsMember(Group group) {
-		return group.GROUPTYPE == GroupType.OR || group.GROUPTYPE == GroupType.ALTERNATIVE;
+	/** Adds how many features of the group are needed if its parent is selected, and how many are possible. */
+	private void addBounds(Feature parent, Group group) {
+		Literal noParent = f.literal(parent.getFeatureName(), false);
+		List<Variable> members = variables(group);
+		if (group.GROUPTYPE == GroupType.OR || KconfigChoiceGroups.isExactlyOne(group)) {
+			tree.add(f.or(noParent, f.or(members)));
+		} else if (KconfigChoiceGroups.isOtherCardinality(group)) {
+			int lower = group.getCardinality().lower;
+			List<Literal> literals = new ArrayList<>(members);
+			List<Integer> weights = new ArrayList<>(Collections.nCopies(members.size(), 1));
+			// Without the parent, the lower bound is always met
+			literals.add(noParent);
+			weights.add(lower);
+			tree.add(f.pbc(CType.GE, lower, literals, weights));
+			tree.add(f.cc(CType.LE, group.getCardinality().upper, members));
+		}
 	}
 
 	private void decide() {

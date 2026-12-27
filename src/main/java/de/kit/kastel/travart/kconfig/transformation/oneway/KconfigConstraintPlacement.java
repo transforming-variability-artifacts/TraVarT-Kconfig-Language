@@ -54,10 +54,12 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
+import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
+import de.vill.model.Group;
 import de.vill.model.Group.GroupType;
 import de.vill.model.constraint.Constraint;
 
@@ -373,12 +375,14 @@ final class KconfigConstraintPlacement {
 		placeAfterSuggestions();
 		open.forEach(this::chooseLast);
 		List<Set<Literal>> groups = new ArrayList<>();
+		List<Set<Literal>> tooMany = new ArrayList<>();
 		for (Feature parent : decisions.features()) {
-			parent.getChildren().stream().filter(g -> g.GROUPTYPE == GroupType.OR).forEach(g -> {
-				List<Literal> clause = new ArrayList<>(List.of(f.literal(parent.getFeatureName(), false)));
-				g.getFeatures().forEach(m -> clause.add(f.literal(m.getFeatureName(), true)));
-				decisions.simplify(clause).filter(c -> !c.isEmpty()).ifPresent(groups::add);
-			});
+			for (Group group : parent.getChildren()) {
+				lowerBound(parent, group).stream().map(decisions::simplify).flatMap(Optional::stream).filter(c -> !c.isEmpty())
+						.forEach(groups::add);
+				upperBound(parent, group).stream().map(decisions::simplify).flatMap(Optional::stream).filter(c -> !c.isEmpty())
+						.forEach(tooMany::add);
+			}
 		}
 		// The member that is switched on should not have a condition of its own, if possible
 		Set<Unit> withCondition = open.stream().flatMap(c -> c.stream().filter(l -> isLast(l, c)))
@@ -390,6 +394,8 @@ final class KconfigConstraintPlacement {
 					.filter(m -> placeAfter(units.get(m.name()), others(m, group))).findFirst();
 		}
 		open.addAll(groups);
+		tooMany.forEach(this::chooseLast);
+		open.addAll(tooMany);
 
 		List<Unit> order = new ArrayList<>();
 		Stream.concat(units.values().stream(), valueUnits.values().stream())
@@ -401,6 +407,61 @@ final class KconfigConstraintPlacement {
 			position += unit.symbols.size();
 			clauses.put(unit, new LinkedHashSet<>());
 		}
+	}
+
+	/** At least two of A, B and C are selected if this is the case for one of A and B, one of A and C, and one of B and C. */
+	private List<List<Literal>> lowerBound(Feature parent, Group group) {
+		int size = group.getFeatures().size();
+		int lower = group.GROUPTYPE == GroupType.OR ? 1
+				: KconfigChoiceGroups.isOtherCardinality(group) ? group.getCardinality().lower : 0;
+		Literal noParent = f.literal(parent.getFeatureName(), false);
+		if (lower > size) {
+			return List.of(List.of(noParent));
+		}
+		List<List<Literal>> result = lower == 0 ? List.of() : combine(parent, group, size - lower + 1, true);
+		result.forEach(c -> c.addFirst(noParent));
+		return result;
+	}
+
+	/** At most one of A, B and C is selected if one of A and B is not selected, and so on. */
+	private List<List<Literal>> upperBound(Feature parent, Group group) {
+		return KconfigChoiceGroups.isOtherCardinality(group) && group.getCardinality().upper < group.getFeatures().size()
+				? combine(parent, group, group.getCardinality().upper + 1, false)
+				: List.of();
+	}
+
+	/** Returns all combinations of this many features. */
+	private List<List<Literal>> combine(Feature parent, Group group, int size, boolean phase) {
+		List<Literal> members = new ArrayList<>(
+				group.getFeatures().stream().map(m -> f.literal(m.getFeatureName(), phase)).toList());
+		if (!phase) {
+			// The last feature gets the condition, and it is chosen from the first literals
+			Collections.reverse(members);
+		}
+		List<List<Literal>> result = new ArrayList<>();
+		if (!combine(members, 0, size, new ArrayDeque<>(), result)) {
+			LOGGER.warn("The cardinality {} of a group below {} needs too many conditions, some wrong configurations are possible",
+					group.getCardinality(), parent.getFeatureName());
+			return List.of();
+		}
+		return result;
+	}
+
+	/** @return whether there are not too many combinations */
+	private static boolean combine(List<Literal> members, int start, int missing, Deque<Literal> chosen,
+			List<List<Literal>> result) {
+		if (missing == 0) {
+			result.add(new ArrayList<>(chosen));
+			return result.size() <= MAX_CLAUSES;
+		}
+		for (int i = start; i <= members.size() - missing; i++) {
+			chosen.addLast(members.get(i));
+			if (!combine(members, i + 1, missing - 1, chosen, result)) {
+				return false;
+			}
+			chosen.removeLast();
+		}
+		return true;
 	}
 
 	private static void visit(Unit unit, List<Unit> order, Set<Unit> visited) {

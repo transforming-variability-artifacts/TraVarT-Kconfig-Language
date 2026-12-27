@@ -361,6 +361,7 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	/** @param nameReplacement replaces every character of a name that is not allowed in Kconfig */
 	public static KconfigModel processToGraph(FeatureModel withModules, String nameReplacement) throws NotSupportedVariabilityTypeException {
+		KconfigChoiceGroups.warnAboutCopies(withModules.getRootFeature());
 		FeatureModel model = KconfigModules.removeFrom(withModules, SELECT_MARKER);
 		FormulaFactory f = KconfigExpressions.createFactory();
 		Feature root = model.getRootFeature();

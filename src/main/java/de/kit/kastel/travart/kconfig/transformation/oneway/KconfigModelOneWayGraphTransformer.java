@@ -107,6 +107,7 @@ public class KconfigModelOneWayGraphTransformer {
 	public KconfigModel processToGraph(FeatureModel model) {
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
+		KconfigChoiceGroups.warnAboutCopies(root);
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
 		LOGGER.debug("Source model size: " + new FeatureModelStatistics().getVariabilityElementsCount(model));
 		KconfigConstraintPlacement.setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
@@ -193,9 +194,9 @@ public class KconfigModelOneWayGraphTransformer {
 			initial.setDefaults(KconfigDefaults.fromFeature(current));
 		}
 		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
-		// An alternative group and the group cardinality [0..1] become a choice
+		// An alternative group and the group cardinalities [1..1] and [0..1] become a choice
 		List<Group> choices = current.getChildren().stream()
-				.filter(g -> g.GROUPTYPE == GroupType.ALTERNATIVE || KconfigChoiceGroups.isAtMostOne(g)).toList();
+				.filter(g -> KconfigChoiceGroups.isExactlyOne(g) || KconfigChoiceGroups.isAtMostOne(g)).toList();
 		for (int i = 0; i < choices.size(); i++) {
 			// Avoid tristate config symbols, use boolean choice block for alt groups
 			KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), null);
@@ -212,7 +213,8 @@ public class KconfigModelOneWayGraphTransformer {
 			moveDefaults(initial, node);
 		}
 		for (Group group : current.getChildren()) {
-			if (group.GROUPTYPE == GroupType.OR) {
+			// KconfigConstraintPlacement adds how many features are needed or possible
+			if (group.GROUPTYPE == GroupType.OR || KconfigChoiceGroups.isOtherCardinality(group)) {
 				for (Feature feature : group.getFeatures()) {
 					KconfigNode child = processFeature(feature, null, graph);
 					graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));

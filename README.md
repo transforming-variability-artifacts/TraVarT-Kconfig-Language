@@ -49,6 +49,7 @@ In short:
 |Attributes `dependsOn` and `select`|Conditions with the value `m` or a comparison with a `tristate` symbol, e.g., `depends on A!=y` (only with ROUNDTRIP)|
 |Constraint `A => N & N == 5`|`depends on N=5` at `A`|
 |Alternative group|`choice`|
+|Other group cardinalities, e.g., `[1..2]`|`bool` symbols with conditions for the lower and upper bound (from UVL)|
 |Or group|`bool` symbols, one of them is switched on if no other is (from UVL)|
 |Abstract feature with an optional group|`menu`|
 |Mandatory feature|`default y` without a prompt|

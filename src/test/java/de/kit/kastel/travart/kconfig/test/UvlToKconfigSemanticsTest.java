@@ -532,4 +532,65 @@ class UvlToKconfigSemanticsTest {
 			assertTrue(kconfig.contains("config A\n\tbool \"A\"\n\tdepends on Root\n\n"), kconfig);
 		}
 	}
+
+	/** Every number of features is possible in one of these, and also more than there are. */
+	@ParameterizedTest
+	@ValueSource(strings = { "[0..1]", "[0..2]", "[0..4]", "[1..1]", "[1..2]", "[1..3]", "[1..9]", "[2]", "[2..3]", "[3..4]",
+			"[4]", "[4..9]" })
+	void groupCardinality(String cardinality) throws Exception {
+		String group = "features\n\tRoot\n\t\toptional\n\t\t\tP\n\t\t\t\t" + cardinality
+				+ "\n\t\t\t\t\tA\n\t\t\t\t\tB\n\t\t\t\t\tC\n\t\t\t\t\t\toptional\n\t\t\t\t\t\t\tC1\n\t\t\t\t\tD\n";
+		assertSameConfigurations(group);
+		assertSameConfigurations(group + "constraints\n\tA => B\n\tC | D\n");
+		assertSameConfigurations(group + "constraints\n\tA => !B\n\tC1 <=> P\n");
+	}
+
+	@Test
+	void severalGroupsWithACardinality() throws Exception {
+		assertSameConfigurations("""
+				features
+					Root
+						[1..2]
+							A
+							B
+							C
+						[1..2]
+							D
+								[2..3]
+									D1
+									D2
+									D3
+							E
+				constraints
+					A => D1
+					!B | E
+				""");
+	}
+
+	@Test
+	void groupCardinalityUsesDependsOnAndDefault() throws Exception {
+		String kconfig = toKconfig("features\n\tRoot\n\t\t[1..2]\n\t\t\tA\n\t\t\tB\n\t\t\tC\n");
+		assertTrue(kconfig.contains("config A\n\tbool \"A\"\n\tdepends on Root\n\n"), kconfig);
+		assertTrue(kconfig.contains("config B\n\tbool \"B\"\n\tdepends on Root\n\n"), kconfig);
+		assertTrue(kconfig.contains("config C\n\tbool \"C\" if A || B\n\tdefault y\n"), kconfig);
+	}
+
+	/** There would be 2,042,975 conditions. The features are still there. */
+	@Test
+	void veryLargeGroupKeepsItsFeatures() throws Exception {
+		StringBuilder uvl = new StringBuilder("features\n\tRoot\n\t\t[0..8]\n");
+		for (int i = 0; i < 25; i++) {
+			uvl.append("\t\t\tX").append(i).append('\n');
+		}
+		String kconfig = toKconfig(uvl.toString());
+		for (int i = 0; i < 25; i++) {
+			assertTrue(kconfig.contains("config X" + i + "\n"), kconfig);
+		}
+	}
+
+	/** Kconfig cannot create copies, so the feature is written once. */
+	@Test
+	void featureCardinalityIsLost() throws Exception {
+		assertTrue(toKconfig("features\n\tRoot\n\t\toptional\n\t\t\tA cardinality [1..3]\n").contains("config A\n"));
+	}
 }

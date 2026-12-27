@@ -74,7 +74,7 @@ The rules for the transformation are the following. For models that come from Kc
 > ## Rule 1.1.4: Alternative Group
 > Let $G$ be the $i$-th alternative group of the feature $p$, starting with 0.\
 > Then one choice with the prompt `ALT_i_p` is created. It depends on $p$ and contains the symbols of all features in $G$. It has no name and no type, because Linux does not allow them anymore. Its type is the one of its first symbol, so it is a bool choice.\
-> A group with the cardinality `[0..1]` is transformed in the same way, and the choice gets the line `optional`.\
+> A group with the cardinality `[1..1]` is transformed in the same way, and also `[0..1]`, but then the choice gets the line `optional`. Rule 1.1.9 describes all other cardinalities.\
 > The attribute `default` of $p$ can contain features of $G$, e.g., `default 'A if X; B'`. These values are written at the choice, and not at the symbol of $p$.\
 > E.g., the feature model:
 > ```uvl
@@ -248,6 +248,43 @@ The rules for the transformation are the following. For models that come from Kc
 >     depends on HOSTCheck
 > ```
 > Kconfig has no numbers with decimal places. A Real feature becomes a bool symbol, its value is lost with a warning.
+
+> ## Rule 1.1.9: Group Cardinality
+> Kconfig has no direct counterpart for a group with a cardinality such as `[1..2]`.\
+> Let $G$ be a group of the feature $p$ with $n$ features and the cardinality $[l..u]$, except for `[0..1]` and `[1..1]` (rule 1.1.4). Then every symbol depends on $p$, as in an optional group, and these conditions are added:
+> - At least $l$ features: when $p$ is selected, one of every $n-l+1$ features of $G$ is selected. This is the same as rule 1.1.5 for each of these combinations
+> - At most $u$ features: one of every $u+1$ features of $G$ is not selected
+>
+> They are written like the clauses of constraints (rule 1.2.2). When a bound needs more than 4,000 combinations, it is left out with a warning, e.g., for at most 2 of 30 features.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Root
+>         [1..2]
+>             A
+>             B
+>             C
+> ```
+> is transformed to:
+> ```kconfig
+> config Root
+>     bool
+>     default y
+>
+> config A
+>     bool "A"
+>     depends on Root
+>
+> config B
+>     bool "B"
+>     depends on Root
+>
+> config C
+>     bool "C" if A || B
+>     default y
+>     depends on Root
+>     depends on !B || !A
+> ```
 
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
@@ -525,13 +562,14 @@ The rules for the transformation are the following. For models that come from Kc
 
 ## Not working
 Lost with a warning in the log:
+- The cardinality of a feature (e.g., `A cardinality [1..3]`). Kconfig cannot create copies of a symbol, so it is written once
+- The bounds of very large groups with a cardinality (rule 1.1.9)
 - Constraints with Boolean attributes (e.g., `A.active => B`)
 - Constraints with calculations or Real features (e.g., `A => N + M > 3`), and values that Kconfig cannot forbid (rule 1.2.8)
 - The value of a Real feature
 - Negative numbers for a feature with the attribute `hex true`
 
 Lost without a message:
-- Group cardinalities other than `[0..1]` (e.g., `[1..2]`)
 - Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP
 
 Other known problems:
