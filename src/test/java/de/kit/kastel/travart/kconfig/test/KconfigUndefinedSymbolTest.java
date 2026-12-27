@@ -37,6 +37,7 @@ import de.kit.kastel.travart.kconfig.io.KconfigFormat;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.transformation.KconfigUndefinedSymbols;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
@@ -44,7 +45,8 @@ import de.vill.model.FeatureModel;
 /**
  * A symbol that is used but not defined always has the value <code>n</code>.
  * ONEWAY replaces it, ROUNDTRIP keeps it as a feature that is never selected.
- * In all files here, the symbols FOO and BAR are not defined.
+ * In all files here, the symbols FOO and BAR are not defined. Selecting them has no
+ * effect, and the same is true for a symbol of a choice.
  */
 class KconfigUndefinedSymbolTest {
 
@@ -93,6 +95,12 @@ class KconfigUndefinedSymbolTest {
 						A + "\tselect FOO if X || !BAR\n\tselect B\n\nconfig B\n\tbool \"B\"\n",
 						A + "\tselect B if FOO\n\nconfig B\n\tbool\n",
 						A + "\tselect B if !FOO\n\nconfig B\n\tbool\n",
+						// Nor when a symbol of a choice is selected
+						A + "\tselect C2\n\n" + choice, choice + "\n" + A + "\tselect C2 if X\n\tselect FOO\n",
+						A + "\tselect B\n\tselect C1 if !X || C2\n\nconfig B\n\tbool\n\n" + choice,
+						// But a symbol of a choice can select others and be a condition
+						choice.replace("\"C1\"\n", "\"C1\"\n\tselect B\n\tselect C2\n") + "\nconfig B\n\tbool\n",
+						A + "\tselect B if C2\n\nconfig B\n\tbool\n\n" + choice,
 						// Conditions of prompts and default values
 						"config A\n\tbool \"A\" if FOO\n", "config A\n\tbool \"A\" if FOO || X\n",
 						"config A\n\tbool\n\tdefault FOO\n", "config A\n\tbool\n\tdefault y if !FOO\n",
@@ -142,6 +150,18 @@ class KconfigUndefinedSymbolTest {
 		assertNull(TraVarTUtils.getFeature(model, "BAR"));
 		assertEquals("X", TraVarTUtils.getFeature(model, "A").getParentFeature().getFeatureName());
 		assertTrue(model.getOwnConstraints().isEmpty());
+	}
+
+	@Test
+	void selectOfASymbolOfAChoiceCreatesNoConstraint() throws Exception {
+		String kconfig = A + "\tselect C2 if X\n\n" + X
+				+ "choice CH\n\tbool \"CH\"\n\nconfig C1\n\tbool \"C1\"\n\nconfig C2\n\tbool \"C2\"\n\nendchoice\n";
+		assertEquals(List.of("A selects C2, but C2 is a symbol of a choice"),
+				KconfigUndefinedSymbols.findSelectsInChoices(read(kconfig).getInnerGraph()));
+		assertTrue(toUvl(kconfig, new KconfigModelOneWayTransformer()).getOwnConstraints().isEmpty());
+		FeatureModel model = toUvl(kconfig, new KconfigModelRoundtripTransformer());
+		assertTrue(model.getOwnConstraints().isEmpty());
+		assertEquals("C2 if X", TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(model, "A"), "undefinedSelect"));
 	}
 
 	@Test

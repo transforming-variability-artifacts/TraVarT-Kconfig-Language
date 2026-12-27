@@ -42,7 +42,8 @@ In short:
 |Integer and String feature|`int`, `hex` and `string`, with the attributes `range` and `hex` . A feature that can be left out also gets a bool symbol such as `NCheck`, which switches the value on (only with ONEWAY)|
 |Attribute `named`|Choice with a name (only with ROUNDTRIP). Without it, the feature has the prompt as name|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
-|Attributes `undefined` and `undefinedSelect`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
+|Attribute `undefined`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
+|Attribute `undefinedSelect`|`select` that has no effect, because the symbol is not defined or belongs to a `choice` (only with ROUNDTRIP, ONEWAY leaves it out)|
 |Constraint `A => N & N == 5`|`depends on N=5` at `A`|
 |Alternative group|`choice`|
 |Or group|`bool` symbols, one of them is switched on if no other is (from UVL), `choice` with `tristate` (from Kconfig)|

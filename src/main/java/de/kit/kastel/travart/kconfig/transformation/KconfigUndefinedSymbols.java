@@ -17,8 +17,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.apache.commons.collections4.ListValuedMap;
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
@@ -32,6 +34,7 @@ import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions.Select;
@@ -41,12 +44,13 @@ import de.vill.model.FeatureModel;
 /**
  * Symbols that are used in a <code>depends on</code> or <code>select</code>, but
  * not defined in the file. In Kconfig, they always have the value <code>n</code>,
- * and selecting them has no effect.
+ * and selecting them has no effect. Selecting a symbol of a choice has no effect
+ * either.
  * <ul>
  * <li>One-way: they are replaced by <code>n</code>.</li>
  * <li>Round trip: they become a feature that is never selected, with the attribute
- * <code>undefined</code>. A <code>select</code> of such a symbol is stored in the
- * attribute <code>undefinedSelect</code>, because a constraint would forbid the
+ * <code>undefined</code>. A <code>select</code> without an effect is stored in the
+ * attribute <code>undefinedSelect</code>, because a constraint would restrict the
  * selecting feature.</li>
  * </ul>
  */
@@ -73,8 +77,8 @@ public final class KconfigUndefinedSymbols {
 	}
 
 	/**
-	 * Returns a copy of the graph without the <code>select</code> of undefined
-	 * symbols. Only numbers and texts are replaced by <code>n</code>.
+	 * Returns a copy of the graph without every <code>select</code> that has no
+	 * effect. Only numbers and texts are replaced by <code>n</code>.
 	 */
 	public static KconfigGraph removeSelects(final KconfigGraph graph) {
 		return copy(graph, graph.nodes(), KconfigValueNode::isNumberOrText);
@@ -86,8 +90,9 @@ public final class KconfigUndefinedSymbols {
 		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(dependency -> {
 			Formula formula = dependency.getLeft();
 			boolean isSelect = dependency.getRight();
+			// A comparison such as "N=5" has no node
 			boolean hasOtherSelects = isSelect && formula.variables().stream().map(v -> graph.nodes().get(v.name()))
-					.anyMatch(s -> s instanceof KconfigUnknownNode || isReplaced.test(s));
+					.filter(Objects::nonNull).anyMatch(s -> !canBeSelected(s) || isReplaced.test(s));
 			Formula result = hasOtherSelects ? withoutOtherSelects(formula, graph, isReplaced)
 					: replace(formula, graph, isReplaced);
 			// "depends on y" restricts nothing
@@ -102,7 +107,7 @@ public final class KconfigUndefinedSymbols {
 			Predicate<KconfigNode> isReplaced) {
 		FormulaFactory f = selects.factory();
 		return f.and(KconfigExpressions.splitSelects(selects).stream()
-				.filter(s -> !isUndefined(s.symbol(), graph) && !isReplaced.test(graph.nodes().get(s.symbol().name())))
+				.filter(s -> hasEffect(s, graph) && !isReplaced.test(graph.nodes().get(s.symbol().name())))
 				.map(s -> f.implication(replace(s.condition(), graph, isReplaced), s.symbol()))
 				.toList());
 	}
@@ -117,16 +122,37 @@ public final class KconfigUndefinedSymbols {
 		return result;
 	}
 
-	private static boolean containsUndefined(Formula formula, KconfigGraph graph) {
-		return formula.variables().stream().anyMatch(s -> isUndefined(s, graph));
+	private static boolean hasEffect(Select select, KconfigGraph graph) {
+		return canBeSelected(graph.nodes().get(select.symbol().name()));
 	}
 
-	private static boolean isUndefined(Variable symbol, KconfigGraph graph) {
-		return graph.nodes().get(symbol.name()) instanceof KconfigUnknownNode;
+	/** In a choice, only the user and the default value of the choice decide. */
+	private static boolean canBeSelected(KconfigNode symbol) {
+		return !(symbol instanceof KconfigUnknownNode) && !(symbol.getEnclosingNode() instanceof KconfigChoice);
+	}
+
+	private static Stream<Select> selectsWithoutEffect(KconfigNode node, KconfigGraph graph) {
+		return graph.dependencies().get(node).stream().filter(MutablePair::getRight)
+				.flatMap(d -> KconfigExpressions.splitSelects(d.getLeft()).stream()).filter(s -> !hasEffect(s, graph));
 	}
 
 	/**
-	 * Marks the features of undefined symbols, and stores where they are selected.
+	 * Finds every <code>select</code> of a symbol of a choice. It has no effect, which
+	 * is probably not what the author of the file wants.
+	 *
+	 * @param graph the complete graph
+	 * @return one text for each of them
+	 */
+	public static List<String> findSelectsInChoices(final KconfigGraph graph) {
+		return graph.nodes().values().stream().flatMap(node -> selectsWithoutEffect(node, graph).map(Select::symbol)
+				.filter(s -> !(graph.nodes().get(s.name()) instanceof KconfigUnknownNode))
+				.map(s -> node.getName() + " selects " + s.name() + ", but " + s.name() + " is a symbol of a choice"))
+				.toList();
+	}
+
+	/**
+	 * Marks the features of undefined symbols, and stores every <code>select</code>
+	 * without an effect.
 	 *
 	 * @param graph the complete graph
 	 */
@@ -140,10 +166,7 @@ public final class KconfigUndefinedSymbols {
 						TraVarTUtils.buildConstraintFromFormula(f.literal(node.getName(), false)));
 				continue;
 			}
-			List<String> selects = graph.dependencies().get(node).stream()
-					.filter(d -> d.getRight() && containsUndefined(d.getLeft(), graph))
-					.flatMap(d -> KconfigExpressions.splitSelects(d.getLeft()).stream())
-					.filter(s -> isUndefined(s.symbol(), graph)).map(KconfigUndefinedSymbols::toText).toList();
+			List<String> selects = selectsWithoutEffect(node, graph).map(KconfigUndefinedSymbols::toText).toList();
 			if (!selects.isEmpty()) {
 				TraVarTUtils.addAttribute(feature, SELECT_ATTRIBUTE,
 						KconfigPrompts.toUvlText(String.join(SEPARATOR, selects)));
@@ -161,7 +184,7 @@ public final class KconfigUndefinedSymbols {
 		return Boolean.TRUE.equals(TraVarTUtils.getAttributeValue(feature, ATTRIBUTE));
 	}
 
-	/** The way back: reads where undefined symbols are selected. */
+	/** The way back: reads every <code>select</code> without an effect. */
 	public static void readSelects(final FeatureModel fm, final KconfigGraph graph, final FormulaFactory f) {
 		for (KconfigNode node : graph.nodes().values()) {
 			if (TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(fm, node.getName()),

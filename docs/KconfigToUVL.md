@@ -385,6 +385,8 @@ The rules for the transformation are the following:
 >
 > In Kconfig, `select t` switches $t$ on even if the `depends on` of $t$ is not met. This is an error in the Kconfig file, and Linux reports it as "unmet direct dependencies". The feature model treats it as an error too: $s$ can only be selected when the `depends on` of $t$ is met. A solver checks where this can happen, and a warning is logged for each of these symbols, e.g., `A depends on D, but is also selected by B` (class `KconfigUnmetDependencies`). ROUNDTRIP writes the same lines as in the original file again.
 
+> When $t$ is a symbol of a choice, `select t` has no effect in Kconfig: only the user and the `default` of the choice decide which symbol is selected. So no constraint is created for $t$, and a warning is logged, e.g., `A selects X, but X is a symbol of a choice`. With ROUNDTRIP, the line is stored in the attribute `undefinedSelect`, like the `select` of an undefined symbol in rule 2.2.10.
+
 > ## Rule 2.2.5: Condition of a Choice or Menu
 > Let $c$ be a choice or menu that is not always there. This is the case when
 > - $c$ has a `depends on` that rule 2.2.1 does not cover, or
@@ -686,7 +688,7 @@ The rules for the transformation are the following:
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
 > |`named`|choice with its name|
 > |`undefined`|nothing, the symbol was not defined before either|
-> |`undefinedSelect`|`select` of undefined symbols|
+> |`undefinedSelect`|`select` of undefined symbols and of symbols of a choice|
 >
 > A constraint $a => Y$ becomes `select` when `hasSelectDep` points to it, and `depends on Y` otherwise. A constraint $c <=> Y$ of rule 2.2.5 becomes `depends on Y` when $c$ has no other `depends on` and $Y$ contains more than the conditions of its symbols and of the feature above it. The constraints of rules 2.1.6, 2.1.8, 2.2.6 and 2.2.7 and the constraint `!u` of rule 2.2.10 are left out.
 >
