@@ -26,7 +26,7 @@
 |`KconfigMenuContentTest`|What menus and choices can contain, and clear errors for groups that Kconfig does not support|
 |`KconfigToUvlSemanticsTest`|Kconfig to UVL keeps all valid configurations|
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
-|`UvlToKconfigRandomTest`|All configurations of 1,000 small random UVL models, and random configurations of 1,291 larger ones: Kconfig must allow the same|
+|`UvlToKconfigRandomTest`|All configurations of 1,000 small random UVL models with both strategies, also after the way back, and random configurations of 1,291 larger ones: Kconfig must allow the same|
 |`KconfigHiddenSymbolTest`|Symbols that the user cannot choose, conditions of prompts, default values, and the way back, with the exact number of configurations|
 |`KconfigConsoleTest`|Nothing is written to the console, and a condition that cannot be transformed is an error|
 |`KconfigParallelTest`|Transformations that run at the same time do not change each other|

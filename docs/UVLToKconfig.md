@@ -1,10 +1,17 @@
 # Transformation from UVL feature model to Kconfig
 
-The transformation from UVL to Kconfig (ONEWAY) is a two-step process:
+The transformation from UVL to Kconfig is a two-step process:
 1. Symbols and choices are created from the feature tree
 2. Constraints are added to the symbols: as `depends on`, or by switching a symbol on
 
-The rules for the transformation are the following. For models that come from Kconfig, the way back (ROUNDTRIP) is described in [rule 2.3.1](KconfigToUVL.md).
+The rules for the transformation are the following. The strategy and the root of the feature model decide where they are used:
+
+|Strategy|Model written in UVL|Model that came from Kconfig (root `Kconfig-Root`)|
+|--------|-------|-------|
+|ONEWAY|rules 1.1.1 to 1.2.8|rules 1.1.1 to 1.2.8|
+|ROUNDTRIP|rules 1.1.1 to 1.2.8|way back, [rule 2.3.1](KconfigToUVL.md)|
+
+When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The structure can be different: e.g., the root `Kconfig-Root` is added, and an or group becomes an optional group with a constraint.
 
 > ## Rule 1.1.1: Feature
 > Let $f$ be a feature.\
@@ -570,7 +577,7 @@ Lost with a warning in the log:
 - Negative numbers for a feature with the attribute `hex true`
 
 Lost without a message:
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `mainmenu`, `visibleIf`, `imply`, `modules`, `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `mainmenu`, `visibleIf`, `imply`, `modules`, `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP for models that came from Kconfig
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

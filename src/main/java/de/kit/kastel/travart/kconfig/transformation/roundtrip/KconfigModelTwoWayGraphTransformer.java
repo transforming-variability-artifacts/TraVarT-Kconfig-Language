@@ -206,6 +206,11 @@ public class KconfigModelTwoWayGraphTransformer {
 		return fm;
 	}
 
+	/** Whether the model was transformed from Kconfig, and not written in UVL. */
+	static boolean isFromKconfig(FeatureModel model) {
+		return isAddedRoot(model.getRootFeature());
+	}
+
 	/** Whether the feature is the root that was added on the way to UVL. It is not in the Kconfig file. */
 	private static boolean isAddedRoot(Feature feature) {
 		if (feature.getParentGroup() != null) {

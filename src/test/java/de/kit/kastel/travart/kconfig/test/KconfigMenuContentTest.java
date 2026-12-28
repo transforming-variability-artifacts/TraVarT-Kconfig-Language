@@ -122,7 +122,7 @@ class KconfigMenuContentTest {
 	void orGroupWithoutTristateFeatureIsNotSupported() {
 		assertMessageNames("P", """
 				features
-				    Kconfig
+				    "Kconfig-Root"
 				        optional
 				            P
 				                or
@@ -136,7 +136,7 @@ class KconfigMenuContentTest {
 	void groupBelowMemberOfChoiceIsNotSupported(String outer, String inner) {
 		assertMessageNames("A", """
 				features
-				    Kconfig
+				    "Kconfig-Root"
 				        optional
 				            P
 				                %s
@@ -152,7 +152,7 @@ class KconfigMenuContentTest {
 	void choiceWithAnotherGroupIsNotSupported() {
 		assertMessageNames("P", """
 				features
-				    Kconfig
+				    "Kconfig-Root"
 				        optional
 				            P
 				                alternative

@@ -746,6 +746,8 @@ The rules for the transformation are the following:
 > ROUNDTRIP also stores conditions that contain the constant `m` or compare a tristate symbol, in the attributes `dependsOn` and `select` of the feature, e.g., `dependsOn 'A!=y'` and `select 'B if A=m'`. The constraints are not enough for the way back: they are the same for `A!=y` and `!A`, but when $A$ is `m`, the first condition is `y` and the second one is `m`.
 
 > ## Rule 2.3.1: Way back to Kconfig (roundtrip)
+> This rule is used when the root is `Kconfig-Root`, so when the model came from Kconfig. All other models were written in UVL. For them, ROUNDTRIP uses the rules in [UVLToKconfig.md](UVLToKconfig.md).
+>
 > The rules 2.1.1 to 2.2.12 are reversed. The attributes decide what a feature becomes:
 >
 > |Feature|Kconfig|
@@ -787,7 +789,7 @@ The rules for the transformation are the following:
 > - a choice with another group
 > - an alternative or or group below a member of an alternative or or group
 >
-> Such groups are possible in models that were written in UVL. Use ONEWAY for them.
+> Such groups are only possible when the model was changed in UVL. Use ONEWAY then.
 
 ## Not working
 Lost without a message:

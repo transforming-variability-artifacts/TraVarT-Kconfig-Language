@@ -145,7 +145,7 @@ class KconfigChoiceNameTest {
 	void choiceInAConstraintGetsAName() throws Exception {
 		String kconfig = write(new UVLDeserializer().deserialize("""
 				features
-					Kconfig
+					"Kconfig-Root"
 						optional
 							"Memory policy" {prompt 'Memory policy'}
 								alternative

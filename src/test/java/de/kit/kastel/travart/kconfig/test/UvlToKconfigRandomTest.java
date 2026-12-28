@@ -33,11 +33,13 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
+import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
 
 /**
@@ -106,7 +108,11 @@ class UvlToKconfigRandomTest {
 		return form.formatted((Object[]) features);
 	}
 
-	/** Compares all configurations, so the models are small. */
+	private static FeatureModel read(String uvl) throws Exception {
+		return new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
+	}
+
+	/** Compares all configurations, so the models are small. Also transforms the Kconfig file back. */
 	@Test
 	void smallModelsHaveTheSameConfigurations() throws Exception {
 		Random random = new Random(1);
@@ -124,13 +130,20 @@ class UvlToKconfigRandomTest {
 			}
 			// Empty groups are not valid
 			String text = uvl.toString().replaceAll("(?m)^\t+(optional|mandatory|alternative|or|\\[0\\.\\.1])\\n(?!\t+F)", "");
-			FeatureModel model = new UVLDeserializer().deserialize(text, UVLSerializer.UVL_FORMAT);
-			Set<Set<String>> expected = UvlConfigurations.of(model);
+			Set<Set<String>> expected = UvlConfigurations.of(read(text));
 			if (expected.isEmpty()) {
 				continue; // Kconfig always has a configuration
 			}
-			String kconfig = new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model));
-			assertEquals(expected, KconfigConfigurations.of(kconfig), () -> text + "\n" + kconfig);
+			for (IModelTransformer<KconfigModel> strategy : List.of(new KconfigModelOneWayTransformer(),
+					new KconfigModelRoundtripTransformer())) {
+				String kconfig = new KconfigModelSerializer().serialize(strategy.transform(read(text)));
+				assertEquals(expected, KconfigConfigurations.of(kconfig), () -> text + "\n" + kconfig);
+				// The way back can add features, but no configurations
+				Set<Set<String>> actual = UvlConfigurations.of(KconfigModuleTest.toUvl(kconfig, strategy));
+				assertEquals(expected.size(), actual.size(), () -> text + "\n" + kconfig);
+				assertEquals(expected, actual.stream().map(c -> c.stream().filter(names::contains).collect(Collectors.toSet()))
+						.collect(Collectors.toSet()), () -> text + "\n" + kconfig);
+			}
 		}
 	}
 

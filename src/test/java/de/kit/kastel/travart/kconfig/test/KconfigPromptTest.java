@@ -119,7 +119,7 @@ class KconfigPromptTest {
 	void oldFormOfSelectCanBeRead() throws Exception {
 		KconfigModel back = new KconfigModelRoundtripTransformer().transform(new UVLDeserializer().deserialize("""
 				features
-					Kconfig
+					Kconfig {name 'Kconfig'}
 						optional
 							A
 							B {hasSelectDep 0}
