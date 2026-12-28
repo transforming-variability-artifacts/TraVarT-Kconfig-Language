@@ -91,6 +91,7 @@ The rules for the transformation are the following:
 >                 optional
 >                     A {prompt 'A'}
 > ```
+> The line `visible if` of a menu does not hide the menu. It is an additional condition for every prompt in it, also in the menus inside (rule 2.2.7). It is stored in the attribute `visibleIf` of the menu. Several lines are separated by `; `, all of them have to be met.
 
 > ## Rule 2.1.5: Bool Choice
 > Let $c$ be a bool choice.\
@@ -490,6 +491,7 @@ The rules for the transformation are the following:
 
 > ## Rule 2.2.7: Condition of a Prompt
 > Let $s$ be a symbol with the prompt `"Text" if P`. The user can only choose $s$ if $P$ is met. Otherwise $s$ is treated like a symbol without a prompt.\
+> When $s$ is in a menu with `visible if Z`, the condition is $P \& Z$, or only $Z$ if the prompt has no condition.\
 > Then $P$ is stored in the attribute `visible`, and the constraint $!P => (s <=> (D && Y) | S)$ is created, where $D$, $Y$ and $S$ are the same as in rule 2.2.6. It is shorter when $s$ is always or never selected, e.g., $!P => s$.\
 > For a choice, $P$ is only one more condition in rule 2.2.5.\
 > E.g., the Kconfig file:
@@ -758,6 +760,7 @@ The rules for the transformation are the following:
 > |`hidden` without `prompt`|symbol without a prompt|
 > |`hidden` with `prompt`|symbol with `depends on n`|
 > |`visible`|condition of the prompt|
+> |`visibleIf`|`visible if` of a menu|
 > |`default`|one `default` line for each value|
 > |`range`|one `range` line for each value|
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
@@ -786,7 +789,7 @@ Lost without a message:
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support
 - A choice, or a symbol of a choice, that is defined more than once (rule 2.1.9)
-- `imply`, `visible if` and `option modules`
+- `imply` and `option modules`
 
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect

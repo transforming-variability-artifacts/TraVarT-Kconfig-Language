@@ -77,6 +77,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				default:
 					LOGGER.debug("Matched default case for KconfigMenuNode, hoping for actual menu block...");
 					writer.append("\t".repeat(tabulation) + "menu " + quote(Objects.requireNonNullElse(node.getPrompt(), node.getName())) + "\n");
+					for (String condition : menuNode.getVisibleIf()) {
+						writer.append("\t".repeat(tabulation+1) + "visible if " + condition + "\n");
+					}
 					processDependencies(km, menuNode, writer, tabulation+1);
 					writeAll(km, writer, getDefinitionOrder(menuNode.getSubgraph(km)), 0, tabulation+1);
 					writer.append("\t".repeat(tabulation) + "endmenu\n\n");

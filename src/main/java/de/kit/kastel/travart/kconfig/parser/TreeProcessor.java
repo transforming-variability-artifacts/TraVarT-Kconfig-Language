@@ -203,6 +203,7 @@ public class TreeProcessor {
 			cs.setPrompt(text);
 		}
 		addIfBlocks(cs);
+		cs.setVisibleIf(visibleIf(ast));
 		Deque<Tree> ifBlocksOutside = ifBlocks;
 		ifBlocks = new ArrayDeque<>();
 		for (Object child : ast.getChildren()) {
@@ -222,6 +223,12 @@ public class TreeProcessor {
 		ifBlocks = ifBlocksOutside;
 		if (immediateEnclosure) enclosingNode.addContent(cs);
 		define(nodeName, cs);
+	}
+
+	/** Returns the conditions of the <code>visible if</code> lines of a menu. */
+	static List<String> visibleIf(CommonTree menu) {
+		return menu.getChildren().stream().map(CommonTree.class::cast).filter(o -> o.getType() == LKCParser.VISIBLE)
+				.map(KconfigExpressions::readConditionText).toList();
 	}
 
 	private void processChoice(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {

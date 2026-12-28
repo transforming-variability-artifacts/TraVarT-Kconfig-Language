@@ -37,6 +37,9 @@ public class KconfigMenuNode extends KconfigNode {
 	/** In the order of their definition. */
 	private final Set<KconfigNode> contents = new LinkedHashSet<>();
 
+	/** The conditions of the <code>visible if</code> lines. */
+	private List<String> visibleIf = List.of();
+
 	public KconfigMenuNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
 	}
@@ -52,6 +55,18 @@ public class KconfigMenuNode extends KconfigNode {
 		// Cannot be selected; menu nodes are, by default, abstract
 	}
 	
+	/**
+	 * Returns when the prompts in this menu are shown. All of these conditions have to
+	 * be met, but they do not hide the menu itself.
+	 */
+	public List<String> getVisibleIf() {
+		return visibleIf;
+	}
+
+	public void setVisibleIf(List<String> visibleIf) {
+		this.visibleIf = List.copyOf(visibleIf);
+	}
+
 	/**
 	 * Adds a node that is defined directly in this menu.
 	 */

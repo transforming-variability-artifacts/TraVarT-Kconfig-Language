@@ -11,6 +11,7 @@
 |`KconfigComparisonTest`|Comparisons in conditions, e.g., `A=y`, `N<5` and `S="text"`, and the way back|
 |`UvlNumberAndTextTest`|Integer and String features of UVL models (ONEWAY): the symbols, their limits and constraints with their values|
 |`KconfigModuleTest`|The values `n`, `m` and `y` of tristate symbols, compared with `kconfiglib`|
+|`KconfigVisibleIfTest`|Menus with `visible if`, compared with `kconfiglib`|
 |`KconfigSourceTest`|Files that include other files with `source`|
 |`KconfigDefinitionTest`|Symbols that are defined more than once|
 |`KconfigUnmetDependencyTest`|`select` that ignores a `depends on`: when it is reported, and that UVL does not allow it|

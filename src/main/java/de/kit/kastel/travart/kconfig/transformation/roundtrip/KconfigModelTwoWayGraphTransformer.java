@@ -487,6 +487,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			if (TraVarTUtils.containsAttribute(current, KconfigPrompts.PROMPT_ATTRIBUTE)) {
 				menu.setPrompt(KconfigPrompts.fromFeature(current));
 			}
+			menu.setVisibleIf(KconfigPrompts.visibleIfFromFeature(current));
 			node = menu;
 		} else {
 			node = KconfigUndefinedSymbols.isUndefined(current) ? new KconfigUnknownNode(current.getFeatureName())

@@ -179,7 +179,8 @@ final class KconfigDefinitions {
 			}
 			if (prompt != null) {
 				prompts.add(KconfigExpressions.conditionToText(prompt.getChild(0)));
-				visible.add(and(KconfigExpressions.readConditionText(prompt), condition));
+				visible.add(and(and(KconfigExpressions.readConditionText(prompt), visibleIf(all.get(i), numberOfCommon)),
+						condition));
 			}
 		}
 		if (prompts.size() > 1) {
@@ -241,6 +242,13 @@ final class KconfigDefinitions {
 			result = and(result, condition);
 		}
 		return and(result, dependsOn(definition.symbol));
+	}
+
+	/** The <code>visible if</code> lines of all menus that are not common. */
+	private static String visibleIf(Definition definition, int numberOfCommon) {
+		return definition.around.subList(numberOfCommon, definition.around.size()).stream()
+				.filter(a -> a.getType() == LKCParser.MENU).flatMap(m -> TreeProcessor.visibleIf(m).stream())
+				.reduce(NO_CONDITION, KconfigDefinitions::and);
 	}
 
 	private static String dependsOn(CommonTree element) {

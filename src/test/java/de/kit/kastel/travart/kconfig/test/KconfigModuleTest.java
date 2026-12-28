@@ -51,7 +51,7 @@ class KconfigModuleTest {
 	private static final String MODULES = "config MODULES\n\tbool \"Modules\"\n\n";
 
 	/** Also writes the feature model to text and reads it again. */
-	private static FeatureModel toUvl(String kconfig, IModelTransformer<KconfigModel> strategy) throws Exception {
+	static FeatureModel toUvl(String kconfig, IModelTransformer<KconfigModel> strategy) throws Exception {
 		KconfigModel model = new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
 		return new UVLDeserializer().deserialize(new UVLSerializer().serialize(strategy.transform(model)),
 				UVLSerializer.UVL_FORMAT);
@@ -212,6 +212,11 @@ class KconfigModuleTest {
 	@ParameterizedTest
 	@MethodSource("files")
 	void bothStrategiesHaveTheSameConfigurations(String file, String expected) throws Exception {
+		assertConfigurations(expected, file);
+	}
+
+	/** @param file a Kconfig file without the symbol MODULES, which is added */
+	static void assertConfigurations(String expected, String file) throws Exception {
 		List<String> symbols = Stream.of("MODULES", "A", "B", "C").filter(s -> (MODULES + file).contains("config " + s + "\n"))
 				.toList();
 		for (IModelTransformer<KconfigModel> strategy : List.of(new KconfigModelOneWayTransformer(),
@@ -223,6 +228,10 @@ class KconfigModuleTest {
 	@ParameterizedTest
 	@MethodSource("files")
 	void roundTripWritesTheSameFile(String file, String configurations) throws Exception {
+		assertSameFile(file);
+	}
+
+	static void assertSameFile(String file) throws Exception {
 		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
 		KconfigModel back = strategy.transform(toUvl(MODULES + file, strategy));
 		// All comparisons are written in the same way

@@ -13,9 +13,12 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation;
 
+import java.util.List;
+
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.vill.model.Feature;
 
@@ -33,11 +36,17 @@ public final class KconfigPrompts {
 
 	public static final String PROMPT_ATTRIBUTE = "prompt";
 	public static final String CONDITION_ATTRIBUTE = "visible";
+	/** The condition for all prompts in a menu. */
+	public static final String MENU_CONDITION_ATTRIBUTE = "visibleIf";
 
 	private KconfigPrompts() {
 	}
 
 	public static void addToFeature(final KconfigNode node, final Feature feature) {
+		if (node instanceof KconfigMenuNode menu && !menu.getVisibleIf().isEmpty()) {
+			TraVarTUtils.addAttribute(feature, MENU_CONDITION_ATTRIBUTE,
+					toUvlText(String.join(KconfigDefaults.SEPARATOR, menu.getVisibleIf())));
+		}
 		if (node.getPrompt() != null) {
 			TraVarTUtils.addAttribute(feature, PROMPT_ATTRIBUTE, toUvlText(node.getPrompt()));
 			if (node.getPromptCondition() != null) {
@@ -59,6 +68,13 @@ public final class KconfigPrompts {
 		if (node.getPrompt() != null && TraVarTUtils.getAttributeValue(feature, CONDITION_ATTRIBUTE) instanceof String text) {
 			node.setPromptCondition(text);
 		}
+	}
+
+	/** Reads the <code>visible if</code> lines of a menu. */
+	public static List<String> visibleIfFromFeature(final Feature feature) {
+		return TraVarTUtils.getAttributeValue(feature, MENU_CONDITION_ATTRIBUTE) instanceof String text
+				? KconfigDefaults.split(text)
+				: List.of();
 	}
 
 	/**

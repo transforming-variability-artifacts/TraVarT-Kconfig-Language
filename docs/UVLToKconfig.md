@@ -570,7 +570,7 @@ Lost with a warning in the log:
 - Negative numbers for a feature with the attribute `hex true`
 
 Lost without a message:
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. `visibleIf`, `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

@@ -13,6 +13,7 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -23,9 +24,10 @@ import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Variable;
 
-import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigComparison;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
@@ -54,7 +56,8 @@ public final class KconfigPromptConditions {
 		List<Constraint> constraints = KconfigNumbersAndTexts.withoutValues(fm, graph).reversed();
 		for (KconfigNode node : graph.nodes().values()) {
 			boolean isNeverVisible = graph.dependencies().get(node).stream().anyMatch(d -> d.getLeft().type() == FType.FALSE);
-			if (!KconfigValueNode.canBeSelected(node) || node.getPromptCondition() == null || isNeverVisible) {
+			if (!KconfigValueNode.canBeSelected(node) || node.getPrompt() == null || isNeverVisible
+					|| readOriginal(node, graph, f).type() == FType.TRUE) {
 				continue;
 			}
 			Formula notVisible = read(node, graph, f).negate();
@@ -83,10 +86,26 @@ public final class KconfigPromptConditions {
 		return KconfigModules.at(KconfigModules.Level.MODULE, readOriginal(node, graph, f), graph);
 	}
 
-	/** Returns the condition as it is written in the file, without a separate value for <code>m</code>. */
+	/**
+	 * Returns the condition as it is written in the file, without a separate value for
+	 * <code>m</code>. It also contains the <code>visible if</code> lines of the menus
+	 * around the node.
+	 */
 	static Formula readOriginal(KconfigNode node, KconfigGraph graph, FormulaFactory f) {
-		return node.getPromptCondition() == null ? f.verum()
-				: resolve(KconfigExpressions.readCondition(node.getPromptCondition(), f), graph, f);
+		List<String> conditions = new ArrayList<>();
+		if (node.getPromptCondition() != null) {
+			conditions.add(node.getPromptCondition());
+		}
+		boolean canHavePrompt = node instanceof KconfigValueNode || node instanceof KconfigChoice;
+		// The symbols of a choice are only there if the choice is visible
+		if (canHavePrompt && !(node.getEnclosingNode() instanceof KconfigChoice)) {
+			for (KconfigNode around = node.getEnclosingNode(); around != null; around = around.getEnclosingNode()) {
+				if (around instanceof KconfigMenuNode menu) {
+					conditions.addAll(menu.getVisibleIf());
+				}
+			}
+		}
+		return f.and(conditions.stream().map(c -> resolve(KconfigExpressions.readCondition(c, f), graph, f)).toList());
 	}
 
 	/**

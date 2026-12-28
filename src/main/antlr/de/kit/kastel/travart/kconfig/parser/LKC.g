@@ -119,8 +119,8 @@ mainmenu_stmt
 FIXME rewrite rule
 **/
 menu_stmt
-    : INDENT* MENU prompt NEWLINE depends_stmt* block INDENT* ENDMENU
-    -> ^(MENU prompt depends_stmt* block)
+    : INDENT* MENU prompt NEWLINE (options+=depends_stmt | options+=visible_stmt)* block INDENT* ENDMENU
+    -> ^(MENU prompt $options* block)
     ;
 
 choice_stmt
@@ -130,6 +130,10 @@ choice_stmt
 
 depends_stmt
     : INDENT!* DEPENDS^ ON!? expr NEWLINE!
+    ;
+
+visible_stmt
+    : INDENT!* VISIBLE^ if_expr NEWLINE!
     ;
 
 comment_stmt
@@ -228,6 +232,7 @@ COMMENT     : 'comment';
 CONFIG      : 'config';
 MENUCONFIG  : 'menuconfig';
 DEPENDS     : 'depends';
+VISIBLE     : 'visible';
 ON          : 'on';
 SELECT      : 'select';
 DEFAULT     : 'default' | 'def_bool' | 'def_tristate' | 'def_int' | 'def_hex' | 'def_string';
