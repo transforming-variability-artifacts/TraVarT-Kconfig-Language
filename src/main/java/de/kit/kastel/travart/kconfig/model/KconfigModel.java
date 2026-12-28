@@ -46,6 +46,16 @@ public interface KconfigModel extends IValidate, IConfigurable {
 	 */
 	void setSourceFile(String sourceFile);
 
+	/**
+	 * Returns the title of the configuration, for example <code>Router</code> for
+	 * the line <code>mainmenu "Router"</code>.
+	 *
+	 * @return the title, or null if there is none
+	 */
+	String getMainMenu();
+
+	void setMainMenu(String mainMenu);
+
 	void setName(String name);
 
 	@Override

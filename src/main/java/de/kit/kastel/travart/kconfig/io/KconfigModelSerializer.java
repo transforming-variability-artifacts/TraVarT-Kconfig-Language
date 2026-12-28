@@ -303,6 +303,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 	public String serialize(KconfigModel model) throws NotSupportedVariabilityTypeException {
 		KconfigLoops.check(model.getInnerGraph());
 		StringBuilder builder = new StringBuilder();
+		if (model.getMainMenu() != null) {
+			builder.append("mainmenu ").append(quote(model.getMainMenu())).append("\n\n");
+		}
 		writeAll(model, builder, getDefinitionOrderWithoutChildren(model.getInnerGraph()), 0, 0);
 		return builder.toString();
 	}

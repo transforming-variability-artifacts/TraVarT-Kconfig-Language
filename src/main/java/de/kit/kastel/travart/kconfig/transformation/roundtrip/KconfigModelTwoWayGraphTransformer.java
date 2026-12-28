@@ -79,6 +79,7 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	private static final String NAMED_ATTRIBUTE = "named";
 
+	private static final String MAIN_MENU_ATTRIBUTE = "mainmenu";
 	private static final String ROOT_NODE_NAME = "Kconfig";
 	
 	private static final Set<GroupType> CHOICE_GROUPS = EnumSet.of(GroupType.ALTERNATIVE, GroupType.OR,
@@ -123,6 +124,9 @@ public class KconfigModelTwoWayGraphTransformer {
 		if (Objects.nonNull(model.getFactoryId())) {
 			LOGGER.log(Level.DEBUG, "Setting factory ID attribute for root feature...");
 			TraVarTUtils.addAttribute(root, "factoryId", model.getFactoryId());
+		}
+		if (Objects.nonNull(model.getMainMenu())) {
+			TraVarTUtils.addAttribute(root, MAIN_MENU_ATTRIBUTE, KconfigPrompts.toUvlText(model.getMainMenu()));
 		}
 		TraVarTUtils.setAbstract(root, true);
 		TraVarTUtils.addFeature(fm, root);
@@ -371,6 +375,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		modelName = Objects.nonNull(modelName) ? modelName : "Kconfig";
 		KconfigModelImpl kmodel = new KconfigModelImpl(factoryId, modelName);
 		kmodel.setSourceFile((String) TraVarTUtils.getAttributeValue(root, "sourceFile"));
+		kmodel.setMainMenu((String) TraVarTUtils.getAttributeValue(root, MAIN_MENU_ATTRIBUTE));
 		processFeature(root, null, kmodel.getInnerGraph());
 		Set<Constraint> promptConstraints = KconfigPromptConditions.findConstraints(model, kmodel.getInnerGraph(), f);
 		for (ImplicationConstraint ccc : KconfigNumbersAndTexts.withoutValues(model, kmodel.getInnerGraph()).stream()

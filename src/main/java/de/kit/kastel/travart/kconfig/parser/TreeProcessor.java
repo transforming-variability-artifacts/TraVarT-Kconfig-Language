@@ -57,6 +57,7 @@ public class TreeProcessor {
 	private static final Logger LOGGER = LogManager.getLogger();
 
 	private NamesFromTexts namesFromTexts;
+	private String mainMenu;
 	
 	private final FormulaFactory factory = KconfigExpressions.createFactory();
 	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
@@ -73,6 +74,11 @@ public class TreeProcessor {
 		 * ); }
 		 */
 		return graph;
+	}
+
+	/** Returns the text of <code>mainmenu</code>, or null. */
+	public String getMainMenu() {
+		return mainMenu;
 	}
 
 	public void processAST(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
@@ -121,6 +127,10 @@ public class TreeProcessor {
 			ifBlocks.addLast(ast.getChild(0));
 			contentOfIf(ast).forEach(child -> processStatement(child, enclosingNode, immediateEnclosure));
 			ifBlocks.removeLast();
+			break;
+		case LKCParser.MAINMENU:
+			// As in Kconfig, the last one is used
+			mainMenu = readPrompt(ast);
 			break;
 		}
 	}
@@ -196,7 +206,7 @@ public class TreeProcessor {
 
 	private void processMenu(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
 		// Handling of placeholders shouldn't be necessary for menu blocks
-		String text = ast.getChild(0).getText();
+		String text = readPrompt(ast);
 		String nodeName = namesFromTexts.create(text);
 		KconfigMenuNode cs = new KconfigMenuNode(nodeName, enclosingNode);
 		if (!nodeName.equals(text)) {

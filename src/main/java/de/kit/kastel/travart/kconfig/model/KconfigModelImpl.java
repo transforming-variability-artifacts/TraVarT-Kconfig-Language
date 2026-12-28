@@ -31,6 +31,7 @@ public final class KconfigModelImpl implements KconfigModel {
 	private final String factoryId;
 	private String sourceFile;
 	private String name;
+	private String mainMenu;
 
 	private final KconfigGraph graph;
 
@@ -167,6 +168,16 @@ public final class KconfigModelImpl implements KconfigModel {
 	@Override
 	public String getName() {
 		return name;
+	}
+
+	@Override
+	public String getMainMenu() {
+		return mainMenu;
+	}
+
+	@Override
+	public void setMainMenu(final String mainMenu) {
+		this.mainMenu = mainMenu;
 	}
 
 	@Override

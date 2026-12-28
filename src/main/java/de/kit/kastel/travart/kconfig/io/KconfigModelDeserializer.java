@@ -65,6 +65,7 @@ public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 		tp.processAST(tree, null, false);
 		// Insert graph into wrapper object
 		km.addAll(tp.getGraph());
+		km.setMainMenu(tp.getMainMenu());
 		return km;
 	}
 

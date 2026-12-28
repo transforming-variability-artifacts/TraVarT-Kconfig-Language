@@ -52,7 +52,8 @@ final class NamesFromTexts {
 	/** A text can be written without quotes. */
 	private static boolean isText(Tree option) {
 		return switch (option.getType()) {
-		case LKCParser.MENU, LKCParser.COMMENT, LKCParser.PROMPT, LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE ->
+		case LKCParser.MAINMENU, LKCParser.MENU, LKCParser.COMMENT, LKCParser.PROMPT, LKCParser.BOOL, LKCParser.BOOLEAN,
+				LKCParser.TRISTATE ->
 			true;
 		default -> false;
 		};

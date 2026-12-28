@@ -10,7 +10,7 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.1: Root
 > A feature with the name `Kconfig` is always created and used as the root of the feature model.\
-> Its attributes store the name and the file of the Kconfig model for the way back. They are left out in the following examples.
+> Its attributes store the name and the file of the Kconfig model for the way back, and the title of the file: `mainmenu "Router"` becomes `mainmenu 'Router'`. When there are several titles, the last one is used, as in Kconfig. These attributes are left out in the following examples.
 
 > ## Rule 2.1.2: Bool Symbol
 > Let $s$ be a bool symbol.\
@@ -750,7 +750,7 @@ The rules for the transformation are the following:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
-> |`Kconfig` as root|nothing|
+> |`Kconfig` as root|nothing, but its attribute `mainmenu` is written as the first line|
 > |with an alternative group|bool choice|
 > |with the group cardinality `[0..1]`|bool choice with `optional`|
 > |with an or group that contains at least one tristate feature|tristate choice|
@@ -792,6 +792,7 @@ The rules for the transformation are the following:
 ## Not working
 Lost without a message:
 - `comment`
+- `help` texts
 
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support
