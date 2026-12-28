@@ -225,6 +225,16 @@ public class TreeProcessor {
 		define(nodeName, cs);
 	}
 
+	/** Checks for the line <code>modules</code> or <code>option modules</code>. */
+	static boolean isModulesOption(CommonTree option) {
+		return option.getType() == LKCParser.MODULES
+				|| option.getType() == LKCParser.OPTION && option.getChild(0).getType() == LKCParser.MODULES;
+	}
+
+	static String toModulesOption(CommonTree option) {
+		return option.getType() == LKCParser.MODULES ? option.getText() : option.getText() + " " + option.getChild(0).getText();
+	}
+
 	/** Returns the conditions of the <code>visible if</code> lines of a menu. */
 	static List<String> visibleIf(CommonTree menu) {
 		return menu.getChildren().stream().map(CommonTree.class::cast).filter(o -> o.getType() == LKCParser.VISIBLE)
@@ -411,6 +421,11 @@ public class TreeProcessor {
 				break;
 			case LKCParser.DEFAULT:
 				defaults.add(KconfigExpressions.toText(option));
+				break;
+			case LKCParser.OPTION, LKCParser.MODULES:
+				if (cs instanceof KconfigBooleanNode symbol && isModulesOption(option)) {
+					symbol.setModulesOption(toModulesOption(option));
+				}
 				break;
 			case LKCParser.IMPLY:
 				implied.add(KconfigExpressions.implyToText(option));

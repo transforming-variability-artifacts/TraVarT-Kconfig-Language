@@ -168,6 +168,7 @@ config_option
     | RANGE^    WORD WORD
     | OPTION^   misc_option
     | OPTIONAL
+    | MODULES
     ;
 
 fragment
@@ -180,6 +181,7 @@ prompt
 misc_option
     : ENV^ '='! WORD_QUOTE
     | DEFCONFIG_LIST
+    | MODULES
     ;
 
 /**
@@ -244,6 +246,7 @@ OPTION      : 'option';
 ENV         : 'env';
 DEFCONFIG_LIST: 'defconfig_list';
 OPTIONAL    : 'optional';
+MODULES     : 'modules';
 
 
 NEWLINE

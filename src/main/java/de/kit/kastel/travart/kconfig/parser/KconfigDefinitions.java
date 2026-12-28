@@ -174,6 +174,11 @@ final class KconfigDefinitions {
 							.map(KconfigExpressions::conditionToText).collect(Collectors.joining(" "));
 					options.append(line(keyword + " " + values, and(KconfigExpressions.readConditionText(option), condition)));
 				}
+				case LKCParser.OPTION, LKCParser.MODULES -> {
+					if (TreeProcessor.isModulesOption(option)) {
+						options.append(line(TreeProcessor.toModulesOption(option), NO_CONDITION));
+					}
+				}
 				default -> prompt = hasPrompt(option) ? option : prompt;
 				}
 			}

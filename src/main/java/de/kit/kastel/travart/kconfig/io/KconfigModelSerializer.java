@@ -90,6 +90,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 				switch (node) {
 				case KconfigBooleanNode b:
 					writer.append("\t".repeat(tabulation+1) + typeWithPrompt("bool", node) + "\n");
+					if (b.getModulesOption() != null) {
+						writer.append("\t".repeat(tabulation+1) + b.getModulesOption() + "\n");
+					}
 					writeDefaults(node, writer, tabulation+1);
 					processDependencies(km, b, writer, tabulation+1);
 					break;

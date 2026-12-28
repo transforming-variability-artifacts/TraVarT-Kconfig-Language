@@ -61,7 +61,7 @@ public final class KconfigUnmetDependencies {
 		for (KconfigNode node : graph.nodes().values()) {
 			Formula self = f.variable(node.getName());
 			if (node instanceof KconfigModuleNode module) {
-				solver.add(f.implication(self, f.and(f.variable(module.getSymbol().getName()), f.variable(KconfigModules.MODULES))));
+				solver.add(f.implication(self, f.and(f.variable(module.getSymbol().getName()), KconfigModules.modules(graph, f))));
 				continue;
 			}
 			if (node instanceof KconfigBooleanChoice choice) {

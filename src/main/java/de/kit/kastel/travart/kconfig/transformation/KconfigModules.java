@@ -76,8 +76,10 @@ import de.vill.model.constraint.ParenthesisConstraint;
  */
 public final class KconfigModules {
 
-	/** The symbol that allows the value <code>m</code>. */
-	public static final String MODULES = "MODULES";
+	/** The symbol that allows the value <code>m</code>, if no symbol has the line <code>modules</code>. */
+	private static final String MODULES = "MODULES";
+	/** Stores the line <code>modules</code>. */
+	public static final String OPTION_ATTRIBUTE = "modules";
 	/** Marks the additional features. */
 	public static final String ATTRIBUTE = "module";
 
@@ -144,7 +146,20 @@ public final class KconfigModules {
 
 	/** Returns whether a symbol can have the value <code>m</code> in this file. */
 	public static boolean isAllowed(final KconfigGraph graph) {
-		return graph.nodes().get(MODULES) instanceof KconfigBooleanNode;
+		return findModules(graph).isPresent();
+	}
+
+	/** Returns the name of the symbol that allows the value <code>m</code>. */
+	public static Optional<String> findModules(final KconfigGraph graph) {
+		return graph.nodes().values().stream()
+				.filter(n -> n instanceof KconfigBooleanNode symbol && symbol.getModulesOption() != null)
+				.map(KconfigNode::getName).findFirst()
+				.or(() -> graph.nodes().get(MODULES) instanceof KconfigBooleanNode ? Optional.of(MODULES) : Optional.empty());
+	}
+
+	/** Returns when the value <code>m</code> is allowed. */
+	public static Formula modules(final KconfigGraph graph, final FormulaFactory f) {
+		return findModules(graph).<Formula>map(f::variable).orElse(f.falsum());
 	}
 
 	private static Formula selectAt(Formula selects, KconfigGraph graph) {
@@ -208,7 +223,7 @@ public final class KconfigModules {
 		FormulaFactory f = name.factory();
 		if (KconfigExpressions.MODULE.equals(name.name())) {
 			// Kconfig replaces "m" by "m && MODULES" in a condition
-			return level == Level.MODULE && isAllowed(graph) ? f.variable(MODULES) : f.falsum();
+			return level == Level.MODULE ? modules(graph, f) : f.falsum();
 		}
 		Optional<KconfigComparison> comparison = KconfigComparison.of(name);
 		if (comparison.isPresent()) {
@@ -267,7 +282,7 @@ public final class KconfigModules {
 			Formula value = at(level, KconfigPromptConditions.resolve(option.value(), graph, f), graph);
 			if (option.isModule()) {
 				// Without modules, Kconfig uses y instead
-				value = level == Level.MODULE || !isAllowed(graph) ? f.verum() : f.literal(MODULES, false);
+				value = level == Level.MODULE ? f.verum() : modules(graph, f).negate();
 			}
 			result = f.or(result, f.and(noneBefore, at(level, condition, graph), value));
 			noneBefore = f.and(noneBefore, f.not(at(Level.MODULE, condition, graph)));
@@ -310,7 +325,7 @@ public final class KconfigModules {
 			KconfigGraph original, FormulaFactory f) {
 		List<Formula> symbols = choice.getContents().stream().map(s -> (Formula) f.variable(s.getName())).toList();
 		if (!choice.isOptional()) {
-			add(fm, f.or(f.variable(MODULES), f.literal(choice.getName(), false), f.or(symbols)));
+			add(fm, f.or(modules(graph, f), f.literal(choice.getName(), false), f.or(symbols)));
 		}
 		Formula canBeYes = f.and(f.and(limits(choice, graph, original, f)),
 				at(Level.YES, KconfigPromptConditions.readOriginal(choice, graph, f), graph));
@@ -327,7 +342,7 @@ public final class KconfigModules {
 		KconfigTristateNode symbol = module.getSymbol();
 		Variable isModule = f.variable(module.getName());
 		Variable self = f.variable(symbol.getName());
-		add(fm, f.implication(isModule, f.variable(MODULES)));
+		add(fm, f.implication(isModule, modules(graph, f)));
 
 		// The symbol cannot have a higher value than its conditions
 		List<Formula> limits = limits(symbol, graph, original, f);

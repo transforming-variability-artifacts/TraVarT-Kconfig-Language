@@ -29,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
@@ -256,6 +257,21 @@ class KconfigModuleTest {
 		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
 		FeatureModel model = toUvl(kconfig, strategy);
 		assertNotNull(TraVarTUtils.getFeature(model, "A_MODULE_"));
+		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
+	}
+
+	/** The symbol can have another name if it has one of these lines. A symbol with the name MODULES has no meaning then. */
+	@ParameterizedTest
+	@ValueSource(strings = { "modules", "option modules" })
+	void anotherSymbolAllowsModules(String option) throws Exception {
+		String kconfig = "config LOADABLE\n\tbool \"Loadable\"\n\t" + option
+				+ "\n\nconfig MODULES\n\tbool \"Other\"\n\nconfig A\n\ttristate \"A\"\n\tdepends on m\n";
+		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
+		FeatureModel model = toUvl(kconfig, strategy);
+		assertEquals(option, TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(model, "LOADABLE"), "modules"));
+		assertEquals("nnn nyn ynm ynn yym yyn", configurations(model, List.of("LOADABLE", "MODULES", "A")));
+		assertEquals("nnn nyn ynm ynn yym yyn", configurations(toUvl(kconfig, new KconfigModelOneWayTransformer()),
+				List.of("LOADABLE", "MODULES", "A")));
 		assertEquals(lines(kconfig), lines(new KconfigModelSerializer().serialize(strategy.transform(model))));
 	}
 

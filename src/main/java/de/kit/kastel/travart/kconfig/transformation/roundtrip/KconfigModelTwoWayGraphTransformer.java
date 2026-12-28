@@ -228,6 +228,9 @@ public class KconfigModelTwoWayGraphTransformer {
 			// Only stores the type, KconfigModules adds a feature for the value m
 			TraVarTUtils.addAttribute(feature, TRISTATE_ATTRIBUTE_NAME, false);
 		}
+		if (node instanceof KconfigBooleanNode symbol && symbol.getModulesOption() != null) {
+			TraVarTUtils.addAttribute(feature, KconfigModules.OPTION_ATTRIBUTE, symbol.getModulesOption());
+		}
 		if (isModuleAllowed && node instanceof KconfigTristateChoice choice) {
 			// The group does not show this, because all symbols can be n
 			TraVarTUtils.addAttribute(feature, OPTIONAL_ATTRIBUTE, choice.isOptional());
@@ -510,6 +513,10 @@ public class KconfigModelTwoWayGraphTransformer {
 			KconfigPrompts.addToNode(current, node);
 			node.setDefaults(KconfigDefaults.fromFeature(current));
 			node.setImplied(KconfigDefaults.impliedFromFeature(current));
+			if (node instanceof KconfigBooleanNode symbol
+					&& TraVarTUtils.getAttributeValue(current, KconfigModules.OPTION_ATTRIBUTE) instanceof String option) {
+				symbol.setModulesOption(option);
+			}
 		}
 		// Hidden only because of a missing prompt? Otherwise it had `depends on $false`
 		boolean promptMissing = KconfigPrompts.canHavePrompt(node) && node.getPrompt() == null;

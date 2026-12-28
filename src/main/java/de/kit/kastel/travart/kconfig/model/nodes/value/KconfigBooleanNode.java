@@ -18,8 +18,23 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 public class KconfigBooleanNode extends KconfigValueNode<Boolean> {
 
+	/** The line <code>modules</code>, or <code>option modules</code> before Linux 5.14. */
+	private String modulesOption;
+
 	public KconfigBooleanNode(String nodeName, KconfigMenuNode enclosingNode) {
 		super(nodeName, enclosingNode);
+	}
+
+	/**
+	 * Returns the line that marks this symbol as the one that allows the value
+	 * <code>m</code>, or null.
+	 */
+	public String getModulesOption() {
+		return modulesOption;
+	}
+
+	public void setModulesOption(final String modulesOption) {
+		this.modulesOption = modulesOption;
 	}
 
 	@Override

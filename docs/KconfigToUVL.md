@@ -40,7 +40,7 @@ The rules for the transformation are the following:
 > ## Rule 2.1.3: Tristate Symbol
 > Let $s$ be a tristate symbol.\
 > Then rule 2.1.2 is applied, and the feature also gets the attribute `active`, so that the way back knows the type.\
-> Kconfig only allows the value `m` when the symbol `MODULES` is selected. If the file defines `MODULES`, an optional feature `s_MODULE` with the attribute `module` is created below $s$. Linux uses the same name in its C code. The values are:
+> Kconfig only allows the value `m` when the symbol `MODULES` is selected. A symbol with another name can have this meaning too, when it has the line `modules` (before Linux 5.14: `option modules`). The line is stored in the attribute `modules`. In all rules, `MODULES` stands for this symbol then. If the file defines `MODULES`, an optional feature `s_MODULE` with the attribute `module` is created below $s$. Linux uses the same name in its C code. The values are:
 >
 > |Value of $s$|Feature $s$|Feature `s_MODULE`|
 > |-|-|-|
@@ -764,6 +764,7 @@ The rules for the transformation are the following:
 > |`visible`|condition of the prompt|
 > |`visibleIf`|`visible if` of a menu|
 > |`imply`|`imply` lines|
+> |`modules`|`modules` or `option modules`|
 > |`default`|one `default` line for each value|
 > |`range`|one `range` line for each value|
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
@@ -792,7 +793,6 @@ Lost without a message:
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support
 - A choice, or a symbol of a choice, that is defined more than once (rule 2.1.9)
-- `option modules`
 
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect
