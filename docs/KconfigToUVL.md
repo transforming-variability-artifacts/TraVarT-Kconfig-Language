@@ -317,6 +317,8 @@ The rules for the transformation are the following:
 >     !B => (A <=> (B | C) & C)
 > ```
 > ROUNDTRIP writes the merged definition.
+>
+> When one of the definitions is in a choice, $s$ stays a symbol of this choice, as in Kconfig. The conditions around the choice are not a part of $Y_i$ then. Its other definitions have a `depends on` and `select`, but their `default` lines have no effect, and a prompt outside of the choice is an error in the file. Both are reported with a warning, and the prompt is left out.
 
 > ## Rule 2.2.1: Dependency on one Bool Symbol
 > Let $s$ be a symbol, choice or menu that is not inside of a menu or choice.\
@@ -792,7 +794,7 @@ Lost without a message:
 
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support
-- A choice, or a symbol of a choice, that is defined more than once (rule 2.1.9)
+- A choice that is defined more than once, and a symbol that belongs to more than one choice (rule 2.1.9)
 
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect

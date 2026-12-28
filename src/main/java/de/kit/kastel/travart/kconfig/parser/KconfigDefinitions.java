@@ -53,7 +53,20 @@ final class KconfigDefinitions {
 	private record Definition(CommonTree symbol, List<CommonTree> around, boolean isBelowOther) {
 
 		private boolean isPartOfChoice() {
-			return !isBelowOther && around.stream().anyMatch(KconfigDefinitions::isChoice);
+			return choice() != null;
+		}
+
+		/** The choice that contains the symbol, or null. */
+		private CommonTree choice() {
+			return isBelowOther ? null : around.stream().filter(KconfigDefinitions::isChoice).findFirst().orElse(null);
+		}
+
+		/**
+		 * Returns the menus, blocks and conditions that are only valid for this
+		 * definition. The ones around a choice are also valid for its symbols.
+		 */
+		private List<CommonTree> aroundWithout(int numberOfCommon) {
+			return around.subList(isPartOfChoice() ? around.indexOf(choice()) + 1 : numberOfCommon, around.size());
 		}
 	}
 
@@ -111,12 +124,12 @@ final class KconfigDefinitions {
 	}
 
 	private void merge(String name, List<Definition> all) {
-		if (all.stream().anyMatch(Definition::isPartOfChoice)) {
-			throw new IllegalStateException(
-					name + " is defined more than once. This is not supported for the symbols of a choice");
-		}
 		int numberOfCommon = countCommon(all);
 		CommonTree merged = KconfigExpressions.parseSymbol(createText(name, all, numberOfCommon));
+		if (all.stream().anyMatch(Definition::isPartOfChoice)) {
+			mergeInChoice(name, all, merged);
+			return;
+		}
 		// It is placed where the first definition is, but only inside of the common menus and blocks
 		List<CommonTree> aroundFirst = all.getFirst().around;
 		CommonTree position = aroundFirst.size() == numberOfCommon ? all.getFirst().symbol
@@ -133,6 +146,28 @@ final class KconfigDefinitions {
 		parent.freshenParentAndChildIndexes();
 		all.stream().skip(1).forEach(d -> remove(d.symbol));
 		LOGGER.info("The {} definitions of {} are merged into one", all.size(), name);
+	}
+
+	/** The symbol stays in the choice, also if it has other definitions outside. */
+	private static void mergeInChoice(String name, List<Definition> all, CommonTree merged) {
+		List<Definition> parts = all.stream().filter(Definition::isPartOfChoice).toList();
+		if (parts.stream().anyMatch(d -> d.choice() != parts.getFirst().choice())) {
+			throw new IllegalStateException(name + " is defined in more than one choice. This is not supported");
+		}
+		if (all.stream().filter(d -> !d.isPartOfChoice()).anyMatch(d -> hasOption(d.symbol, LKCParser.DEFAULT))) {
+			LOGGER.warn("{} is a symbol of a choice. As in Kconfig, the default values of its other definitions have no effect",
+					name);
+		}
+		CommonTree position = parts.getFirst().symbol;
+		all.stream().filter(d -> d.symbol != position).forEach(d -> remove(d.symbol));
+		int index = position.getChildIndex();
+		position.getParent().replaceChildren(index, index, merged);
+		position.getParent().freshenParentAndChildIndexes();
+		LOGGER.info("The {} definitions of {} are merged into one", all.size(), name);
+	}
+
+	private static boolean hasOption(CommonTree symbol, int type) {
+		return childrenOf(symbol).stream().anyMatch(o -> o.getType() == type);
 	}
 
 	/** Counts the menus and blocks that contain all definitions. A choice is left out, see {@link Definition}. */
@@ -158,6 +193,7 @@ final class KconfigDefinitions {
 	/** Returns the merged definition in the syntax of Kconfig. */
 	private static String createText(String name, List<Definition> all, int numberOfCommon) {
 		List<String> conditions = all.stream().map(d -> conditionOf(d, numberOfCommon)).toList();
+		boolean isInChoice = all.stream().anyMatch(Definition::isPartOfChoice);
 		boolean isSameCondition = conditions.stream().distinct().count() == 1;
 		Set<String> prompts = new LinkedHashSet<>();
 		List<String> visible = new ArrayList<>();
@@ -182,7 +218,10 @@ final class KconfigDefinitions {
 				default -> prompt = hasPrompt(option) ? option : prompt;
 				}
 			}
-			if (prompt != null) {
+			if (prompt != null && isInChoice && !all.get(i).isPartOfChoice()) {
+				LOGGER.warn("Error in the Kconfig file: {} is a symbol of a choice, but it has a prompt outside of it. "
+						+ "This prompt is ignored", name);
+			} else if (prompt != null) {
 				prompts.add(KconfigExpressions.conditionToText(prompt.getChild(0)));
 				visible.add(and(and(KconfigExpressions.readConditionText(prompt), visibleIf(all.get(i), numberOfCommon)),
 						condition));
@@ -237,7 +276,7 @@ final class KconfigDefinitions {
 	/** The own <code>depends on</code> lines and the conditions of all menus and blocks that are not common. */
 	private static String conditionOf(Definition definition, int numberOfCommon) {
 		String result = NO_CONDITION;
-		for (CommonTree around : definition.around.subList(numberOfCommon, definition.around.size())) {
+		for (CommonTree around : definition.aroundWithout(numberOfCommon)) {
 			String condition = switch (around.getType()) {
 			case LKCParser.IF -> KconfigExpressions.conditionToText(around.getChild(0));
 			// The symbol depends on another one of the choice, this already contains the conditions of the choice
@@ -251,7 +290,7 @@ final class KconfigDefinitions {
 
 	/** The <code>visible if</code> lines of all menus that are not common. */
 	private static String visibleIf(Definition definition, int numberOfCommon) {
-		return definition.around.subList(numberOfCommon, definition.around.size()).stream()
+		return definition.aroundWithout(numberOfCommon).stream()
 				.filter(a -> a.getType() == LKCParser.MENU).flatMap(m -> TreeProcessor.visibleIf(m).stream())
 				.reduce(NO_CONDITION, KconfigDefinitions::and);
 	}

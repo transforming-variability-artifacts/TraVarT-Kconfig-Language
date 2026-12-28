@@ -18,9 +18,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import de.kit.kastel.travart.kconfig.io.KconfigFormat;
@@ -212,9 +215,39 @@ class KconfigDefinitionTest {
 						+ "config A\n\tbool\n\tdefault y\n\tdepends on B\n");
 	}
 
+	private static Stream<Arguments> symbolsOfAChoice() {
+		return Stream.of(
+				Arguments.of("config A\n\ttristate \"A\"\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\tbool \"B\"\n\nconfig C\n\tbool \"C\"\n\nendchoice\n\nconfig B\n\tbool\n\tdefault y",
+						"nnny nnyn nyny nyyn ymny ymyn ynny ynyn yyny yyyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\tbool \"B\"\n\tdepends on A\n\nconfig C\n\tbool \"C\"\n\nendchoice\n\nconfig B\n\tbool\n\tdepends on MODULES",
+						"nnny nyny nyyn ymny ymyn ynny yyny yyyn"),
+				Arguments.of("config A\n\ttristate \"A\"\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\tbool \"B\" if A\n\nconfig C\n\tbool \"C\"\n\nif !A\n\nconfig B\n\tbool \"B\"\n\nendif\n\nendchoice",
+						"nnny nnyn nyny nyyn ymny ymyn ynny ynyn yyny yyyn"),
+				Arguments.of("choice\n\tprompt \"Choice\"\n\nconfig B\n\tbool \"B\"\n\nconfig C\n\tbool \"C\"\n\nendchoice\n\nconfig A\n\tbool\n\nif MODULES\n\nconfig B\n\tbool\n\tselect A\n\nendif",
+						"nnny nnyn ynny yyyn"),
+				Arguments.of("config B\n\tbool\n\tdefault y\n\nif MODULES\n\nchoice\n\tprompt \"Choice\"\n\nconfig B\n\tbool \"B\"\n\nconfig C\n\tbool \"C\"\n\nendchoice\n\nendif",
+						"nnn yny yyn"));
+	}
+
+	/** The configurations were created with kconfiglib, see {@link KconfigModuleTest}. An example is H83007 in Linux. */
+	@ParameterizedTest
+	@MethodSource("symbolsOfAChoice")
+	void symbolOfAChoice(String file, String expected) throws Exception {
+		KconfigModuleTest.assertConfigurations(expected, file);
+	}
+
+	@Test
+	void mergedSymbolStaysInTheChoice() throws Exception {
+		String choice = "choice\n\tprompt \"CH\"\n\nconfig A\n\tbool \"A\"\n%s\nconfig X\n\tbool \"X\"\n\nendchoice\n\nconfig B\n\tbool \"B\"\n\n";
+		assertMerged(choice.formatted("\tdefault y if B\n"),
+				choice.formatted("") + "config A\n\tbool\n\tdefault y\n\tdepends on B\n");
+		// A second prompt outside is an error in the file
+		assertMerged(choice.formatted(""), choice.formatted("") + "if B\n\nconfig A\n\tbool \"Other\"\n\nendif\n");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {
-			"choice\n\tprompt \"CH\"\n\nconfig A\n\tbool \"A\"\n\nendchoice\n\nconfig A\n\tdefault y\n",
+			"choice\n\tprompt \"1\"\n\nconfig A\n\tbool \"A\"\n\nendchoice\n\nchoice\n\tprompt \"2\"\n\nconfig A\n\tbool \"A\"\n\nendchoice\n",
 			"choice A\n\tbool \"A\"\n\nconfig X\n\tbool \"X\"\n\nendchoice\n\nchoice A\n\tbool \"A\"\n\nconfig Y\n\tbool \"Y\"\n\nendchoice\n",
 			"config A\n\tbool \"A\"\n\nconfig A\n\tint \"A\"\n" })
 	void unsupportedDefinitionsAreAnError(String kconfig) {
