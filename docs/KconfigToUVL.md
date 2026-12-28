@@ -666,6 +666,7 @@ The rules for the transformation are the following:
 >
 > A number or text can have no value (rule 2.1.8). In Kconfig, this is the same as an empty text, which comes before every other value. Therefore, the constraint also checks if the feature is there.\
 > For a symbol that is not defined, Kconfig compares its name as a text. So `X!=n` is always true, although $X$ alone counts as `n`. Compared with a number, `n`, `m` and `y` are the numbers 0, 1 and 2.\
+> A number has no value when the user does not see it and no default applies. If it has a `range` without `0`, Kconfig still compares the limit that is nearest to `0`. So this case is added when it changes the result: with `range 5 9` and the prompt `"N" if A`, `N>4` becomes $N \& N > 4 \\| !N \& !A$.\
 > On the way back, comparisons with numbers, texts and tristate symbols are written again. The others are written without a comparison, e.g., `depends on X` instead of `depends on X=y`.\
 > E.g., the Kconfig file:
 > ```kconfig
@@ -799,5 +800,4 @@ Stops with an error:
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect
 - `menuconfig` is treated like `config`
-- A number without a value (the user does not see it, and no default applies) still has the lower limit of its `range` when it is compared in Kconfig. In UVL, it is not there
 - When a condition of `dependsOn` or `select` is always or never met, there is no constraint for it. So the way back always writes it

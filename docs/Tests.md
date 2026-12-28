@@ -13,6 +13,7 @@
 |`KconfigModuleTest`|The values `n`, `m` and `y` of tristate symbols, compared with `kconfiglib`|
 |`KconfigVisibleIfTest`|Menus with `visible if`, compared with `kconfiglib`|
 |`KconfigImplyTest`|Symbols with `imply`, compared with `kconfiglib`|
+|`KconfigEmptyNumberTest`|Comparisons with a number that has no value|
 |`KconfigSourceTest`|Files that include other files with `source`|
 |`KconfigDefinitionTest`|Symbols that are defined more than once|
 |`KconfigUnmetDependencyTest`|`select` that ignores a `depends on`: when it is reported, and that UVL does not allow it|

@@ -163,6 +163,22 @@ public record KconfigComparison(String left, String operator, String right, bool
 		return f.constant(left.equals(right));
 	}
 
+	/** Returns the same comparison with the sides swapped, for example <code>5&gt;N</code> for <code>N&lt;5</code>. */
+	public KconfigComparison mirror() {
+		return new KconfigComparison(right, mirrored(), left, false);
+	}
+
+	/** Compares two numbers with this operator. */
+	public boolean isMet(final int first, final int second) {
+		return switch (operator) {
+		case "<" -> first < second;
+		case "<=" -> first <= second;
+		case ">" -> first > second;
+		case ">=" -> first >= second;
+		default -> first == second;
+		};
+	}
+
 	private Formula resolveSelectable(KconfigNode first, KconfigNode second, FormulaFactory f) {
 		if (!EQUAL.equals(operator)) {
 			throw notSupported("bool and tristate symbols");

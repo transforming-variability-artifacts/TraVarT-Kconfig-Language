@@ -132,6 +132,7 @@ public final class KconfigModules {
 		} else if (graph.nodes().values().stream().anyMatch(KconfigTristateNode.class::isInstance)) {
 			LOGGER.warn("The file does not define the symbol {}. As in Kconfig, its tristate symbols cannot be m", MODULES);
 		}
+		KconfigEmptyNumbers.addTo(new KconfigGraph(nodes, graph.dependencies()));
 		ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();
 		KconfigGraph result = new KconfigGraph(nodes, dependencies);
 		graph.dependencies().keySet().forEach(node -> graph.dependencies().get(node).forEach(d -> {
@@ -210,7 +211,8 @@ public final class KconfigModules {
 	}
 
 	private static boolean canBeModule(Variable name, KconfigGraph graph) {
-		return usesValue(name, graph) || isModule(name.name(), graph, name.factory()).type() != FType.FALSE;
+		return usesValue(name, graph) || KconfigComparison.of(name).filter(c -> KconfigEmptyNumbers.isNeeded(c, graph)).isPresent()
+				|| isModule(name.name(), graph, name.factory()).type() != FType.FALSE;
 	}
 
 	/** Checks for the constant <code>m</code> and comparisons with tristate symbols. */
@@ -228,7 +230,8 @@ public final class KconfigModules {
 		Optional<KconfigComparison> comparison = KconfigComparison.of(name);
 		if (comparison.isPresent()) {
 			// The result is never m
-			return isEqual(comparison.get(), graph, f);
+			return comparison.get().isTristate(graph) ? isEqual(comparison.get(), graph, f)
+					: KconfigEmptyNumbers.compare(comparison.get(), graph, f);
 		}
 		if (level == Level.YES && isAllowed(graph) && graph.nodes().get(name.name()) instanceof KconfigTristateChoice choice) {
 			return f.or(choice.getContents().stream().map(s -> symbolAt(level, f.variable(s.getName()), graph)).toList());
