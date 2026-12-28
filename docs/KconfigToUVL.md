@@ -9,7 +9,7 @@ A user selects symbols, but not menus and choices: they are there exactly if the
 The rules for the transformation are the following:
 
 > ## Rule 2.1.1: Root
-> A feature with the name `Kconfig` is always created and used as the root of the feature model.\
+> A feature with the name `Kconfig-Root` is always created and used as the root of the feature model. No symbol can have this name, because Kconfig does not allow the character `-`. UVL needs quotes for it.\
 > Its attributes store the name and the file of the Kconfig model for the way back, and the title of the file: `mainmenu "Router"` becomes `mainmenu 'Router'`. When there are several titles, the last one is used, as in Kconfig. These attributes are left out in the following examples.
 
 > ## Rule 2.1.2: Bool Symbol
@@ -30,7 +30,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             A {prompt 'Networking support'}
 >             B {default 'y if A; n', prompt 'Debug messages'}
@@ -60,7 +60,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             MODULES {prompt 'Modules'}
 >             T {active false, prompt 'T'}
@@ -85,7 +85,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         mandatory
 >             Network {abstract true}
 >                 optional
@@ -128,7 +128,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         mandatory
 >             CH {abstract true, prompt 'CH'}
 >                 alternative
@@ -168,7 +168,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             MODULES {prompt 'Modules'}
 >         mandatory
@@ -216,7 +216,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         mandatory
 >             "Linux 2_6" {abstract true, prompt 'Linux 2.6'}
 >                 mandatory
@@ -256,7 +256,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             NET {prompt 'Network'}
 >                 mandatory
@@ -307,7 +307,7 @@ The rules for the transformation are the following:
 > ```
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             B {prompt 'B'}
 >             C {prompt 'C'}
@@ -340,7 +340,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             B {prompt 'B'}
 >                 optional
@@ -365,7 +365,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             A {prompt 'A'}
 >             B {prompt 'B'}
@@ -401,7 +401,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             A {prompt 'A'}
 >             B {hasSelectDep 0, prompt 'B'}
@@ -444,7 +444,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             B {prompt 'B'}
 >             C {prompt 'C'}
@@ -481,7 +481,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             B {hasSelectDep 0, prompt 'B'}
 >             C {prompt 'C'}
@@ -517,7 +517,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             B {prompt 'B'}
 >             C {prompt 'C'}
@@ -552,7 +552,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         mandatory
 >             CH {abstract true, prompt 'CH'}
 >                 alternative
@@ -588,7 +588,7 @@ The rules for the transformation are the following:
 > is transformed with ONEWAY to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             X {prompt 'X'}
 >                 optional
@@ -623,7 +623,7 @@ The rules for the transformation are the following:
 > is transformed with ONEWAY to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             X {prompt 'X'}
 >                 optional
@@ -635,7 +635,7 @@ The rules for the transformation are the following:
 > and with ROUNDTRIP to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             A {undefinedSelect 'BAR', prompt 'A'}
 >             B {prompt 'B'}
@@ -683,7 +683,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             NET {prompt 'Network'}
 >             SECURE {prompt 'Secure connection'}
@@ -726,7 +726,7 @@ The rules for the transformation are the following:
 > is transformed to:
 > ```uvl
 > features
->     Kconfig
+>     "Kconfig-Root"
 >         optional
 >             MODULES {prompt 'Modules'}
 >             A {active false, prompt 'A'}
@@ -750,7 +750,7 @@ The rules for the transformation are the following:
 >
 > |Feature|Kconfig|
 > |  --------  |  -------  |
-> |`Kconfig` as root|nothing, but its attribute `mainmenu` is written as the first line|
+> |`Kconfig-Root` as root (in UVL files from older versions: `Kconfig` with the attribute `name`)|nothing, but its attribute `mainmenu` is written as the first line|
 > |with an alternative group|bool choice|
 > |with the group cardinality `[0..1]`|bool choice with `optional`|
 > |with an or group that contains at least one tristate feature|tristate choice|

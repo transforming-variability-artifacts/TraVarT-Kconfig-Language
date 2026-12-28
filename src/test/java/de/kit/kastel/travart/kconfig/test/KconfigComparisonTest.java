@@ -139,7 +139,7 @@ class KconfigComparisonTest {
 	void comparisonThatKconfigCannotExpressIsLeftOut() throws Exception {
 		FeatureModel model = new UVLDeserializer().deserialize("""
 				features
-					Kconfig
+					"Kconfig-Root"
 						mandatory
 							Integer N {prompt 'N'}
 							Integer M {prompt 'M'}

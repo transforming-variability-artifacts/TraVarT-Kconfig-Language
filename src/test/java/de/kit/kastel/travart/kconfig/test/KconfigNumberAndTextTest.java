@@ -187,13 +187,13 @@ class KconfigNumberAndTextTest {
 		String lines = "\trange 5 11 if B\n\trange 1 3\n\tdefault 1 if B\n\tdefault 2\n";
 		String back = oneWay("config B\n\tbool \"B\"\n\nconfig N\n\tint\n" + lines + "\nconfig X\n\tbool \"X\"\n\tdepends on N=5\n");
 		assertTrue(back.contains("config N\n\tint\n" + lines), back);
-		assertTrue(back.contains("config B\n\tbool \"B\"\n\tdepends on Kconfig\n\n"), back);
+		assertTrue(back.contains("config B\n\tbool \"B\"\n\tdepends on Kconfig_Root\n\n"), back);
 	}
 
 	@Test
 	void oneWayReadsPromptConditionsWithNumbers() throws Exception {
 		String back = oneWay("config N\n\tint \"N\"\n\tdefault 3\n\nconfig X\n\tbool \"X\" if N<5\n\tdefault y\n");
-		assertTrue(back.contains("config X\n\tbool \"X\" if N<5\n\tdefault y\n\tdepends on Kconfig\n\n"), back);
+		assertTrue(back.contains("config X\n\tbool \"X\" if N<5\n\tdefault y\n\tdepends on Kconfig_Root\n\n"), back);
 	}
 
 	@Test

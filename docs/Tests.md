@@ -4,6 +4,7 @@
 |--------|-------|
 |`KconfigSyntaxTest`|Reading and writing Kconfig syntax|
 |`KconfigLoopTest`|Files in which only menus or choices depend on each other are written, real dependency loops are an error|
+|`KconfigRootTest`|The name of our root feature, also when a symbol is called `Kconfig`|
 |`KconfigMainMenuTest`|The title of the file (`mainmenu`), and the way back|
 |`KconfigPromptTest`|Prompts and `select` on the way to UVL and back, also through a UVL file|
 |`KconfigChoiceTest`|When a choice or menu is there, whether it can be empty and which symbols belong to it, with the exact number of configurations|

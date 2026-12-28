@@ -87,7 +87,7 @@ class KconfigChoiceNameTest {
 				// The same text twice, and texts that are also the name of a symbol or of the root
 				choice("prompt \"P\"", AB) + choice("prompt \"P\"\ndepends on X", CD),
 				choice("prompt \"P\"", AB) + "menu \"P\"\n\tdepends on X\n\n" + CD + "endmenu\n",
-				choice("prompt \"X\"", AB), choice("prompt \"C\"", AB) + CD, choice("prompt \"Kconfig\"", AB),
+				choice("prompt \"X\"", AB), choice("prompt \"C\"", AB) + CD, choice("prompt \"Kconfig-Root\"", AB),
 				choice("prompt \"U\"", AB) + "config C\n\tbool \"C\"\n\tdepends on U || X\n",
 				// Two menus with the same text but different conditions
 				"menu \"M\"\n\tdepends on X\n\n" + AB + "endmenu\n\nmenu \"M\"\n\tdepends on !X\n\n" + CD + "endmenu\n",
@@ -126,7 +126,7 @@ class KconfigChoiceNameTest {
 
 	/** The names must not depend on the order in the file. */
 	@ParameterizedTest
-	@CsvSource({ "Memory policy, Memory policy", "X, X_2", "Kconfig, Kconfig_2", "Linux 2.6, Linux 2_6" })
+	@CsvSource({ "Memory policy, Memory policy", "X, X_2", "Kconfig, Kconfig", "Kconfig-Root, Kconfig-Root_2", "Linux 2.6, Linux 2_6" })
 	void featureHasThePromptAsName(String prompt, String name) throws Exception {
 		FeatureModel model = toUvl(choice("prompt \"" + prompt + "\"", AB) + X, new KconfigModelRoundtripTransformer());
 		assertEquals(name, TraVarTUtils.getFeature(model, "A").getParentFeature().getFeatureName());

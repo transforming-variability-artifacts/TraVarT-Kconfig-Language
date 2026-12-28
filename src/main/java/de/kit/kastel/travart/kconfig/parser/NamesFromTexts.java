@@ -19,20 +19,19 @@ import java.util.regex.Pattern;
 
 import org.antlr.runtime.tree.Tree;
 
+import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWayGraphTransformer;
+
 /**
  * Menus have no name in Kconfig, and most choices do not have one either. They
  * get their text as name.
  */
 final class NamesFromTexts {
 
-	/** The name of the root feature. */
-	private static final String ROOT = "Kconfig";
-
 	/** UVL does not allow these characters in a name. */
 	private static final Pattern INVALID_CHARACTER = Pattern.compile("[\".\r\n]");
 	private static final String REPLACEMENT = "_";
 
-	private final Set<String> used = new HashSet<>(Set.of(ROOT));
+	private final Set<String> used = new HashSet<>(Set.of(KconfigModelTwoWayGraphTransformer.ROOT_NODE_NAME));
 
 	/** @param file the syntax tree of the file, because a symbol can be defined after the menu or choice */
 	NamesFromTexts(final Tree file) {

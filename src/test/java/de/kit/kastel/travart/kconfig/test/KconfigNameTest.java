@@ -134,7 +134,7 @@ class KconfigNameTest {
 	void roundTripChangesSymbolsButNotMenus() throws Exception {
 		String kconfig = write(read("""
 				features
-					Kconfig
+					"Kconfig-Root"
 						mandatory
 							"Bus options (PCI)" {abstract true}
 								optional

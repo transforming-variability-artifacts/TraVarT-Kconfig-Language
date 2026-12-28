@@ -80,7 +80,14 @@ public class KconfigModelTwoWayGraphTransformer {
 	private static final String NAMED_ATTRIBUTE = "named";
 
 	private static final String MAIN_MENU_ATTRIBUTE = "mainmenu";
-	private static final String ROOT_NODE_NAME = "Kconfig";
+	private static final String MODEL_NAME_ATTRIBUTE = "name";
+	/**
+	 * The name of the root feature. Kconfig does not allow the character - in the name
+	 * of a symbol, so no symbol can have the same name.
+	 */
+	public static final String ROOT_NODE_NAME = "Kconfig-Root";
+	/** The name of the root in UVL files from older versions. */
+	private static final String OLD_ROOT_NODE_NAME = "Kconfig";
 	
 	private static final Set<GroupType> CHOICE_GROUPS = EnumSet.of(GroupType.ALTERNATIVE, GroupType.OR,
 			GroupType.GROUP_CARDINALITY);
@@ -114,7 +121,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		FeatureModel fm = factory.create();
 		// Create the root node
 		Feature root = factory.createFeature(ROOT_NODE_NAME);
-		TraVarTUtils.addAttribute(root, "name", model.getName());
+		TraVarTUtils.addAttribute(root, MODEL_NAME_ATTRIBUTE, model.getName());
 		// These might be set to null if working with an in-place roundtrip transformation, etc.
 		// FIXME Find less smelly solution to prevent crashes due to null attributes
 		if (Objects.nonNull(model.getSourceFile())) {
@@ -197,6 +204,15 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		KconfigModules.addTo(fm, graph, original);
 		return fm;
+	}
+
+	/** Whether the feature is the root that was added on the way to UVL. It is not in the Kconfig file. */
+	private static boolean isAddedRoot(Feature feature) {
+		if (feature.getParentGroup() != null) {
+			return false;
+		}
+		return ROOT_NODE_NAME.equals(feature.getFeatureName()) || OLD_ROOT_NODE_NAME.equals(feature.getFeatureName())
+				&& TraVarTUtils.getAttributeValue(feature, MODEL_NAME_ATTRIBUTE) != null;
 	}
 
 	/**
@@ -369,7 +385,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		FormulaFactory f = KconfigExpressions.createFactory();
 		Feature root = model.getRootFeature();
 		String factoryId = (String) TraVarTUtils.getAttributeValue(root, "factoryId");
-		String modelName = (String) TraVarTUtils.getAttributeValue(root, "name");
+		String modelName = (String) TraVarTUtils.getAttributeValue(root, MODEL_NAME_ATTRIBUTE);
 		// Use self as factory if original factory unknown
 		factoryId = Objects.nonNull(factoryId) ? factoryId : KconfigModelTwoWayGraphTransformer.class.getCanonicalName();
 		modelName = Objects.nonNull(modelName) ? modelName : "Kconfig";
@@ -465,7 +481,7 @@ public class KconfigModelTwoWayGraphTransformer {
 			throws NotSupportedVariabilityTypeException {
 		FormulaFactory f = KconfigExpressions.createFactory();
 		KconfigNode node = null;
-		if (ROOT_NODE_NAME.equals(current.getFeatureName())) {
+		if (isAddedRoot(current)) {
 			for (Group group : current.getChildren()) {
 				for (Feature feat : group.getFeatures()) {
 					processFeature(feat, null, graph);
