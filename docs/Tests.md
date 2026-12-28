@@ -26,6 +26,7 @@
 |`UvlToKconfigSemanticsTest`|UVL to Kconfig keeps all valid configurations|
 |`UvlToKconfigRandomTest`|All configurations of 1,000 small random UVL models, and random configurations of 1,291 larger ones: Kconfig must allow the same|
 |`KconfigHiddenSymbolTest`|Symbols that the user cannot choose, conditions of prompts, default values, and the way back, with the exact number of configurations|
+|`KconfigConsoleTest`|Nothing is written to the console, and a condition that cannot be transformed is an error|
 |`KconfigParallelTest`|Transformations that run at the same time do not change each other|
 |`KconfigModelStatisticsTest`|Number of elements and constraints|
 |`KconfigTest`|106 Kconfig files of Linux 2.6.9 to UVL and back, and 1,291 UVL models to Kconfig|

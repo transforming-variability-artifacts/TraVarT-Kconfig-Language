@@ -138,9 +138,7 @@ public class KconfigModelTwoWayGraphTransformer {
 				.asMap().entrySet()) {
 			KconfigNode sourceNode = dependenciesPerNode.getKey();
 			if (Objects.isNull(sourceNode)) {
-				System.err.println("Dependency map for null node, check symbol with expression "
-			+ dependenciesPerNode.getValue().stream().findFirst().get().getLeft());
-				System.err.println("Transformer very likely to crash due to illegal state!");
+				throw new IllegalStateException("There are conditions without a symbol: " + dependenciesPerNode.getValue());
 			}
 			if (KconfigContainerRules.isDecidedByConditions(sourceNode)) {
 				KconfigContainerRules.moveBelowDependency(sourceNode, graph, fm);
@@ -161,7 +159,7 @@ public class KconfigModelTwoWayGraphTransformer {
 						impl = KconfigNumbersAndTexts.toConstraint(fImpl);
 						TraVarTUtils.addOwnConstraint(fm, impl);
 					} catch (Exception e) {
-						System.err.println("UVL constraint formula parser failed! Check " + sourceNode.getName());
+						LOGGER.error("The condition {} of {} cannot be written in UVL", dependency.getLeft(), sourceNode.getName());
 						throw e;
 					}
 					if (dependency.getRight()) {
@@ -175,11 +173,13 @@ public class KconfigModelTwoWayGraphTransformer {
 					assert !dependency.getLeft().evaluate(null);
 					TraVarTUtils.setHidden(TraVarTUtils.getFeature(fm, sourceNode.getName()), true);
 				} else {
-					for (KconfigNode targetNode : TreeProcessor.extractNodes(dependency.getLeft(), graph)) {
-						// If the dependency expression is an atomic formula, extractNodes should return only one node
-						assert TreeProcessor.extractNodes(dependency.getLeft(), graph).size() == 1;
-						TraVarTUtils.addOwnConstraints(fm, processRule(sourceNode, targetNode, fm));
+					Collection<KconfigNode> targetNodes = TreeProcessor.extractNodes(dependency.getLeft(), graph);
+					if (targetNodes.size() != 1) {
+						// Without the error, the condition would be lost
+						throw new IllegalStateException("The condition " + dependency.getLeft() + " of " + sourceNode.getName()
+								+ " cannot be transformed, because there is no such symbol in the model");
 					}
+					TraVarTUtils.addOwnConstraints(fm, processRule(sourceNode, targetNodes.iterator().next(), fm));
 				}
 			}
 		}
@@ -288,14 +288,10 @@ public class KconfigModelTwoWayGraphTransformer {
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		Feature sourceFeature = TraVarTUtils.getFeature(fm, source.getName());
 		Feature targetFeature = TraVarTUtils.getFeature(fm, target.getName());
-		// Quick and dirty debugging; somehow getFeatureMap and getFeature don't match...
-		System.out.println("Source feature name: " + source.getName() + " matched feature? " + Objects.nonNull(sourceFeature));
-		System.out.println("Target feature name: " + target.getName() + " matched feature? " + Objects.nonNull(targetFeature));
 		if (Objects.isNull(targetFeature) || Objects.isNull(sourceFeature)) {
-			System.err.println("Tried to process rule before processing source/target node?");
-			System.err.println("Cannot process dependency " + source.getName() + " -> " + target.getName());
-			LOGGER.warn("This might be caused by a bug with the feature map (assuming model definition is consistent)!");
-			return List.of();
+			// Without the error, the condition would be lost
+			throw new IllegalStateException("The condition " + target.getName() + " of " + source.getName()
+					+ " cannot be transformed, because one of them has no feature");
 		}
 		if (source instanceof KconfigTristateNode || source instanceof KconfigTristateChoice) {
 			// TODO Do not ignore menuconfig nodes

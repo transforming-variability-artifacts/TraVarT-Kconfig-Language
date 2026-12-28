@@ -449,10 +449,8 @@ public class TreeProcessor {
 		}
 		if (immediateEnclosure) {
 			if (Objects.isNull(enclosingNode)) {
-				System.err.println("Illegal state: immediateEnclosure is true but enclosingNode is null! Check " + nodeName);
+				throw new IllegalStateException("There is no menu or choice around the symbol " + nodeName);
 			}
-			// This call will NPE if enclosingNode is null
-			// TODO Rethrow as parse exception?
 			// A symbol without a type has no node
 			if (Objects.nonNull(cs)) {
 				enclosingNode.addContent(cs);

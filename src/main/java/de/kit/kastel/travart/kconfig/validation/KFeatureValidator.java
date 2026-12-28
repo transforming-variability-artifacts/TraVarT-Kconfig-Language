@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 
 // Normally I would prefer using Apache Commons, but only Guava provides a powerSet utility method
 import com.google.common.collect.Sets;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.sat4j.specs.TimeoutException;
 
 import de.ovgu.featureide.fm.core.analysis.cnf.formula.FeatureModelFormula;
@@ -25,6 +27,7 @@ import de.ovgu.featureide.fm.core.io.manager.FeatureModelManager;
 // TODO Ensure that this works with UVL models
 public class KFeatureValidator {
 
+    private static final Logger LOGGER = LogManager.getLogger();
     final private static String KLOCALIZER_ENABLE_SYMBOL_FLAG = "-D";
     final private static String KLOCALIZER_DISABLE_SYMBOL_FLAG = "-U";
     private static final String CONFIG_SYMBOL_PREFIX = "CONFIG_";
@@ -77,7 +80,7 @@ public class KFeatureValidator {
             kextractProcess.destroy();
         } catch (IOException | InterruptedException e) {
             // kmax possibly not installed? Check if kmax and its helper tools are in PATH
-            e.printStackTrace();
+            LOGGER.error("kextract cannot be started", e);
         }
         invokeKExtract.directory(kconfigFile.getParent().toFile());
         /*
@@ -92,7 +95,7 @@ public class KFeatureValidator {
             kclauseProcess.destroy();
         } catch (IOException | InterruptedException e) {
             // kmax possibly not installed?
-            e.printStackTrace();
+            LOGGER.error("kclause cannot be started", e);
         }
         /*
          * Invoke kclause to generate SMT-LIB constraints corresponding to the
@@ -138,7 +141,7 @@ public class KFeatureValidator {
             solutions = cAnalyzer.getSolutions(Long.valueOf(cAnalyzer.number()).intValue()).stream()
                     .map(HashSet::new).collect(Collectors.toSet());
         } catch (TimeoutException exp) {
-            System.err.println("Too many possible solutions! This feature model cannot be verified automatically.");
+            LOGGER.warn("Too many possible solutions! This feature model cannot be verified automatically.");
             return false;
         }
         solutions.forEach(e -> e.removeAll(abstractFeatures));
@@ -165,7 +168,7 @@ public class KFeatureValidator {
                 satisfyProcess.destroy();
             } catch (IOException | InterruptedException e) {
                 // kmax possibly not installed?
-                e.printStackTrace();
+                LOGGER.error("klocalizer cannot be started", e);
             }
             if (solutions.stream().anyMatch(e -> e.equals(configuration))) {
                 /*
