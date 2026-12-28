@@ -42,6 +42,7 @@ public final class KconfigExpressions {
 	private static final String NO = "n";
 	/** The name of the variable for the constant <code>m</code>. */
 	public static final String MODULE = "m";
+	private static final String IF = " if ";
 
 	/** The symbol is switched on if the condition is met. */
 	public record Select(Variable symbol, Formula condition) {
@@ -304,6 +305,18 @@ public final class KconfigExpressions {
 		return parts(formula).stream()
 				.map(p -> p.type() == FType.LITERAL || p.type() == FType.NOT ? write(p) : "(" + write(p) + ")")
 				.collect(Collectors.joining(operator));
+	}
+
+	/** Returns the text of an <code>imply</code> line, for example <code>A if B</code>. */
+	static String implyToText(final CommonTree option) {
+		String condition = readConditionText(option);
+		return option.getChild(0).getText() + (condition == null ? "" : IF + condition);
+	}
+
+	/** Reads the symbol and the condition of an <code>imply</code> line. */
+	public static Select readImply(final String text, final FormulaFactory f) {
+		String[] parts = text.split(IF, 2);
+		return new Select(f.variable(parts[0]), parts.length == 1 ? f.verum() : readCondition(parts[1], f));
 	}
 
 	/** Writes a formula for select as statements, one for each symbol. */

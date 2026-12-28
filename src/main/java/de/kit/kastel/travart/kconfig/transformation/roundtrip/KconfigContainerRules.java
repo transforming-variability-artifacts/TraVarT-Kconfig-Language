@@ -193,7 +193,7 @@ final class KconfigContainerRules {
 			addConstraint(fm, self.negate());
 			return;
 		}
-		Formula defaultIsOn = KconfigModules.defaultsAt(KconfigModules.Level.MODULE, symbol, graph, f);
+		Formula defaultIsOn = KconfigModules.valueWithoutUser(symbol, graph, f);
 		if (visible.type() == FType.FALSE && conditions.isEmpty() && defaultIsOn.type() == FType.TRUE) {
 			move(feature, parent, GroupType.MANDATORY, fm);
 			return;

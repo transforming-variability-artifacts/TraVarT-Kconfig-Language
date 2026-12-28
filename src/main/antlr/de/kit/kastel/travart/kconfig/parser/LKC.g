@@ -163,6 +163,7 @@ config_option
     | DEPENDS^  ON!? expr
     | PROMPT^   (WORD | WORD_QUOTE)
     | SELECT^   WORD
+    | IMPLY^    WORD
     | DEFAULT^  expr
     | RANGE^    WORD WORD
     | OPTION^   misc_option
@@ -235,6 +236,7 @@ DEPENDS     : 'depends';
 VISIBLE     : 'visible';
 ON          : 'on';
 SELECT      : 'select';
+IMPLY       : 'imply';
 DEFAULT     : 'default' | 'def_bool' | 'def_tristate' | 'def_int' | 'def_hex' | 'def_string';
 RANGE       : 'range';
 PROMPT      : 'prompt';

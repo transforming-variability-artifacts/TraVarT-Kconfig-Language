@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -234,11 +235,31 @@ public final class KconfigModules {
 	}
 
 	/**
+	 * Returns when a symbol is <code>m</code> or <code>y</code> without a decision of the
+	 * user: because of its default values, or because another symbol implies it. Its
+	 * <code>depends on</code> lines have to be met too.
+	 */
+	public static Formula valueWithoutUser(final KconfigNode node, final KconfigGraph graph, final FormulaFactory f) {
+		List<Formula> implying = new ArrayList<>();
+		forEachImplying(node, graph, f, (other, condition) -> implying.add(
+				f.and(f.variable(other.getName()), at(Level.MODULE, condition, graph))));
+		return f.or(defaultsAt(Level.MODULE, node, graph, f), f.or(implying));
+	}
+
+	private static void forEachImplying(KconfigNode node, KconfigGraph graph, FormulaFactory f,
+			BiConsumer<KconfigNode, Formula> action) {
+		for (KconfigNode other : graph.nodes().values()) {
+			other.getImplied().stream().map(text -> KconfigExpressions.readImply(text, f))
+					.filter(i -> i.symbol().name().equals(node.getName()))
+					.forEach(i -> action.accept(other, KconfigPromptConditions.resolve(i.condition(), graph, f)));
+		}
+	}
+
+	/**
 	 * Returns when the default values give at least this value to a symbol. The first
 	 * default whose condition is <code>m</code> or <code>y</code> is used.
 	 */
-	public static Formula defaultsAt(final Level level, final KconfigNode node, final KconfigGraph graph,
-			final FormulaFactory f) {
+	private static Formula defaultsAt(Level level, KconfigNode node, KconfigGraph graph, FormulaFactory f) {
 		Formula result = f.falsum();
 		Formula noneBefore = f.verum();
 		for (KconfigExpressions.Default option : KconfigExpressions.readDefaultValues(node.getDefaults(), f)) {
@@ -325,7 +346,9 @@ public final class KconfigModules {
 			add(fm, f.implication(self, f.or(isModule, visibleForYes)));
 			return;
 		}
-		Formula defaultIsYes = defaultsAt(Level.YES, symbol, graph, f);
+		List<Formula> implying = new ArrayList<>();
+		forEachImplying(symbol, graph, f, (other, condition) -> implying.add(isYes(other, condition, graph, original, f)));
+		Formula defaultIsYes = f.or(defaultsAt(Level.YES, symbol, graph, f), f.or(implying));
 		Formula defaultWithoutUser = visible.equals(visibleForYes) ? defaultIsYes : f.and(visible.negate(), defaultIsYes);
 		add(fm, f.implication(self, f.or(isModule, visibleForYes, f.or(selecting), defaultWithoutUser)));
 		add(fm, f.implication(isModule, f.or(visible, f.and(defaultIsYes, f.and(limits)).negate())));
@@ -342,22 +365,25 @@ public final class KconfigModules {
 		return result;
 	}
 
-	/**
-	 * Returns when the value <code>y</code> is selected, by the name of the selected
-	 * symbol. In Kconfig, a <code>select</code> also has the conditions of its own
-	 * symbol. For a bool symbol, they can be <code>m</code> although it is
-	 * <code>y</code>.
-	 */
+	/** Returns when the value <code>y</code> is selected, by the name of the selected symbol. */
 	private static Map<String, List<Formula>> selectingYes(KconfigGraph graph, KconfigGraph original, FormulaFactory f) {
 		Map<String, List<Formula>> result = new LinkedHashMap<>();
 		original.dependencies().entries().stream().filter(d -> d.getValue().getRight())
 				.forEach(d -> KconfigExpressions.splitSelects(d.getValue().getLeft()).forEach(s -> result
 						.computeIfAbsent(s.symbol().name(), name -> new ArrayList<>())
-						.add(f.and(at(Level.YES, f.variable(d.getKey().getName()), graph),
-								at(Level.YES, f.importFormula(s.condition()), graph),
-								d.getKey() instanceof KconfigTristateNode ? f.verum()
-										: f.and(limits(d.getKey(), graph, original, f))))));
+						.add(isYes(d.getKey(), f.importFormula(s.condition()), graph, original, f))));
 		return result;
+	}
+
+	/**
+	 * Returns when a <code>select</code> or <code>imply</code> has the value
+	 * <code>y</code>. In Kconfig, it also has the conditions of its own symbol. For a
+	 * bool symbol, they can be <code>m</code> although it is <code>y</code>.
+	 */
+	private static Formula isYes(KconfigNode symbol, Formula condition, KconfigGraph graph, KconfigGraph original,
+			FormulaFactory f) {
+		return f.and(at(Level.YES, f.variable(symbol.getName()), graph), at(Level.YES, condition, graph),
+				symbol instanceof KconfigTristateNode ? f.verum() : f.and(limits(symbol, graph, original, f)));
 	}
 
 	private static void add(FeatureModel fm, Formula formula) {

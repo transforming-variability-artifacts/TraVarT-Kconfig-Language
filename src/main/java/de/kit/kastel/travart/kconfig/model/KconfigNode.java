@@ -32,6 +32,7 @@ public abstract class KconfigNode implements IConfigurable {
 	private List<String> defaults = List.of();
 	/** The conditions of the <code>if</code> blocks around the node, the outer one first. */
 	private List<String> ifBlocks = List.of();
+	private List<String> implied = List.of();
 	private KconfigMenuNode enclosingNode; // TODO How to model menuconfig value nodes?
 
 	protected KconfigNode() {
@@ -94,6 +95,18 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setDefaults(List<String> defaults) {
 		this.defaults = List.copyOf(defaults);
+	}
+
+	/**
+	 * Returns the symbols of the <code>imply</code> lines, for example
+	 * <code>A if B</code>. They only suggest a value, so they are not dependencies.
+	 */
+	public List<String> getImplied() {
+		return implied;
+	}
+
+	public void setImplied(List<String> implied) {
+		this.implied = List.copyOf(implied);
 	}
 
 	/**

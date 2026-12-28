@@ -120,6 +120,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 	
 
 		private void processDependencies(final KconfigModel km, KconfigNode node, StringBuilder writer, int tabulation) {
+			for (String implied : node.getImplied()) {
+				writer.append("\t".repeat(tabulation) + "imply " + implied + "\n");
+			}
 			if (km.getDependencies().keySet().contains(node)) {
 				List<MutablePair<Formula, Boolean>> all = km.getInnerGraph().dependencies().get(node);
 				for (MutablePair<Formula, Boolean> dep : KconfigIfBlocks.otherDependencies(node, all).orElse(all)) {

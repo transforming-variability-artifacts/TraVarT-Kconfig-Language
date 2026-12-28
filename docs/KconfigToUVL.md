@@ -488,6 +488,8 @@ The rules for the transformation are the following:
 >     B => A
 >     A <=> C | B
 > ```
+>
+> A line `imply s if C` of another symbol $t$ is only a suggestion when the user can choose $s$. For a symbol without a prompt, it works like one more default value: $Y$ is also true when $t$ is selected and $C$ is met. In contrast to `select`, the `depends on` of $s$ still has to be met. ROUNDTRIP and ONEWAY store these lines in the attribute `imply` of $t$, e.g., `imply 'B; C if D'`. This is the rule of Linux 5.7 and later. Before, a symbol implied with `y` could not be `m`.
 
 > ## Rule 2.2.7: Condition of a Prompt
 > Let $s$ be a symbol with the prompt `"Text" if P`. The user can only choose $s$ if $P$ is met. Otherwise $s$ is treated like a symbol without a prompt.\
@@ -761,6 +763,7 @@ The rules for the transformation are the following:
 > |`hidden` with `prompt`|symbol with `depends on n`|
 > |`visible`|condition of the prompt|
 > |`visibleIf`|`visible if` of a menu|
+> |`imply`|`imply` lines|
 > |`default`|one `default` line for each value|
 > |`range`|one `range` line for each value|
 > |`ifBlock`|`if` blocks around the element. All elements of a block are written together|
@@ -789,7 +792,7 @@ Lost without a message:
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support
 - A choice, or a symbol of a choice, that is defined more than once (rule 2.1.9)
-- `imply` and `option modules`
+- `option modules`
 
 Other known problems:
 - The way back reads the range and value of a number or text from its attributes. Changes of the constraints with numbers or texts in the UVL model have no effect

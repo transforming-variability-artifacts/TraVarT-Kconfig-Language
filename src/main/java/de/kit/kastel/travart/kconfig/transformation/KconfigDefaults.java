@@ -28,6 +28,7 @@ import de.vill.model.Feature;
 public final class KconfigDefaults {
 
 	public static final String DEFAULT_ATTRIBUTE = "default";
+	public static final String IMPLY_ATTRIBUTE = "imply";
 
 	static final String SEPARATOR = "; ";
 
@@ -39,6 +40,15 @@ public final class KconfigDefaults {
 			TraVarTUtils.addAttribute(feature, DEFAULT_ATTRIBUTE,
 					KconfigPrompts.toUvlText(String.join(SEPARATOR, node.getDefaults())));
 		}
+		if (!node.getImplied().isEmpty()) {
+			TraVarTUtils.addAttribute(feature, IMPLY_ATTRIBUTE,
+					KconfigPrompts.toUvlText(String.join(SEPARATOR, node.getImplied())));
+		}
+	}
+
+	/** Reads the <code>imply</code> lines, which suggest a value for other symbols. */
+	public static List<String> impliedFromFeature(final Feature feature) {
+		return TraVarTUtils.getAttributeValue(feature, IMPLY_ATTRIBUTE) instanceof String text ? split(text) : List.of();
 	}
 
 	public static List<String> fromFeature(final Feature feature) {

@@ -97,7 +97,7 @@ public final class KconfigUnmetDependencies {
 		Formula visible = node.getPrompt() == null ? f.falsum() : KconfigPromptConditions.read(node, graph, f);
 		// The default values are only a suggestion if the user can always choose
 		return visible.type() == FType.TRUE ? visible
-				: f.or(visible, KconfigModules.defaultsAt(KconfigModules.Level.MODULE, node, graph, f));
+				: f.or(visible, KconfigModules.valueWithoutUser(node, graph, f));
 	}
 
 	/** The conditions of the node and of all menus and choices around it. */

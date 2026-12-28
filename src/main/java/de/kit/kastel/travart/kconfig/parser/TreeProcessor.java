@@ -370,6 +370,7 @@ public class TreeProcessor {
 		String promptCondition = null;
 		List<String> defaults = new ArrayList<>();
 		List<String> ranges = new ArrayList<>();
+		List<String> implied = new ArrayList<>();
 		KconfigUnknownNode placeholder = findPlaceholder(nodeName);
 		// The other options need the node, but the type does not have to be the first option
 		KconfigNode cs = switch (findType(ast)) {
@@ -411,6 +412,9 @@ public class TreeProcessor {
 			case LKCParser.DEFAULT:
 				defaults.add(KconfigExpressions.toText(option));
 				break;
+			case LKCParser.IMPLY:
+				implied.add(KconfigExpressions.implyToText(option));
+				break;
 			case LKCParser.RANGE:
 				ranges.add(KconfigExpressions.rangeToText(option));
 				break;
@@ -420,6 +424,7 @@ public class TreeProcessor {
 			cs.setPrompt(prompt);
 			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
+			cs.setImplied(implied);
 		}
 		if (cs instanceof KconfigIntNode number) {
 			number.setRanges(ranges);

@@ -509,6 +509,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		if (KconfigPrompts.canHavePrompt(node)) {
 			KconfigPrompts.addToNode(current, node);
 			node.setDefaults(KconfigDefaults.fromFeature(current));
+			node.setImplied(KconfigDefaults.impliedFromFeature(current));
 		}
 		// Hidden only because of a missing prompt? Otherwise it had `depends on $false`
 		boolean promptMissing = KconfigPrompts.canHavePrompt(node) && node.getPrompt() == null;

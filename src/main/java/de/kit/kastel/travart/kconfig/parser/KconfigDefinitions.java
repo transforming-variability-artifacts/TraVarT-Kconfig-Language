@@ -168,7 +168,7 @@ final class KconfigDefinitions {
 			CommonTree prompt = null;
 			for (CommonTree option : childrenOf(all.get(i).symbol)) {
 				switch (option.getType()) {
-				case LKCParser.DEFAULT, LKCParser.SELECT, LKCParser.RANGE -> {
+				case LKCParser.DEFAULT, LKCParser.SELECT, LKCParser.IMPLY, LKCParser.RANGE -> {
 					String keyword = option.getType() == LKCParser.DEFAULT ? "default" : option.getText();
 					String values = childrenOf(option).stream().filter(c -> c.getType() != LKCParser.IF)
 							.map(KconfigExpressions::conditionToText).collect(Collectors.joining(" "));
