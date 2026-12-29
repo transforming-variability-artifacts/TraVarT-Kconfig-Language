@@ -586,6 +586,7 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 > |`# travart: [l..u] p`|`config`|The symbol belongs to a group with the cardinality `[l..u]` of the feature with the symbol `p` (rule 1.1.9)|
 > |`# travart: feature f`|`config`|The feature as it is written in UVL, without the features below it, e.g., `Real Weight {cost 80}`|
 > |`# travart: value c`|`config`|The symbol is only the value of a number or text. The symbol `c` switches it on (rule 1.1.8)|
+> |`# travart: constraint t`|`config` of the root|A constraint that Kconfig cannot express, or only a part of it, as it is written in UVL, e.g., `A => sum(cost) < 6`|
 >
 > When $p$ has several or groups, or several groups with the same cardinality, the comments of the second group end with `2`, and so on, e.g., `# travart: or p 2`.\
 > `p` is the name in Kconfig (rule 1.1.7). When the constraints already ensure that a group `[0..1]` is never empty, the comment is `alternative`.\
@@ -660,16 +661,26 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 >     default 4
 >     depends on DoorsCheck
 > ```
+> The comments with `constraint` are at the root, because a constraint belongs to the whole model. They have the names of the features in UVL, and not of the symbols. E.g., the constraints `A => B` and `A => sum(cost) < 6` of the feature model with the root `Car` are transformed to:
+> ```kconfig
+> # travart: root
+> # travart: constraint A => sum(cost) < 6
+> config Car
+>     bool
+>     default y
+> ```
+> The constraint `A => B` has no comment, because Kconfig can express it (rule 1.2.1). Kconfig does not check the constraints in the comments: a configuration of the Kconfig file can violate them.
+>
 > The way back is [rule 2.3.2](KconfigToUVL.md).
 >
 > With ROUNDTRIP, all constraints are written, and the attributes `hidden` and `visible` are not used. The way back from Kconfig creates them, but it also creates constraints with the same meaning.
 
 ## Not working
-Lost with a warning in the log:
+Lost with a warning in the log. With ROUNDTRIP, the way back restores the constraints (rule 1.3.1), but Kconfig does not check them:
 - The cardinality of a feature (e.g., `A cardinality [1..3]`). Kconfig cannot create copies of a symbol, so it is written once. With ROUNDTRIP, the way back restores the cardinality
 - The bounds of very large groups with a cardinality (rule 1.1.9)
 - Constraints with Boolean attributes (e.g., `A.active => B`)
-- Constraints with calculations or Real features (e.g., `A => N + M > 3`), and values that Kconfig cannot forbid (rule 1.2.8)
+- Constraints with calculations, functions or Real features (e.g., `A => N + M > 3` or `A => sum(cost) < 6`), and values that Kconfig cannot forbid (rule 1.2.8)
 - The value of a Real feature
 - Negative numbers for a feature with the attribute `hex true`
 

@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -106,6 +107,12 @@ final class KconfigConstraintPlacement {
 	private final Map<String, Unit> valueUnits = new LinkedHashMap<>();
 	/** Clauses that only repeat a default value or a range. */
 	private final Set<Set<Literal>> repeated = new HashSet<>();
+	/** The constraints that Kconfig cannot express, or only a part of them. */
+	private final Set<Constraint> incomplete = Collections.newSetFromMap(new IdentityHashMap<>());
+	/** The comparisons in clauses that cannot limit the value. */
+	private final Set<String> lostComparisons = new HashSet<>();
+	private final Map<Constraint, Formula> formulas = new IdentityHashMap<>();
+	private final List<Constraint> written = new ArrayList<>();
 	private int combinations = 0;
 	/** Whether the solver knows all clauses that are not written yet. */
 	private boolean isPrepared = false;
@@ -133,8 +140,14 @@ final class KconfigConstraintPlacement {
 		this.names = names;
 		this.f = f;
 		// Also the constraints that are attributes of a feature
-		List<Formula> constraints = model.getConstraints().stream().filter(c -> !ignored.contains(c))
-				.map(values::toFormula).flatMap(Optional::stream).filter(this::hasOnlySymbols).toList();
+		for (Constraint constraint : model.getConstraints()) {
+			if (!ignored.contains(constraint)) {
+				written.add(constraint);
+				values.toFormula(constraint).filter(this::hasOnlySymbols).ifPresentOrElse(x -> formulas.put(constraint, x),
+						() -> incomplete.add(constraint));
+			}
+		}
+		List<Formula> constraints = written.stream().map(formulas::get).filter(Objects::nonNull).toList();
 		Set<Formula> ofValues = findOwnConstraints(constraints);
 		this.decisions = new FeatureDecisions(model, constraints, values.rules(), f);
 		decisions.features().stream().filter(x -> graph.nodes().containsKey(x.getFeatureName())).forEach(this::writeIfDecided);
@@ -188,6 +201,20 @@ final class KconfigConstraintPlacement {
 		KconfigNumbersAndTexts.addConstraints(result, symbol, withValues, f);
 		return TraVarTUtils.getOwnConstraints(result).stream().map(values::toFormula).flatMap(Optional::stream)
 				.collect(Collectors.toSet());
+	}
+
+	/**
+	 * Returns the constraints that {@link #write()} could not write completely, in
+	 * the order of the model.
+	 */
+	List<Constraint> notExpressed() {
+		formulas.forEach((constraint, formula) -> {
+			if (numberOfClauses(formula.nnf()) > MAX_CLAUSES
+					|| formula.variables().stream().anyMatch(v -> lostComparisons.contains(v.name()))) {
+				incomplete.add(constraint);
+			}
+		});
+		return written.stream().filter(incomplete::contains).toList();
 	}
 
 	private boolean hasOnlySymbols(Formula constraint) {
@@ -591,6 +618,7 @@ final class KconfigConstraintPlacement {
 					.collect(Collectors.partitioningBy(l -> values.comparison(l.name()).isPresent() && unitOf(l.name()) == unit));
 			if (!conditions.add(literals.get(true), literals.get(false))) {
 				LOGGER.warn("Kconfig cannot limit the value of {} to {}, some wrong values are possible", name, clause);
+				literals.get(true).forEach(l -> lostComparisons.add(l.name()));
 			}
 		}
 		conditions.write(values.symbols().get(name), names, this::toText);

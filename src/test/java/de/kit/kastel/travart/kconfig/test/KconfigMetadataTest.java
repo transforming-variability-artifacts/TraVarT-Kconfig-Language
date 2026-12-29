@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -410,5 +411,76 @@ class KconfigMetadataTest {
 		FeatureModel back = read(kconfig);
 		assertEquals("New", line(back, "New"));
 		assertTrue(back.getConstraints().stream().allMatch(c -> !c.toString().contains("F_")), back.toString());
+	}
+
+	private static final String WITH_VALUES = """
+			features
+				Car
+					mandatory
+						Integer N
+					optional
+						A {cost 3, active true}
+						B {cost 4}
+						"My F"
+						Real Weight
+						Integer M
+						String S
+			constraints
+				A => B
+			""";
+
+	private static List<String> constraintsOf(FeatureModel model) {
+		return model.getConstraints().stream().map(Object::toString).toList();
+	}
+
+	private static List<String> constraintComments(String kconfig) {
+		return allMetadata(kconfig).stream().filter(l -> l.startsWith("# travart: constraint ")).toList();
+	}
+
+	/** Kconfig cannot express them, so they are only a comment at the root. */
+	@ParameterizedTest
+	@ValueSource(strings = { "A => sum(cost) < 6", "B => Weight < 2.5", "A.active => B", "A.cost < B.cost", "N != 5",
+			"\"My F\" => N + M > 3", "\"My F\" => len(S) > 2" })
+	void constraintThatKconfigCannotExpress(String constraint) throws Exception {
+		String kconfig = write(WITH_VALUES + "\t" + constraint + "\n");
+		assertEquals(List.of("# travart: constraint " + constraint), constraintComments(kconfig));
+		assertTrue(kconfig.startsWith("# travart: root\n# travart: "), kconfig);
+		FeatureModel back = read(kconfig);
+		assertEquals(1, constraintsOf(back).stream().filter(constraint::equals).count(), back.toString());
+		assertEquals(tree(WITH_VALUES), tree(back.getRootFeature()));
+		assertTrue(constraintsOf(back).contains("A => B"), back.toString());
+
+		// The second time, there is still only one
+		String again = new KconfigModelSerializer().serialize(new KconfigModelRoundtripTransformer().transform(back));
+		assertEquals(List.of("# travart: constraint " + constraint), constraintComments(again));
+		assertEquals(List.of(), allMetadata(write(WITH_VALUES + "\t" + constraint + "\n", new KconfigModelOneWayTransformer())));
+	}
+
+	/** Kconfig can express all of them. */
+	@Test
+	void otherConstraintsHaveNoComment() throws Exception {
+		assertEquals(List.of(), constraintComments(write(WITH_VALUES + "\tA => N > 3 & N < 9\n\tB => S == 'x'\n\tN >= M\n\tA <=> B\n")));
+	}
+
+	/** A constraint of a feature is added to the other ones. */
+	@Test
+	void constraintAtFeatureThatKconfigCannotExpress() throws Exception {
+		String kconfig = write(WITH_VALUES.replace("{cost 4}", "{cost 4, constraint A => N + 1 > 3}"));
+		assertEquals(List.of("# travart: constraint A => N + 1 > 3"), constraintComments(kconfig));
+		assertTrue(constraintsOf(read(kconfig)).contains("A => N + 1 > 3"));
+	}
+
+	/** Only the constraints that still fit are added. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "N != 5 | X != 5", "N != 5 | N != ", "N != 5 | A.weight < 5", "N != 5 | sum(weight) < 5", "N != 5 | A => ",
+			"N != 5 | N != 5 Z", "constraint N != 5 | constraint" })
+	void changedConstraint(String before, String after) throws Exception {
+		String kconfig = write(WITH_VALUES + "\tN != 5\n\tB => Weight < 2.5\n");
+		assertTrue(kconfig.contains(before), kconfig);
+		FeatureModel back = read(kconfig.replace(before, after));
+		List<String> expected = new ArrayList<>(constraintsOf(read(kconfig)));
+		expected.remove("N != 5");
+		assertEquals(expected.stream().sorted().toList(), constraintsOf(back).stream().sorted().toList());
+		assertTrue(expected.contains("B => Weight < 2.5"));
 	}
 }

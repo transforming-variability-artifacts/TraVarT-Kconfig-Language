@@ -798,6 +798,7 @@ The rules for the transformation are the following:
 > - `or p` and `[l..u] p`: all symbols with the same comment become one group of $p$
 > - `feature f`: the feature gets the name, type, cardinality and attributes of $f$. All constraints use the new name
 > - `value c`: the feature of the symbol is removed, and the feature of $c$ gets its type. All constraints use the feature of $c$
+> - `constraint t`: the constraint is added, if the model does not have the same one already. The Kconfig file has more configurations than the feature model then, because Kconfig cannot check this constraint
 >
 > The transformation from UVL writes some values that are not in the UVL model. These attributes are not created: `prompt` with the name of the feature, `hidden` and `default 'y'` for a feature that is always there, `hidden` for a feature that can never be selected, and `default '0'` for a number.\
 > When somebody changed the prompt in Kconfig, the feature gets the new text in the attribute `prompt`. It is the same for the default value, if the prompt has no condition and the symbol is not in a choice.
@@ -824,7 +825,7 @@ The rules for the transformation are the following:
 > ```
 > The constraint comes from the `default` line (rule 2.2.7). It only repeats the or group now, but it is not removed. Finding such constraints is an optimization of the feature model, and not part of the transformation, so that the transformation stays fast. It can be done afterwards with the `IModelOptimizer` of TraVarT core and its strategy `CONSTRAINT`, but `DefaultCoreModelOptimizer` does not find these constraints yet.
 >
-> The configurations never change. When the file was changed and the metadata does not fit anymore, it is ignored with a warning, and the element is transformed like any other one. This is the case when:
+> Except for the constraints that are added, the configurations never change. When the file was changed and the metadata does not fit anymore, it is ignored with a warning, and the element is transformed like any other one. This is the case when:
 > - There is not exactly one symbol with the metadata `root`, or not all other elements depend on it. Then all metadata is ignored
 > - The choice does not depend on $p$, or its group is not the one in the metadata, e.g., because of a new line `optional`
 > - The choice of an alternative group is not always there together with $p$, e.g., because of a new `depends on`. A solver checks this
@@ -832,6 +833,7 @@ The rules for the transformation are the following:
 > - Some symbols of a group are always there with $p$, and others are not. Then the constraints of the UVL model already decide about the group
 > - The feature in the metadata has another name or type than the symbol, or two symbols have the same feature
 > - The value of a number or text does not only depend on its other symbol
+> - A constraint uses a feature or attribute that does not exist anymore, or the UVL library cannot read it
 > - The metadata is not valid, or not directly above a `config` or `choice` line. It is also not read in files that are included with `source`
 
 ## Not working

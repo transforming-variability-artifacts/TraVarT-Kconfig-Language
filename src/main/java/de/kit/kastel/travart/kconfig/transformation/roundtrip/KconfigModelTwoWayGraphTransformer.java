@@ -204,7 +204,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 		KconfigModules.addTo(fm, graph, original);
 		if (isRoundTrip) {
-			KconfigStructure.restore(fm, model.getInnerGraph());
+			return KconfigStructure.restore(fm, model.getInnerGraph());
 		}
 		return fm;
 	}

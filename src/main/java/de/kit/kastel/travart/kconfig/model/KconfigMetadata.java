@@ -29,8 +29,8 @@ import de.vill.model.Cardinality;
  * @param lower   the lower bound of the group
  * @param upper   the upper bound of the group
  * @param feature the name of the feature that has the group or value. For
- *                {@link Kind#FEATURE}, it is the feature as it is written in UVL. For
- *                the root, it is null
+ *                {@link Kind#FEATURE} and {@link Kind#CONSTRAINT}, it is the feature or
+ *                constraint as it is written in UVL. For the root, it is null
  * @param number  the position, if the feature has several groups of this kind
  */
 public record KconfigMetadata(Kind kind, int lower, int upper, String feature, int number) {
@@ -40,6 +40,7 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 
 	private static final String ROOT = "root";
 	private static final String FEATURE = "feature ";
+	private static final String CONSTRAINT = "constraint ";
 	private static final Pattern GROUP = Pattern
 			.compile("(or|alternative|value|\\[(\\d{1,9})\\.\\.(\\d{1,9})])\\s+(\\w+)(?:\\s+(\\d{1,9}))?");
 
@@ -59,7 +60,9 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		/** The symbol is only the value of a number or text, which has another symbol to switch it on. */
 		VALUE,
 		/** Kconfig cannot store the feature without losing something. */
-		FEATURE
+		FEATURE,
+		/** Kconfig cannot express this constraint. It belongs to the model, and is written at the root. */
+		CONSTRAINT
 	}
 
 	/** Returns the metadata of the root feature. */
@@ -92,6 +95,11 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		return new KconfigMetadata(Kind.FEATURE, 1, 1, text, 1);
 	}
 
+	/** Returns the metadata of a constraint, for example <code>A => sum(cost) &lt; 6</code>. */
+	public static KconfigMetadata constraint(final String text) {
+		return new KconfigMetadata(Kind.CONSTRAINT, 1, 1, text, 1);
+	}
+
 	/** Returns nothing if the text is not valid. */
 	public static Optional<KconfigMetadata> parse(final String text) {
 		if (ROOT.equals(text.strip())) {
@@ -99,6 +107,9 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		}
 		if (text.strip().startsWith(FEATURE)) {
 			return Optional.of(feature(text.strip().substring(FEATURE.length()).strip()));
+		}
+		if (text.strip().startsWith(CONSTRAINT)) {
+			return Optional.of(constraint(text.strip().substring(CONSTRAINT.length()).strip()));
 		}
 		Matcher matcher = GROUP.matcher(text.strip());
 		if (!matcher.matches()) {
@@ -127,6 +138,7 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		case OR -> "or " + feature;
 		case VALUE -> "value " + feature;
 		case FEATURE -> FEATURE + feature;
+		case CONSTRAINT -> CONSTRAINT + feature;
 		case CARDINALITY -> new Cardinality(lower, upper) + " " + feature;
 		};
 		return number == 1 ? group : group + " " + number;

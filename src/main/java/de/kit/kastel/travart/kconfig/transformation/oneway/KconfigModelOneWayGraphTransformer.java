@@ -137,12 +137,15 @@ public class KconfigModelOneWayGraphTransformer {
 				FeatureValues.addTo(kmodel.getInnerGraph(), values), f);
 		KconfigNames names = new KconfigNames(kmodel.getInnerGraph(), nameReplacement);
 		values.keySet().stream().filter(name -> needsCheck(TraVarTUtils.getFeature(model, name))).forEach(names::addCheck);
-		new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints, new FeatureValues(values, names, f),
-				names, f).write();
+		KconfigConstraintPlacement placement = new KconfigConstraintPlacement(model, kmodel.getInnerGraph(), promptConstraints,
+				new FeatureValues(values, names, f), names, f);
+		placement.write();
 		names.rename(kmodel.getInnerGraph());
 		values.forEach((name, value) -> addValue(name, value, kmodel.getInnerGraph(), names, f));
 		if (isRoundTrip) {
 			addMetadata(root, kmodel.getInnerGraph(), names);
+			KconfigNode rootSymbol = kmodel.getInnerGraph().nodes().get(names.of(root.getFeatureName()));
+			placement.notExpressed().forEach(c -> rootSymbol.addMetadata(KconfigMetadata.constraint(c.toString(true, ""))));
 		}
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();

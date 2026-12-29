@@ -231,7 +231,8 @@ public final class KconfigNumbersAndTexts {
 	/** Such a constraint starts with the symbol whose value it decides: <code>N &amp; A =&gt; N == 5</code>. */
 	private static boolean isValue(Constraint constraint) {
 		return constraint instanceof ImplicationConstraint i && comparisons(i.getRight()).stream()
-						.anyMatch(c -> literals(i.getLeft()).contains(c.getReferences().getFirst().getIdentifier()));
+						.anyMatch(c -> !c.getReferences().isEmpty() // For example len(S) > 2
+								&& literals(i.getLeft()).contains(c.getReferences().getFirst().getIdentifier()));
 	}
 
 	private static List<String> literals(Constraint constraint) {

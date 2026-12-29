@@ -68,6 +68,8 @@ final class KconfigStructure {
 	private static final Set<String> ATTRIBUTES_OF_HELPERS = Set.of("abstract", KconfigPrompts.PROMPT_ATTRIBUTE,
 			KconfigDefaults.DEFAULT_ATTRIBUTE);
 
+	private static final Set<Kind> KINDS_OF_GROUPS = Set.of(Kind.ALTERNATIVE, Kind.OR, Kind.CARDINALITY);
+
 	private final FeatureModel model;
 	private final Map<String, Feature> features;
 	/** The constraints that contain an element with metadata. */
@@ -85,11 +87,15 @@ final class KconfigStructure {
 		}
 	}
 
-	/** @param graph the graph of the Kconfig file */
-	static void restore(FeatureModel model, KconfigGraph graph) {
+	/**
+	 * @param graph the graph of the Kconfig file
+	 * @return the same model, or a new one if it has constraints that Kconfig cannot
+	 *         express
+	 */
+	static FeatureModel restore(FeatureModel model, KconfigGraph graph) {
 		List<KconfigNode> nodes = graph.nodes().values().stream().filter(n -> !n.getMetadata().isEmpty()).toList();
 		if (nodes.isEmpty()) {
-			return;
+			return model;
 		}
 		KconfigStructure structure = new KconfigStructure(model, nodes);
 		List<KconfigNode> roots = nodes.stream().filter(n -> !(n instanceof KconfigChoice) && n.getMetadata().stream().anyMatch(m -> m.kind() == Kind.ROOT))
@@ -97,7 +103,7 @@ final class KconfigStructure {
 		// Without the root, the model is treated like one that came from Kconfig, and there a group needs its choice
 		if (roots.size() != 1 || !structure.isOnlyChildOfRoot(roots.getFirst())) {
 			LOGGER.warn("The metadata of the Kconfig file is ignored, because there is not exactly one symbol for the root that contains all others");
-			return;
+			return model;
 		}
 		graph.nodes().values().stream().filter(KconfigValueNode.class::isInstance).filter(n -> structure.features.containsKey(n.getName()))
 				.forEach(n -> KconfigFeatureText.removeGenerated(structure.features.get(n.getName()), n));
@@ -106,7 +112,7 @@ final class KconfigStructure {
 			for (KconfigMetadata metadata : node.getMetadata()) {
 				if (node instanceof KconfigChoice) {
 					structure.removeHelper(node, metadata);
-				} else if (metadata.kind() != Kind.ROOT && metadata.kind() != Kind.FEATURE && metadata.kind() != Kind.VALUE) {
+				} else if (KINDS_OF_GROUPS.contains(metadata.kind())) {
 					groups.computeIfAbsent(metadata, m -> new ArrayList<>()).add(node);
 				}
 			}
@@ -114,6 +120,7 @@ final class KconfigStructure {
 		groups.forEach(structure::restoreGroup);
 		structure.restoreRoot(roots.getFirst());
 		new KconfigFeatures(model, structure.features, graph).restore(nodes);
+		return KconfigLostConstraints.restore(model, nodes);
 	}
 
 	private boolean isOnlyChildOfRoot(KconfigNode node) {
