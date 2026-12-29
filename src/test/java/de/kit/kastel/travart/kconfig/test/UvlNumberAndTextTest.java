@@ -88,6 +88,28 @@ class UvlNumberAndTextTest {
 	}
 
 	/** A number cannot be used in depends on, so the features below need the bool symbol. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', value = { "Integer | 4 | 4", "Integer | -3 | -3", "Integer | '4' | 4", "Integer | 2.5 | 0", "Integer | true | 0",
+			"Integer | 255, hex true | 0xFF", "Integer | -1, hex true | 0x0", "Integer | '0x1F', hex true | 0x1F",
+			"String | 'red' | \"red\"", "String | 'two words' | \"two words\"", "String | 'C:\\\\dir' | \"C:\\\\\\\\dir\"",
+			"String | '\"red\"' | \"red\"", "String | 'only if you need it' | \"only if you need it\"", "String | 'red if A' | \"red\" if A",
+			// The value of the other feature
+			"String | 'T' | T", "Boolean | true | y", "Boolean | false | n", "Boolean | 'y' | y" })
+	void defaultValue(String type, String value, String expected) throws Exception {
+		String kconfig = toKconfig("features\n\tRoot\n\t\toptional\n\t\t\tA\n\t\tmandatory\n\t\t\tString T\n\t\t" + ("Boolean".equals(type) ? "optional" : "mandatory")
+				+ "\n\t\t\t" + type + " F {default " + value + "}\n");
+		assertTrue(symbol(kconfig, "F").contains("default " + expected), kconfig);
+		// Kconfig can read the file
+		KconfigModuleTest.toUvl(kconfig, new KconfigModelOneWayTransformer());
+	}
+
+	/** Bool symbols have no default value without a valid attribute. */
+	@Test
+	void defaultValueWithTheWrongType() throws Exception {
+		String kconfig = toKconfig("features\n\tRoot\n\t\toptional\n\t\t\tF {default 7}\n");
+		assertEquals(List.of("bool \"F\""), symbol(kconfig, "F"));
+	}
+
 	@Test
 	void featuresBelowANumber() throws Exception {
 		String kconfig = toKconfig("features\n\tRoot\n\t\tmandatory\n\t\t\tInteger N\n\t\t\t\toptional\n\t\t\t\t\tA\n");

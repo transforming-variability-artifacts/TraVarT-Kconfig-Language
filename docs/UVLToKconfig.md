@@ -23,7 +23,7 @@ When the Kconfig file of a model that was written in UVL is transformed back, th
 >
 > The root feature is always selected. Therefore, its symbol has no prompt and gets the line `default y`.\
 > The attribute `visible` becomes the condition of the prompt, e.g., `visible 'A'` becomes `bool "Text" if A`. Its constraint from rule 2.2.7 is not needed anymore and is left out.\
-> The attribute `default` becomes the `default` lines of the symbol, e.g., `default 'y if A; n'` becomes `default y if A` and `default n`.
+> The attribute `default` becomes the `default` lines of the symbol, e.g., `default 'y if A; n'` becomes `default y if A` and `default n`. `default true` and `default false` are possible too.
 
 > ## Rule 1.1.2: Optional Group
 > Let $f$ be a feature in an optional group and $p$ the parent feature of the group.\
@@ -222,7 +222,11 @@ When the Kconfig file of a model that was written in UVL is transformed back, th
 > - If $n$ is mandatory and has no features below it, the symbol depends on the parent of $n$
 > - Otherwise, there is a second symbol with the type bool and the name `nCheck`. It is created with the rules for all other features, and is used wherever the feature $n$ is needed. The symbol with the value depends on it
 >
-> The attribute `default` becomes the `default` lines of the value. A number without such a line for all cases gets `default 0`, because Kconfig needs a number.\
+> The attribute `default` becomes the `default` lines of the value. A number without such a line for all cases gets `default 0`, because Kconfig needs a number. The attribute can be written in two ways:
+> - As a normal value of UVL, e.g., `default 80` or `default 'two words'`. A number of a feature with `hex true` is converted, e.g., `255` becomes `0xFF`. A text gets quotes: `default "two words"`
+> - In the syntax of Kconfig, e.g., `default '80 if A; 443'` or `default '"a" if A; "b"'`. The name of another feature is not a text: Kconfig uses the value of this feature
+>
+> A value that does not fit to the type of the feature is lost, e.g., `default 2.5` for an Integer feature. A warning is logged.\
 > E.g., the feature model:
 > ```uvl
 > features

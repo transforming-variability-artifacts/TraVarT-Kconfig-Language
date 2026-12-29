@@ -51,6 +51,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigHexNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigStringNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
@@ -178,6 +179,9 @@ public class KconfigModelOneWayGraphTransformer {
 			KconfigNumbersAndTexts.createNode(feature, null).ifPresent(value -> {
 				addPrompt(feature, value);
 				List<String> defaults = new ArrayList<>(KconfigDefaults.fromFeature(feature));
+				if (value instanceof KconfigStringNode) {
+					defaults = new ArrayList<>(KconfigDefaults.quote(defaults, featureNames));
+				}
 				if (value instanceof KconfigIntNode && (defaults.isEmpty() || defaults.getLast().contains(" if "))) {
 					// Otherwise the user has to enter a number before the file is valid
 					defaults.add(value instanceof KconfigHexNode ? "0x0" : "0");

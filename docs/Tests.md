@@ -12,7 +12,7 @@
 |`KconfigDependsOnTest`|Where `depends on` places a feature in UVL, and that nothing is lost on the way back|
 |`KconfigIfBlockTest`|`if` blocks keep all configurations with both strategies, and the round trip writes them again|
 |`KconfigComparisonTest`|Comparisons in conditions, e.g., `A=y`, `N<5` and `S="text"`, and the way back|
-|`UvlNumberAndTextTest`|Integer and String features of UVL models (ONEWAY): the symbols, their limits and constraints with their values|
+|`UvlNumberAndTextTest`|Integer and String features of UVL models (ONEWAY): the symbols, their default values, their limits and constraints with their values|
 |`KconfigModuleTest`|The values `n`, `m` and `y` of tristate symbols, compared with `kconfiglib`|
 |`KconfigVisibleIfTest`|Menus with `visible if`, compared with `kconfiglib`|
 |`KconfigImplyTest`|Symbols with `imply`, compared with `kconfiglib`|
