@@ -267,6 +267,12 @@ class UvlToKconfigSemanticsTest {
 		assertSameConfigurations("features\n\tRoot\n\t\toptional\n\t\t\tA\n\t\t\tB\n\t\t\tC {constraint A => B}\n\t\t\tD {constraints [B => C, !A | C]}\n");
 	}
 
+	/** Such a feature has no hash. */
+	@Test
+	void constraintsAtFeaturesAboutThemselves() throws Exception {
+		assertSameConfigurations("features\n\tRoot\n\t\toptional\n\t\t\tA\n\t\t\tB {constraint B => A}\n\t\tmandatory\n\t\t\tC {constraint C => A}\n");
+	}
+
 	@Test
 	void implicationWithTwoConditions() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A & B => C"));

@@ -483,4 +483,25 @@ class KconfigMetadataTest {
 		assertEquals(expected.stream().sorted().toList(), constraintsOf(back).stream().sorted().toList());
 		assertTrue(expected.contains("B => Weight < 2.5"));
 	}
+
+	/** The features have the same order in the Kconfig file and after the way back. */
+	@Test
+	void order() throws Exception {
+		String uvl = "features\n\tCar\n\t\toptional\n\t\t\tZed\n\t\t\tAbe\n\t\t\tMid\n\t\tmandatory\n\t\t\tEng\n\t\t\tBod\n";
+		String kconfig = write(uvl);
+		assertEquals(List.of("Car", "Zed", "Abe", "Mid", "Eng", "Bod"),
+				kconfig.lines().filter(l -> l.startsWith("config ")).map(l -> l.substring(7)).toList());
+		FeatureModel back = read(kconfig);
+		assertEquals(List.of("Zed", "Abe", "Mid", "Eng", "Bod"), back.getRootFeature().getChildren().stream()
+				.flatMap(g -> g.getFeatures().stream()).map(Feature::getFeatureName).toList());
+		assertEquals(kconfig, write(back.toString()));
+	}
+
+	/** The hash of such a feature never ends, so it cannot be in a set. */
+	@Test
+	void constraintAtFeatureAboutItself() throws Exception {
+		FeatureModel back = read(write("features\n\tCar\n\t\toptional\n\t\t\tA\n\t\t\tB {constraint B => A}\n"));
+		assertEquals(List.of("B => A"), constraintsOf(back));
+		assertEquals("Car(optional A, B)", tree(back.getRootFeature()));
+	}
 }

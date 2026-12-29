@@ -11,7 +11,7 @@ The rules for the transformation are the following. The strategy and the root of
 |ONEWAY|rules 1.1.1 to 1.2.8|rules 1.1.1 to 1.2.8|
 |ROUNDTRIP|rules 1.1.1 to 1.3.1, with metadata|way back, [rule 2.3.1](KconfigToUVL.md)|
 
-When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The metadata of ROUNDTRIP restores the root and the groups. When constraints already decide about some features of a group, its structure can be different.
+When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The metadata of ROUNDTRIP restores the root and the groups. The symbols have the order of the features in the UVL model, as far as the kinds of groups allow it, and the way back keeps the order of the Kconfig file. When constraints already decide about some features of a group, its structure can be different.
 
 > ## Rule 1.1.1: Feature
 > Let $f$ be a feature.\

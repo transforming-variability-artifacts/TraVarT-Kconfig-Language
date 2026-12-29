@@ -301,18 +301,14 @@ public class KconfigModelOneWayGraphTransformer {
 			}
 		}
 		if (TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
-			// Flatten groups
-			Set<Feature> optionalFeatures = TraVarTUtils.getChildren(current, GroupType.OPTIONAL);
-			for (Feature feature : optionalFeatures) {
+			for (Feature feature : featuresOf(current, GroupType.OPTIONAL)) {
 				KconfigNode child = processFeature(feature, null, graph);
 				// Add B -> A forward dependency for each group member
 				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 			}
 		}
 		if (TraVarTUtils.hasGroup(current, GroupType.MANDATORY)) {
-			// Flatten groups
-			Set<Feature> mandatoryFeatures = TraVarTUtils.getChildren(current, GroupType.MANDATORY);
-			for (Feature feature : mandatoryFeatures) {
+			for (Feature feature : featuresOf(current, GroupType.MANDATORY)) {
 				KconfigNode child = processFeature(feature, null, graph);
 				KconfigConstraintPlacement.setAlwaysSelected(child);
 				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
@@ -323,6 +319,15 @@ public class KconfigModelOneWayGraphTransformer {
 		return initial;
 	}
 	
+	/**
+	 * Returns the features of all groups of this type in the order of the model. A set
+	 * of features is not possible: the hash of a feature with a constraint about itself
+	 * never ends.
+	 */
+	private static List<Feature> featuresOf(Feature parent, GroupType type) {
+		return parent.getChildren().stream().filter(g -> g.GROUPTYPE == type).flatMap(g -> g.getFeatures().stream()).toList();
+	}
+
 	/** The model can already have a feature with this name, for example after the way back from Kconfig. */
 	private String createHelperName(int index, Feature feature) {
 		String name = "ALT_" + index + "_" + feature.getFeatureName();

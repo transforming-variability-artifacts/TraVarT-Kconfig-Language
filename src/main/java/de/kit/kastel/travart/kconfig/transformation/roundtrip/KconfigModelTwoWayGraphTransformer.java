@@ -16,8 +16,8 @@ package de.kit.kastel.travart.kconfig.transformation.roundtrip;
 
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -145,17 +145,21 @@ public class KconfigModelTwoWayGraphTransformer {
 		}
 
 		// TODO Refactor to make process* methods to directly add the generated constraints instead of returning them
-		for (Entry<KconfigNode, Collection<MutablePair<Formula, Boolean>>> dependenciesPerNode : graph.dependencies()
-				.asMap().entrySet()) {
-			KconfigNode sourceNode = dependenciesPerNode.getKey();
-			if (Objects.isNull(sourceNode)) {
-				throw new IllegalStateException("There are conditions without a symbol: " + dependenciesPerNode.getValue());
+		if (graph.dependencies().containsKey(null)) {
+			throw new IllegalStateException("There are conditions without a symbol: " + graph.dependencies().get(null));
+		}
+		// In the order of the file, so that the features also have this order
+		Set<KconfigNode> sourceNodes = new LinkedHashSet<>(graph.nodes().values());
+		sourceNodes.addAll(graph.dependencies().keySet());
+		for (KconfigNode sourceNode : sourceNodes) {
+			if (graph.dependencies().get(sourceNode).isEmpty()) {
+				continue;
 			}
 			if (KconfigContainerRules.isDecidedByConditions(sourceNode)) {
 				KconfigContainerRules.moveBelowDependency(sourceNode, graph, fm);
 				continue;
 			}
-			for (Pair<Formula, Boolean> dependency : dependenciesPerNode.getValue()) {
+			for (Pair<Formula, Boolean> dependency : graph.dependencies().get(sourceNode)) {
 				// Model as implication if dependency expression composite or `select` switch active
 				// Last term in or predicate is to check if any negated literals occur
 				if (dependency.getRight() || 
