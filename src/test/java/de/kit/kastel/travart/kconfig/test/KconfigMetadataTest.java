@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -87,6 +88,10 @@ class KconfigMetadataTest {
 	}
 
 	private static List<String> metadata(String kconfig) {
+		return allMetadata(kconfig).stream().filter(l -> !l.startsWith("# travart: feature ")).toList();
+	}
+
+	private static List<String> allMetadata(String kconfig) {
 		return kconfig.lines().map(String::strip).filter(l -> l.startsWith("#")).sorted().toList();
 	}
 
@@ -111,7 +116,7 @@ class KconfigMetadataTest {
 
 	@Test
 	void onlyRoundTripUsesMetadata() throws Exception {
-		assertEquals(List.of(), metadata(write(CAR, new KconfigModelOneWayTransformer())));
+		assertEquals(List.of(), allMetadata(write(CAR.replace("DAB", "DAB {cost 3}"), new KconfigModelOneWayTransformer())));
 		FeatureModel model = KconfigModuleTest.toUvl(write(CAR), new KconfigModelOneWayTransformer());
 		assertEquals("Kconfig-Root", model.getRootFeature().getFeatureName());
 		assertTrue(TraVarTUtils.getFeatureMapFromRoot(model.getRootFeature()).containsKey("ALT_0_Engine"));
@@ -122,7 +127,7 @@ class KconfigMetadataTest {
 	void modelsFromKconfigHaveNoMetadata() throws Exception {
 		String kconfig = "choice\n\tprompt \"P\"\n\nconfig A\n\tbool \"A\"\n\nconfig B\n\tbool \"B\"\n\nendchoice\n";
 		KconfigModelRoundtripTransformer strategy = new KconfigModelRoundtripTransformer();
-		assertEquals(List.of(), metadata(new KconfigModelSerializer().serialize(strategy.transform(read(kconfig)))));
+		assertEquals(List.of(), allMetadata(new KconfigModelSerializer().serialize(strategy.transform(read(kconfig)))));
 	}
 
 	@ParameterizedTest
@@ -201,7 +206,7 @@ class KconfigMetadataTest {
 				Arguments.of("bool \"AM\" if !Radio || DAB || FM", "bool \"AM\""),
 				// One symbol belongs to another feature, or not to the group anymore
 				Arguments.of("\tbool \"DAB\"\n\tdepends on Radio", "\tbool \"DAB\"\n\tdepends on Eco"),
-				Arguments.of(dab, "config DAB\n"), Arguments.of("# travart: or Radio\nconfig AM\n", "config AM\n"),
+				Arguments.of(dab, "config DAB\n"), Arguments.of("# travart: or Radio\n# travart: feature AM\nconfig AM\n", "config AM\n"),
 				Arguments.of(dab, "# travart: [1..2] Radio\nconfig DAB\n"), Arguments.of(dab, "# travart: or Eco\nconfig DAB\n"),
 				Arguments.of(dab, "# travart: or Radio 2\nconfig DAB\n"),
 				// The comment is not valid
@@ -230,7 +235,7 @@ class KconfigMetadataTest {
 	void namesThatAreNotValidInKconfig() throws Exception {
 		String kconfig = write("features\n\t\"My root\"\n\t\tmandatory\n\t\t\t\"A+\"\n\t\t\t\talternative\n\t\t\t\t\tB\n\t\t\t\t\tC\n");
 		assertEquals(List.of("# travart: alternative A_", "# travart: root"), metadata(kconfig));
-		assertEquals("My_root(mandatory A_(alternative B, C))", tree(read(kconfig).getRootFeature()));
+		assertEquals("My root(mandatory A+(alternative B, C))", tree(read(kconfig).getRootFeature()));
 	}
 
 	/** Only Kconfig needs a default value for the root. */
@@ -291,5 +296,119 @@ class KconfigMetadataTest {
 			assertSameConfigurations(kconfig.replace("#travart", "# travart"));
 			assertEquals("Kconfig-Root", read(kconfig).getRootFeature().getFeatureName());
 		}
+	}
+
+	private static final String FEATURES = """
+			features
+				Car {abstract true, version '1.2'}
+					optional
+						A
+						F
+			""";
+
+	/** The feature without the ones below it, as it is written in UVL. */
+	private static String line(FeatureModel model, String name) {
+		return model.toString().lines().map(String::strip).filter(l -> l.matches("(\\w+ )?\"?" + Pattern.quote(name) + "\"?( .*)?"))
+				.findFirst().orElse(null);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "F", "F {cost 80}", "F {cost 2.5, tags ['a', 'b'], info {vendor 'X'}, fast true}", "F {abstract true}",
+			"F {prompt 'Text'}", "F {prompt 'F'}", "F {hidden true}", "F {visible 'A'}", "F {default 'y'}", "F {default true}",
+			"F {default 'y if A; n'}", "Boolean F", "Real F", "Real F {default 2.5}", "F cardinality [1..4]", "Integer F", "Integer F {default 4}",
+			"Integer F {default '4 if A'}", "Integer F {default 0}", "Integer F {default 255, hex true}", "Integer F {range '1 10'}", "String F",
+			"String F {default 'two words'}", "String F {prompt 'Text', cost 3}" })
+	void featureIsRestored(String feature) throws Exception {
+		for (String group : List.of("optional", "mandatory", "alternative", "or", "[1..2]")) {
+			for (String constraint : List.of("", "constraints\n\tF => A\n", "constraints\n\t!A => F\n")) {
+				String uvl = FEATURES.replace("optional", group).replace("F\n", feature + "\n") + constraint;
+				FeatureModel original = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
+				FeatureModel back = read(write(uvl));
+				assertEquals(line(original, "F"), line(back, "F"), uvl);
+				assertEquals(line(original, "Car"), line(back, "Car"), uvl);
+				assertEquals(Set.of("Car", "A", "F"), TraVarTUtils.getFeatureMapFromRoot(back.getRootFeature()).keySet(), uvl);
+			}
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "My feature", "A+", "1st", "if", "y", "FCheck" })
+	void nameIsRestored(String name) throws Exception {
+		FeatureModel back = read(write(FEATURES.replace("F\n", "\"" + name + "\" {cost 3}\n") + "constraints\n\tA => \"" + name + "\"\n"));
+		assertEquals(3L, TraVarTUtils.getAttributeValue(TraVarTUtils.getFeature(back, name), "cost"));
+		assertEquals(Set.of(name), back.getConstraints().getFirst().getReferences().stream().map(r -> r.getIdentifier())
+				.filter(r -> !"A".equals(r)).collect(Collectors.toSet()));
+	}
+
+	/** The UVL library writes them without quotes, so only the comment can be checked. */
+	@Test
+	void keywordOfUvlHasQuotes() throws Exception {
+		assertTrue(write(FEATURES.replace("F\n", "\"String\" {cost 3}\n")).contains("# travart: feature \"String\" {cost 3}\n"));
+	}
+
+	/** Most features do not lose anything in Kconfig. */
+	@Test
+	void onlyNeededForFeaturesThatLoseSomething() throws Exception {
+		String kconfig = write("features\n\tCar\n\t\toptional\n\t\t\tA\n\t\t\tB {prompt 'Text', default 'y'}\n\t\tmandatory\n\t\t\tC\n\t\t\tInteger N\n"
+				+ "\t\talternative\n\t\t\tD\n\t\t\tE\n");
+		assertEquals(List.of("# travart: alternative Car", "# travart: root"), allMetadata(kconfig));
+	}
+
+	/** A number that can be left out has two symbols in Kconfig, and is one feature again. */
+	@Test
+	void numberWithTwoSymbols() throws Exception {
+		String kconfig = write(FEATURES.replace("F\n", "Integer F {default 4}\n\t\t\t\toptional\n\t\t\t\t\tG\n")
+				+ "constraints\n\tA => F > 2\n\tF => F >= 1 & F <= 9\n");
+		assertTrue(kconfig.contains("# travart: feature Integer F {default 4}\nconfig FCheck\n"), kconfig);
+		assertTrue(kconfig.contains("# travart: value FCheck\nconfig F\n"), kconfig);
+		FeatureModel back = read(kconfig);
+		assertEquals("Car(optional A, F(optional G))", tree(back.getRootFeature()));
+		assertEquals(Set.of("A => F & F > 2", "A => F", "F => F >= 1 & F <= 9"),
+				back.getConstraints().stream().map(Object::toString).collect(Collectors.toSet()));
+	}
+
+	/** What was changed in Kconfig is kept, and metadata that does not fit anymore is ignored. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+			// A new text or default value
+			"bool \"F\" | bool \"New\" | F | F {prompt 'New', cost 80}", "bool \"F\" | bool \"F\";default y | F | F {default 'y', cost 80}",
+			// Another name or type
+			"config F | config G | G | G {prompt 'F'}", "bool \"F\" | int \"F\" | F | Integer F",
+			// The text is not valid
+			"feature F {cost 80} | feature F {cost | F | F", "feature F {cost 80} | feature | F | F",
+			"feature F {cost 80} | feature A {cost 80} | F | F", "feature F {cost 80} | feature F cost | F | F" })
+	void changedFeature(String before, String after, String name, String expected) throws Exception {
+		String kconfig = write(FEATURES.replace("F\n", "F {cost 80}\n"));
+		assertTrue(kconfig.contains(before), kconfig);
+		assertEquals(expected, line(read(kconfig.replace(before, after.replace(";", "\n\t"))), name));
+	}
+
+	/** Without its value, or with another condition, the two symbols cannot be one feature. */
+	@Test
+	void changedNumber() throws Exception {
+		String kconfig = write(FEATURES.replace("F\n", "Integer F\n"));
+		for (String changed : List.of(kconfig.replace("\tdepends on FCheck", "\tdepends on FCheck\n\tdepends on A"),
+				kconfig.replace("# travart: value FCheck\n", ""), kconfig.replace("# travart: value FCheck", "# travart: value A"),
+				kconfig.replace("feature Integer F", "feature Integer G"))) {
+			assertFalse(changed.equals(kconfig), kconfig);
+			assertEquals(Set.of("Car", "A", "F", "FCheck"), TraVarTUtils.getFeatureMapFromRoot(read(changed).getRootFeature()).keySet(), changed);
+		}
+	}
+
+	/** Both symbols have the comment, but only one feature can have the name. */
+	@Test
+	void copiedSymbol() throws Exception {
+		String kconfig = write(FEATURES.replace("F\n", "\"F+\" {cost 80}\n"));
+		String copy = kconfig + "# travart: feature \"F+\" {cost 80}\nconfig F_2\n\tbool \"F\"\n\tdepends on Car\n";
+		assertEquals(Set.of("Car", "A", "F_", "F_2"), TraVarTUtils.getFeatureMapFromRoot(read(copy).getRootFeature()).keySet());
+	}
+
+	/** The condition of the new symbol has the name in Kconfig, but the feature has its original name again. */
+	@Test
+	void conditionWithAnotherName() throws Exception {
+		String kconfig = write(FEATURES.replace("F\n", "\"F+\"\n")) + "config New\n\tbool \"New\" if F_\n\tdepends on Car\n\tdepends on F_ || A\n";
+		FeatureModel back = read(kconfig);
+		assertEquals("New", line(back, "New"));
+		assertTrue(back.getConstraints().stream().allMatch(c -> !c.toString().contains("F_")), back.toString());
 	}
 }

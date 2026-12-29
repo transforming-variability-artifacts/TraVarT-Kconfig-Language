@@ -584,6 +584,8 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 > |`# travart: [0..1] p`|`choice`|The choice is only a helper for a group with the cardinality `[0..1]` of the feature with the symbol `p`|
 > |`# travart: or p`|`config`|The symbol belongs to an or group of the feature with the symbol `p` (rule 1.1.5)|
 > |`# travart: [l..u] p`|`config`|The symbol belongs to a group with the cardinality `[l..u]` of the feature with the symbol `p` (rule 1.1.9)|
+> |`# travart: feature f`|`config`|The feature as it is written in UVL, without the features below it, e.g., `Real Weight {cost 80}`|
+> |`# travart: value c`|`config`|The symbol is only the value of a number or text. The symbol `c` switches it on (rule 1.1.8)|
 >
 > When $p$ has several or groups, or several groups with the same cardinality, the comments of the second group end with `2`, and so on, e.g., `# travart: or p 2`.\
 > `p` is the name in Kconfig (rule 1.1.7). When the constraints already ensure that a group `[0..1]` is never empty, the comment is `alternative`.\
@@ -632,10 +634,31 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 >     depends on Radio
 >
 > # travart: or Radio
+> # travart: feature FM
 > config FM
 >     bool "FM" if DAB
 >     default y
 >     depends on Radio
+> ```
+>
+> The comment with `feature` is only written when the symbol does not contain everything, so when the way back would create another feature without it. This is the case when:
+> - The feature has another name in Kconfig, e.g., `My feature` or a number with two symbols
+> - It has the type Real or Boolean, or a cardinality
+> - It has attributes that Kconfig does not have, e.g., `cost`
+> - The transformation had to change its prompt or default value because of a group or constraint. Then the feature often has no attributes, e.g., `# travart: feature FM` for the or group above
+>
+> E.g., the optional feature `Integer Doors {default 4, cost 80}` is transformed to:
+> ```kconfig
+> # travart: feature Integer Doors {default 4, cost 80}
+> config DoorsCheck
+>     bool "Doors"
+>     depends on Car
+>
+> # travart: value DoorsCheck
+> config Doors
+>     int "Doors"
+>     default 4
+>     depends on DoorsCheck
 > ```
 > The way back is [rule 2.3.2](KconfigToUVL.md).
 >
@@ -643,7 +666,7 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 
 ## Not working
 Lost with a warning in the log:
-- The cardinality of a feature (e.g., `A cardinality [1..3]`). Kconfig cannot create copies of a symbol, so it is written once
+- The cardinality of a feature (e.g., `A cardinality [1..3]`). Kconfig cannot create copies of a symbol, so it is written once. With ROUNDTRIP, the way back restores the cardinality
 - The bounds of very large groups with a cardinality (rule 1.1.9)
 - Constraints with Boolean attributes (e.g., `A.active => B`)
 - Constraints with calculations or Real features (e.g., `A => N + M > 3`), and values that Kconfig cannot forbid (rule 1.2.8)
@@ -651,7 +674,7 @@ Lost with a warning in the log:
 - Negative numbers for a feature with the attribute `hex true`
 
 Lost without a message:
-- Attributes other than `prompt`, `visible`, `hidden` and `default`. `mainmenu`, `visibleIf`, `imply`, `modules`, `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP for models that came from Kconfig
+- Attributes other than `prompt`, `visible`, `hidden` and `default`. With ROUNDTRIP, the way back restores all attributes, names and types. `mainmenu`, `visibleIf`, `imply`, `modules`, `ifBlock`, `named`, `undefined`, `undefinedSelect`, `dependsOn`, `select` and `optionalChoice` are only used by ROUNDTRIP for models that came from Kconfig
 
 Other known problems:
 - Very many constraints between the same features can need too many new clauses. After 10,000 combinations, no new ones are added, and some wrong configurations are possible. A warning is logged. None of the 1,291 test models reaches this limit

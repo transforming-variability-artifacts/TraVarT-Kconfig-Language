@@ -28,7 +28,9 @@ import de.vill.model.Cardinality;
  * @param kind    what the element is
  * @param lower   the lower bound of the group
  * @param upper   the upper bound of the group
- * @param feature the name of the feature that has the group, or null for the root
+ * @param feature the name of the feature that has the group or value. For
+ *                {@link Kind#FEATURE}, it is the feature as it is written in UVL. For
+ *                the root, it is null
  * @param number  the position, if the feature has several groups of this kind
  */
 public record KconfigMetadata(Kind kind, int lower, int upper, String feature, int number) {
@@ -37,8 +39,9 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 	public static final String PREFIX = "# travart: ";
 
 	private static final String ROOT = "root";
+	private static final String FEATURE = "feature ";
 	private static final Pattern GROUP = Pattern
-			.compile("(or|alternative|\\[(\\d{1,9})\\.\\.(\\d{1,9})])\\s+(\\w+)(?:\\s+(\\d{1,9}))?");
+			.compile("(or|alternative|value|\\[(\\d{1,9})\\.\\.(\\d{1,9})])\\s+(\\w+)(?:\\s+(\\d{1,9}))?");
 
 	/** The meaning of an element. */
 	public enum Kind {
@@ -52,7 +55,11 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		 * The symbol belongs to a group with this cardinality. For [0..1], there is a
 		 * choice, and it is only a helper.
 		 */
-		CARDINALITY
+		CARDINALITY,
+		/** The symbol is only the value of a number or text, which has another symbol to switch it on. */
+		VALUE,
+		/** Kconfig cannot store the feature without losing something. */
+		FEATURE
 	}
 
 	/** Returns the metadata of the root feature. */
@@ -75,10 +82,23 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		return new KconfigMetadata(Kind.CARDINALITY, cardinality.lower, cardinality.upper, feature, number);
 	}
 
+	/** Returns the metadata of the value of a number or text. */
+	public static KconfigMetadata value(final String feature) {
+		return new KconfigMetadata(Kind.VALUE, 1, 1, feature, 1);
+	}
+
+	/** Returns the metadata of a feature, for example <code>Real Weight {cost 80}</code>. */
+	public static KconfigMetadata feature(final String text) {
+		return new KconfigMetadata(Kind.FEATURE, 1, 1, text, 1);
+	}
+
 	/** Returns nothing if the text is not valid. */
 	public static Optional<KconfigMetadata> parse(final String text) {
 		if (ROOT.equals(text.strip())) {
 			return Optional.of(root());
+		}
+		if (text.strip().startsWith(FEATURE)) {
+			return Optional.of(feature(text.strip().substring(FEATURE.length()).strip()));
 		}
 		Matcher matcher = GROUP.matcher(text.strip());
 		if (!matcher.matches()) {
@@ -88,6 +108,7 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		int number = matcher.group(5) == null ? 1 : Integer.parseInt(matcher.group(5));
 		return switch (matcher.group(1)) {
 		case "or" -> Optional.of(or(feature, number));
+		case "value" -> number == 1 ? Optional.of(value(feature)) : Optional.empty();
 		case "alternative" -> number == 1 ? Optional.of(alternative(feature)) : Optional.empty();
 		default -> {
 			int lower = Integer.parseInt(matcher.group(2));
@@ -104,6 +125,8 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
 		case ROOT -> ROOT;
 		case ALTERNATIVE -> "alternative " + feature;
 		case OR -> "or " + feature;
+		case VALUE -> "value " + feature;
+		case FEATURE -> FEATURE + feature;
 		case CARDINALITY -> new Cardinality(lower, upper) + " " + feature;
 		};
 		return number == 1 ? group : group + " " + number;

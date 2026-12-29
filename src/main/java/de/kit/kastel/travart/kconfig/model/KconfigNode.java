@@ -15,6 +15,7 @@
 package de.kit.kastel.travart.kconfig.model;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import at.jku.cps.travart.core.common.IConfigurable;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
@@ -131,6 +132,10 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setMetadata(List<KconfigMetadata> metadata) {
 		this.metadata = List.copyOf(metadata);
+	}
+
+	public void addMetadata(KconfigMetadata metadata) {
+		this.metadata = Stream.concat(this.metadata.stream(), Stream.of(metadata)).toList();
 	}
 
 	// TODO Move this method to an interface "Closable"

@@ -55,6 +55,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigStringNode;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigFeatureText;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
@@ -163,6 +164,21 @@ public class KconfigModelOneWayGraphTransformer {
 					.setMetadata(List.of(group.GROUPTYPE == GroupType.OR ? KconfigMetadata.or(parent, m.getRight())
 							: KconfigMetadata.cardinality(group.getCardinality(), parent, m.getRight())));
 		});
+		TraVarTUtils.getFeatureMapFromRoot(root).values().forEach(feature -> addFeatureText(feature, graph, names));
+	}
+
+	/** Most features do not need this, because the symbol already contains everything. */
+	private void addFeatureText(Feature feature, KconfigGraph graph, KconfigNames names) {
+		String name = feature.getFeatureName();
+		KconfigNode symbol = graph.nodes().get(names.of(name));
+		List<String> defaults = helperChoices.stream().filter(c -> c.getRight().equals(name))
+				.flatMap(c -> c.getLeft().getDefaults().stream()).toList();
+		if (!KconfigFeatureText.isRestored(feature, symbol, defaults)) {
+			symbol.addMetadata(KconfigMetadata.feature(KconfigFeatureText.write(feature)));
+		}
+		if (!names.ofValue(name).equals(names.of(name))) {
+			graph.nodes().get(names.ofValue(name)).addMetadata(KconfigMetadata.value(symbol.getName()));
+		}
 	}
 
 	/** Creates the symbols for the values of Integer and String features. */

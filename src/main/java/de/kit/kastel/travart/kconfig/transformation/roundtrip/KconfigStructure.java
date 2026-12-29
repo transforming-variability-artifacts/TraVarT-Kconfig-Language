@@ -36,8 +36,10 @@ import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata.Kind;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.transformation.KconfigChoiceGroups;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
+import de.kit.kastel.travart.kconfig.transformation.KconfigFeatureText;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 import de.kit.kastel.travart.kconfig.transformation.oneway.FeatureDecisions;
@@ -97,18 +99,21 @@ final class KconfigStructure {
 			LOGGER.warn("The metadata of the Kconfig file is ignored, because there is not exactly one symbol for the root that contains all others");
 			return;
 		}
+		graph.nodes().values().stream().filter(KconfigValueNode.class::isInstance).filter(n -> structure.features.containsKey(n.getName()))
+				.forEach(n -> KconfigFeatureText.removeGenerated(structure.features.get(n.getName()), n));
 		Map<KconfigMetadata, List<KconfigNode>> groups = new LinkedHashMap<>();
 		for (KconfigNode node : nodes) {
 			for (KconfigMetadata metadata : node.getMetadata()) {
 				if (node instanceof KconfigChoice) {
 					structure.removeHelper(node, metadata);
-				} else if (metadata.kind() != Kind.ROOT) {
+				} else if (metadata.kind() != Kind.ROOT && metadata.kind() != Kind.FEATURE && metadata.kind() != Kind.VALUE) {
 					groups.computeIfAbsent(metadata, m -> new ArrayList<>()).add(node);
 				}
 			}
 		}
 		groups.forEach(structure::restoreGroup);
 		structure.restoreRoot(roots.getFirst());
+		new KconfigFeatures(model, structure.features, graph).restore(nodes);
 	}
 
 	private boolean isOnlyChildOfRoot(KconfigNode node) {
@@ -124,11 +129,6 @@ final class KconfigStructure {
 		root.setParentGroup(null);
 		model.getFeatureMap().remove(added.getFeatureName());
 		TraVarTUtils.setRoot(model, root);
-		if (node.getPrompt() == null && node.getDefaults().equals(List.of("y"))) {
-			// Only Kconfig needs this to switch the root on
-			root.getAttributes().remove(KconfigDefaults.DEFAULT_ATTRIBUTE);
-			TraVarTUtils.setHidden(root, false);
-		}
 		Object title = TraVarTUtils.getAttributeValue(added, KconfigModelTwoWayGraphTransformer.MAIN_MENU_ATTRIBUTE);
 		if (title != null) {
 			TraVarTUtils.addAttribute(root, KconfigModelTwoWayGraphTransformer.MAIN_MENU_ATTRIBUTE, title);

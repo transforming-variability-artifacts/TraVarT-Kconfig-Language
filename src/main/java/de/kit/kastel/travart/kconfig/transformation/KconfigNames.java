@@ -18,6 +18,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
+import java.util.stream.Collectors;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.tuple.MutablePair;
@@ -120,6 +122,16 @@ public final class KconfigNames {
 
 	private static boolean isValid(final String name) {
 		return VALID.matcher(name).matches() && !RESERVED.contains(name);
+	}
+
+	/** Whether the symbol can be the one that was written for a feature with this name. */
+	public static boolean isNameOf(final String symbol, final String feature) {
+		if (isValid(feature)) {
+			return symbol.matches(feature + "(" + CHECK + "\\d*)?");
+		}
+		// Every character that is not allowed was replaced, and a number can be added
+		String pattern = Stream.of(INVALID_CHARACTER.split(feature, -1)).map(Pattern::quote).collect(Collectors.joining("\\w*"));
+		return symbol.matches(pattern + "\\w*");
 	}
 
 	/** Returns the formula with the new names. */
