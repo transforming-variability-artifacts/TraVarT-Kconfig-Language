@@ -217,7 +217,7 @@ public final class KconfigNumbersAndTexts {
 		return new LiteralExpression((VariableReference) TraVarTUtils.createLiteral(name).getReference());
 	}
 
-	private static boolean containsComparison(Constraint constraint) {
+	public static boolean containsComparison(Constraint constraint) {
 		return constraint instanceof ExpressionConstraint
 				|| constraint.getConstraintSubParts().stream().anyMatch(KconfigNumbersAndTexts::containsComparison);
 	}

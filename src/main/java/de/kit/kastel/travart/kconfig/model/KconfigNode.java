@@ -33,6 +33,7 @@ public abstract class KconfigNode implements IConfigurable {
 	/** The conditions of the <code>if</code> blocks around the node, the outer one first. */
 	private List<String> ifBlocks = List.of();
 	private List<String> implied = List.of();
+	private List<KconfigMetadata> metadata = List.of();
 	private KconfigMenuNode enclosingNode; // TODO How to model menuconfig value nodes?
 
 	protected KconfigNode() {
@@ -121,6 +122,15 @@ public abstract class KconfigNode implements IConfigurable {
 
 	public void setIfBlocks(List<String> ifBlocks) {
 		this.ifBlocks = List.copyOf(ifBlocks);
+	}
+
+	/** Returns how the node was created from a model that was written in UVL. Most nodes have no metadata. */
+	public List<KconfigMetadata> getMetadata() {
+		return metadata;
+	}
+
+	public void setMetadata(List<KconfigMetadata> metadata) {
+		this.metadata = List.copyOf(metadata);
 	}
 
 	// TODO Move this method to an interface "Closable"

@@ -4,7 +4,7 @@ Both use the syntax of the [Kconfig language](https://docs.kernel.org/kbuild/kco
 
 ## Reading
 Reading a file has four steps:
-1. `KconfigPreprocessor` removes help texts, comments and white space at the end of a line, and joins lines that end with a backslash. The number of lines stays the same, so that error messages show the right line.
+1. `KconfigPreprocessor` removes help texts, comments and white space at the end of a line, and joins lines that end with a backslash. Comments that start with `# travart:` are metadata ([rule 1.3.1](UVLToKconfig.md)). They are removed too, but `KconfigParserDispatcher` adds them to the next symbol or choice. The number of lines stays the same, so that error messages show the right line.
 2. The ANTLR 3 grammar `LKC.g` creates the syntax tree.
 3. `KconfigParserDispatcher` checks for syntax errors. If there is one, reading stops with the line number. An invalid part is never skipped.
 4. `TreeProcessor` creates the `KconfigModel` from the syntax tree.

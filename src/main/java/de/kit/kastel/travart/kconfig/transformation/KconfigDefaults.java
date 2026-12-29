@@ -16,6 +16,8 @@ package de.kit.kastel.travart.kconfig.transformation;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.commons.collections4.ListUtils;
+
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.vill.model.Feature;
@@ -55,6 +57,14 @@ public final class KconfigDefaults {
 		return TraVarTUtils.getAttributeValue(feature, DEFAULT_ATTRIBUTE) instanceof String text
 				? split(text)
 				: List.of();
+	}
+
+	/** Adds the default values of one feature to another one. */
+	public static void move(final Feature from, final Feature to) {
+		List<String> values = ListUtils.union(fromFeature(to), fromFeature(from));
+		if (!fromFeature(from).isEmpty()) {
+			TraVarTUtils.addAttribute(to, DEFAULT_ATTRIBUTE, String.join(SEPARATOR, values));
+		}
 	}
 
 	/** A text in quotes can contain the separator too. */

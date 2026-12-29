@@ -53,6 +53,6 @@ public class KconfigModelRoundtripTransformer implements IModelTransformer<Kconf
 			return KconfigModelTwoWayGraphTransformer.processToGraph(model, nameReplacement);
 		}
 		// The rules of the way back only fit to features that were created from Kconfig
-		return new KconfigModelOneWayTransformer(nameReplacement).transform(model, modelName, level, intermediate);
+		return new KconfigModelOneWayTransformer(nameReplacement).transformWithMetadata(model);
 	}
 }

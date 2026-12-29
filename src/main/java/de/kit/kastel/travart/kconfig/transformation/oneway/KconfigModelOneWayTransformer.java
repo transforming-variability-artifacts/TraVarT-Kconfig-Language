@@ -20,6 +20,7 @@ import com.google.common.eventbus.EventBus;
 
 import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
+import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWayGraphTransformer;
@@ -52,6 +53,11 @@ public class KconfigModelOneWayTransformer implements IModelTransformer<KconfigM
 		return transformer.processToGraph(model);
 	}
 	
+	/** Uses the same rules and adds the metadata that ROUNDTRIP needs to restore the structure, see {@link KconfigMetadata}. */
+	public KconfigModel transformWithMetadata(final FeatureModel model) {
+		return new KconfigModelOneWayGraphTransformer(nameReplacement).processToGraph(model, true);
+	}
+
 	public KconfigModel transform(final FeatureModel model, final String modelName, EventBus emitTo, Level verbosity)
 			throws NotSupportedVariabilityTypeException {
 		var transformer = new KconfigModelOneWayGraphTransformer(emitTo, verbosity, nameReplacement);

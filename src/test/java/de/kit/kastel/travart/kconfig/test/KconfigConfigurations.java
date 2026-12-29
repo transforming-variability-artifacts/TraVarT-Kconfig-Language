@@ -122,7 +122,8 @@ final class KconfigConfigurations {
 			String[] words = line.split("\\s+", 2);
 			String rest = words.length > 1 ? words[1] : "";
 			switch (words[0]) {
-			case "" -> {
+			case "", "#" -> {
+				// Kconfig ignores comments
 			}
 			case "config" -> {
 				Entry choice = blocks.stream().filter(choices::contains).findFirst().orElse(null);

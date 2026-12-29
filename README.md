@@ -23,7 +23,7 @@ The transformation has two parts:
 
 There are also two strategies:
 1. ONEWAY - The result can be used on its own in the target language.
-2. ROUNDTRIP - The result can be transformed back. For a model that comes from Kconfig, the way back writes the same file again (Kconfig to UVL to Kconfig). For a model that was written in UVL, the way back keeps the configurations, but the structure can be different (UVL to Kconfig to UVL).
+2. ROUNDTRIP - The result can be transformed back. For a model that comes from Kconfig, the way back writes the same file again (Kconfig to UVL to Kconfig). For a model that was written in UVL, the way back keeps the configurations and most of the structure (UVL to Kconfig to UVL). For this, the Kconfig file contains comments with [metadata](docs/UVLToKconfig.md#metadata).
 
 For Kconfig to UVL, both strategies keep the same configurations. The result of ROUNDTRIP has additional attributes and features that the way back needs.
 

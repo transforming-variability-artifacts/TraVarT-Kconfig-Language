@@ -9,9 +9,9 @@ The rules for the transformation are the following. The strategy and the root of
 |Strategy|Model written in UVL|Model that came from Kconfig (root `Kconfig-Root`)|
 |--------|-------|-------|
 |ONEWAY|rules 1.1.1 to 1.2.8|rules 1.1.1 to 1.2.8|
-|ROUNDTRIP|rules 1.1.1 to 1.2.8|way back, [rule 2.3.1](KconfigToUVL.md)|
+|ROUNDTRIP|rules 1.1.1 to 1.3.1, with metadata|way back, [rule 2.3.1](KconfigToUVL.md)|
 
-When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The structure can be different: e.g., the root `Kconfig-Root` is added, and an or group becomes an optional group with a constraint.
+When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The metadata of ROUNDTRIP restores the root and the alternative groups. Other parts of the structure can be different, e.g., an or group becomes an optional group with a constraint.
 
 > ## Rule 1.1.1: Feature
 > Let $f$ be a feature.\
@@ -80,7 +80,7 @@ When the Kconfig file of a model that was written in UVL is transformed back, th
 
 > ## Rule 1.1.4: Alternative Group
 > Let $G$ be the $i$-th alternative group of the feature $p$, starting with 0.\
-> Then one choice with the prompt `ALT_i_p` is created. It depends on $p$ and contains the symbols of all features in $G$. It has no name and no type, because Linux does not allow them anymore. Its type is the one of its first symbol, so it is a bool choice.\
+> Then one choice with the prompt `ALT_i_p` is created. When the model already has a feature with this name, `_` is added. It depends on $p$ and contains the symbols of all features in $G$. It has no name and no type, because Linux does not allow them anymore. Its type is the one of its first symbol, so it is a bool choice.\
 > A group with the cardinality `[1..1]` is transformed in the same way, and also `[0..1]`, but then the choice gets the line `optional`. Rule 1.1.9 describes all other cardinalities.\
 > The attribute `default` of $p$ can contain features of $G$, e.g., `default 'A if X; B'`. These values are written at the choice, and not at the symbol of $p$.\
 > E.g., the feature model:
@@ -566,6 +566,59 @@ When the Kconfig file of a model that was written in UVL is transformed back, th
 > - A number or text that must not have a value, e.g., `N != 5` or `S != 'a'`
 > - Several areas, e.g., `N < 3 | N > 5` or `S == 'a' | S == 'b'`
 > - A number that is smaller or larger than another one, e.g., `N < M`. `N <= M` and `N == M` are possible
+
+## Metadata
+Kconfig has no counterpart for some parts of a feature model, so the transformation adds helpers. The metadata tells the way back what an element was in UVL.
+
+> ## Rule 1.3.1: Metadata (roundtrip)
+> Metadata is a comment directly above a `config` or `choice` line. It starts with `# travart:`. Kconfig ignores it, so the file works with all Kconfig tools.
+>
+> |Comment|Above|Meaning|
+> |  --------  |  -------  |  -------  |
+> |`# travart: root`|`config`|The symbol is the root feature|
+> |`# travart: alternative p`|`choice`|The choice is only a helper for an alternative group (or `[1..1]`) of the feature with the symbol `p`|
+> |`# travart: [0..1] p`|`choice`|The choice is only a helper for a group with the cardinality `[0..1]` of the feature with the symbol `p`|
+>
+> `p` is the name in Kconfig (rule 1.1.7). When the constraints already ensure that a group `[0..1]` is never empty, the comment is `alternative`.\
+> Only ROUNDTRIP writes metadata, and only for models that were written in UVL. ONEWAY does not write it and ignores it when it reads a file.\
+> E.g., the feature model:
+> ```uvl
+> features
+>     Car
+>         mandatory
+>             Engine
+>                 alternative
+>                     Gas
+>                     Electric
+> ```
+> is transformed with ROUNDTRIP to:
+> ```kconfig
+> # travart: root
+> config Car
+>     bool
+>     default y
+>
+> config Engine
+>     bool
+>     default y
+>     depends on Car
+>
+> # travart: alternative Engine
+> choice
+>     prompt "ALT_0_Engine"
+>     depends on Engine
+>
+>     config Gas
+>         bool "Gas"
+>
+>     config Electric
+>         bool "Electric"
+>
+> endchoice
+> ```
+> The way back is [rule 2.3.2](KconfigToUVL.md).
+>
+> With ROUNDTRIP, all constraints are written, and the attributes `hidden` and `visible` are not used. The way back from Kconfig creates them, but it also creates constraints with the same meaning.
 
 ## Not working
 Lost with a warning in the log:

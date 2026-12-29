@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import org.antlr.runtime.Token;
@@ -39,6 +40,7 @@ import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Variable;
 
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
+import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
@@ -58,6 +60,12 @@ public class TreeProcessor {
 
 	private NamesFromTexts namesFromTexts;
 	private String mainMenu;
+	private final Map<Tree, List<KconfigMetadata>> metadata;
+
+	/** @param metadata the comments with metadata, see {@link KconfigParserDispatcher#getMetadata()} */
+	public TreeProcessor(final Map<Tree, List<KconfigMetadata>> metadata) {
+		this.metadata = metadata;
+	}
 	
 	private final FormulaFactory factory = KconfigExpressions.createFactory();
 	/** The conditions of the <code>if</code> blocks around the current element, inside its menu or choice. */
@@ -308,6 +316,7 @@ public class TreeProcessor {
 		cs.setPrompt(prompt);
 		cs.setPromptCondition(promptCondition);
 		cs.setDefaults(defaults);
+		cs.setMetadata(metadata.getOrDefault(ast, List.of()));
 		ifBlocks = ifBlocksOutside;
 		if (Objects.nonNull(placeholder)) {
 			redirectDependencies(placeholder, cs);
@@ -450,6 +459,7 @@ public class TreeProcessor {
 			cs.setPromptCondition(promptCondition);
 			cs.setDefaults(defaults);
 			cs.setImplied(implied);
+			cs.setMetadata(metadata.getOrDefault(ast, List.of()));
 		}
 		if (cs instanceof KconfigIntNode number) {
 			number.setRanges(ranges);

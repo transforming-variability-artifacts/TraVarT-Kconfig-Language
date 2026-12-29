@@ -52,16 +52,17 @@ public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 	@Override
 	public KconfigModel deserialize(String serial, Format format) throws NotSupportedVariabilityTypeException {
 		try {
-			return createModel(new KconfigParserDispatcher().parse(serial));
+			KconfigParserDispatcher parser = new KconfigParserDispatcher();
+			return createModel(parser.parse(serial), parser);
 		} catch (IOException e) {
 			throw new NotSupportedVariabilityTypeException(e);
 		}
 	}
 
-	private KconfigModel createModel(CommonTree tree) {
+	private KconfigModel createModel(CommonTree tree, KconfigParserDispatcher parser) {
 		KconfigModelImpl km = factory.create();
 		// Process syntax tree to KconfigGraph
-		TreeProcessor tp = new TreeProcessor();
+		TreeProcessor tp = new TreeProcessor(parser.getMetadata());
 		tp.processAST(tree, null, false);
 		// Insert graph into wrapper object
 		km.addAll(tp.getGraph());
@@ -80,7 +81,8 @@ public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 			throw new NoSuchFileException(filePath.toString());
 		}
 		try {
-			KconfigModel model = createModel(new KconfigParserDispatcher().parse(filePath));
+			KconfigParserDispatcher parser = new KconfigParserDispatcher();
+			KconfigModel model = createModel(parser.parse(filePath), parser);
 			model.setSourceFile(filePath.toString());
 			return model;
 		} catch (IOException e) {

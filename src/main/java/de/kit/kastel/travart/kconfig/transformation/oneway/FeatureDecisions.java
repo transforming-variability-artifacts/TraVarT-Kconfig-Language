@@ -49,7 +49,7 @@ import de.vill.model.Group.GroupType;
  * every configuration, in none, or always together with their parent. All other
  * features are free.
  */
-final class FeatureDecisions {
+public final class FeatureDecisions {
 
 	private static final Logger LOGGER = LogManager.getLogger();
 
@@ -66,7 +66,7 @@ final class FeatureDecisions {
 	 * @param constraints the cross-tree constraints
 	 * @param rules       what is always true for the comparisons in the constraints
 	 */
-	FeatureDecisions(FeatureModel model, Collection<Formula> constraints, Collection<Formula> rules, FormulaFactory f) {
+	public FeatureDecisions(FeatureModel model, Collection<Formula> constraints, Collection<Formula> rules, FormulaFactory f) {
 		this.f = f;
 		this.tree = MiniSat.miniSat(f);
 		String root = model.getRootFeature().getFeatureName();
@@ -148,11 +148,11 @@ final class FeatureDecisions {
 		return features.get(name);
 	}
 
-	boolean isAlwaysSelected(String name) {
+	public boolean isAlwaysSelected(String name) {
 		return alwaysSelected.contains(name);
 	}
 
-	boolean isNeverSelected(String name) {
+	public boolean isNeverSelected(String name) {
 		return neverSelected.contains(name);
 	}
 
@@ -161,7 +161,7 @@ final class FeatureDecisions {
 	}
 
 	/** Whether a feature is always selected together with its parent, for example because it is mandatory. */
-	boolean isSelectedWithParent(Feature feature) {
+	public boolean isSelectedWithParent(Feature feature) {
 		Group group = feature.getParentGroup();
 		// The groups are needed for a model without a valid configuration, the solver finds nothing there
 		return group != null && (group.GROUPTYPE == GroupType.MANDATORY

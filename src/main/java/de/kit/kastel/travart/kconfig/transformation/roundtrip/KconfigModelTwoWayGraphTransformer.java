@@ -79,7 +79,7 @@ public class KconfigModelTwoWayGraphTransformer {
 
 	private static final String NAMED_ATTRIBUTE = "named";
 
-	private static final String MAIN_MENU_ATTRIBUTE = "mainmenu";
+	static final String MAIN_MENU_ATTRIBUTE = "mainmenu";
 	private static final String MODEL_NAME_ATTRIBUTE = "name";
 	/**
 	 * The name of the root feature. Kconfig does not allow the character - in the name
@@ -203,6 +203,9 @@ public class KconfigModelTwoWayGraphTransformer {
 					.forEach(n -> TraVarTUtils.addAttribute(TraVarTUtils.getFeature(fm, n.getName()), NAMED_ATTRIBUTE, true));
 		}
 		KconfigModules.addTo(fm, graph, original);
+		if (isRoundTrip) {
+			KconfigStructure.restore(fm, model.getInnerGraph());
+		}
 		return fm;
 	}
 

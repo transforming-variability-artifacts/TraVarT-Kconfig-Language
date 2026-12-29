@@ -34,6 +34,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import at.jku.cps.travart.core.common.IModelTransformer;
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
@@ -139,10 +140,17 @@ class UvlToKconfigRandomTest {
 				String kconfig = new KconfigModelSerializer().serialize(strategy.transform(read(text)));
 				assertEquals(expected, KconfigConfigurations.of(kconfig), () -> text + "\n" + kconfig);
 				// The way back can add features, but no configurations
-				Set<Set<String>> actual = UvlConfigurations.of(KconfigModuleTest.toUvl(kconfig, strategy));
+				FeatureModel back = KconfigModuleTest.toUvl(kconfig, strategy);
+				Set<Set<String>> actual = UvlConfigurations.of(back);
 				assertEquals(expected.size(), actual.size(), () -> text + "\n" + kconfig);
 				assertEquals(expected, actual.stream().map(c -> c.stream().filter(names::contains).collect(Collectors.toSet()))
 						.collect(Collectors.toSet()), () -> text + "\n" + kconfig);
+				if (strategy instanceof KconfigModelRoundtripTransformer) {
+					// No helper is left, and the result can be transformed again
+					assertEquals(Set.copyOf(names), TraVarTUtils.getFeatureMapFromRoot(back.getRootFeature()).keySet(), () -> text + "\n" + kconfig);
+					String again = new KconfigModelSerializer().serialize(strategy.transform(back));
+					assertEquals(expected, KconfigConfigurations.of(again), () -> text + "\n" + again);
+				}
 			}
 		}
 	}

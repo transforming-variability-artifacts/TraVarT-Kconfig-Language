@@ -50,6 +50,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 
 	/** Writes a node and everything inside it. */
 	private void serialize(final KconfigModel km, StringBuilder writer, KconfigNode node, int tabulation) throws NotSupportedVariabilityTypeException {
+			for (KconfigMetadata metadata : node.getMetadata()) {
+				writer.append("\t".repeat(tabulation) + KconfigMetadata.PREFIX + metadata + "\n");
+			}
 			if (node instanceof KconfigMenuNode menuNode) {
 				switch (node) {
 				// Without a default, Kconfig selects the first symbol of a choice. So their order is not changed

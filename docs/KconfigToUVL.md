@@ -791,6 +791,27 @@ The rules for the transformation are the following:
 >
 > Such groups are only possible when the model was changed in UVL. Use ONEWAY then.
 
+> ## Rule 2.3.2: Restoring the Structure of a UVL Model (roundtrip)
+> When a Kconfig file contains metadata ([rule 1.3.1](UVLToKconfig.md)), it was created from a model that was written in UVL. First, the rules 2.1.1 to 2.2.12 are applied. Then ROUNDTRIP restores the structure:
+> - `root`: the feature of the symbol becomes the root, and `Kconfig-Root` is removed. The attributes `hidden` and `default 'y'` of the root are removed too, because only Kconfig needs them
+> - `alternative p` and `[0..1] p`: the feature of the choice is removed, and its group becomes a group of $p$. The constraint for the choice (rule 2.2.5) is removed, the constraints of its symbols stay. The `default` lines of the choice become default values of $p$
+>
+> E.g., the Kconfig file of rule 1.3.1 is transformed to:
+> ```uvl
+> features
+>     Car
+>         mandatory
+>             Engine {default 'y', hidden true}
+>                 alternative
+>                     Gas {prompt 'Gas'}
+>                     Electric {prompt 'Electric'}
+> ```
+> The configurations never change. When the file was changed and the metadata does not fit anymore, it is ignored with a warning, and the element is transformed like any other one. This is the case when:
+> - There is not exactly one symbol with the metadata `root`, or not all other elements depend on it. Then all metadata is ignored
+> - The choice does not depend on $p$, or its group is not the one in the metadata, e.g., because of a new line `optional`
+> - The choice of an alternative group is not always there together with $p$, e.g., because of a new `depends on`. A solver checks this
+> - The metadata is not valid, or not directly above a `config` or `choice` line. It is also not read in files that are included with `source`
+
 ## Not working
 Lost without a message:
 - `comment`

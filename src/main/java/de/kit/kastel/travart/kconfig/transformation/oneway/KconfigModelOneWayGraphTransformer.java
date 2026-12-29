@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.MutablePair;
+import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.Formula;
@@ -38,6 +39,8 @@ import at.jku.cps.travart.core.benchmarking.NewFeatureEvent;
 import at.jku.cps.travart.core.benchmarking.OneToNTransformationEvent;
 import at.jku.cps.travart.core.benchmarking.AdditionalConstraintEvent;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
+import de.kit.kastel.travart.kconfig.model.KconfigMetadata.Kind;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
@@ -69,6 +72,10 @@ public class KconfigModelOneWayGraphTransformer {
 	private final EventBus emitTo;
 	private final Level verbosity;
 	private final String nameReplacement;
+	/** The choices that are created for a group, with the name of its feature. */
+	private final List<Pair<KconfigChoice, String>> helperChoices = new ArrayList<>();
+	private boolean isRoundTrip = false;
+	private Set<String> featureNames = Set.of();
 	
 	private static final Logger LOGGER = LogManager.getLogger();
 
@@ -105,10 +112,17 @@ public class KconfigModelOneWayGraphTransformer {
 	 * @return The respective KconfigModel
 	 */
 	public KconfigModel processToGraph(FeatureModel model) {
+		return processToGraph(model, false);
+	}
+
+	/** @param isRoundTrip whether the result contains the metadata that the way back needs */
+	KconfigModel processToGraph(FeatureModel model, boolean isRoundTrip) {
+		this.isRoundTrip = isRoundTrip;
 		FormulaFactory f = new FormulaFactory();
 		Feature root = model.getRootFeature();
 		KconfigChoiceGroups.warnAboutCopies(root);
 		KconfigModelImpl kmodel = new KconfigModelImpl("0", root.getFeatureName());
+		featureNames = TraVarTUtils.getFeatureMapFromRoot(root).keySet();
 		LOGGER.debug("Source model size: " + new FeatureModelStatistics().getVariabilityElementsCount(model));
 		KconfigConstraintPlacement.setAlwaysSelected(processFeature(root, null, kmodel.getInnerGraph()));
 		//LOGGER.debug("State after processFeature call on innerGraph: " + kmodel.getInnerGraph().toString());
@@ -122,6 +136,11 @@ public class KconfigModelOneWayGraphTransformer {
 				names, f).write();
 		names.rename(kmodel.getInnerGraph());
 		values.forEach((name, value) -> addValue(name, value, kmodel.getInnerGraph(), names, f));
+		if (isRoundTrip) {
+			kmodel.getInnerGraph().nodes().get(names.of(root.getFeatureName())).setMetadata(List.of(new KconfigMetadata(Kind.ROOT, null)));
+			helperChoices.forEach(c -> c.getLeft().setMetadata(List.of(new KconfigMetadata(
+					c.getLeft().isOptional() ? Kind.AT_MOST_ONE : Kind.ALTERNATIVE, names.of(c.getRight())))));
+		}
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
 		}
@@ -129,7 +148,7 @@ public class KconfigModelOneWayGraphTransformer {
 	}
 
 	/** Creates the symbols for the values of Integer and String features. */
-	private static Map<String, KconfigNode> createValues(KconfigGraph graph, FeatureModel model) {
+	private Map<String, KconfigNode> createValues(KconfigGraph graph, FeatureModel model) {
 		Map<String, KconfigNode> values = new LinkedHashMap<>();
 		for (String name : graph.nodes().keySet()) {
 			Feature feature = TraVarTUtils.getFeature(model, name);
@@ -140,7 +159,7 @@ public class KconfigModelOneWayGraphTransformer {
 				LOGGER.warn("Kconfig has no numbers with decimal places, the value of {} is lost", name);
 			}
 			KconfigNumbersAndTexts.createNode(feature, null).ifPresent(value -> {
-				KconfigPrompts.addToNode(feature, value);
+				addPrompt(feature, value);
 				List<String> defaults = new ArrayList<>(KconfigDefaults.fromFeature(feature));
 				if (value instanceof KconfigIntNode && (defaults.isEmpty() || defaults.getLast().contains(" if "))) {
 					// Otherwise the user has to enter a number before the file is valid
@@ -151,6 +170,21 @@ public class KconfigModelOneWayGraphTransformer {
 			});
 		}
 		return values;
+	}
+
+	/**
+	 * With ROUNDTRIP, the attributes <code>visible</code> and <code>hidden</code> were
+	 * created on the way back from Kconfig. The constraints say the same, and they are
+	 * the ones that are written. Otherwise, a condition could be lost when another
+	 * constraint is written to the same symbol.
+	 */
+	private void addPrompt(Feature feature, KconfigNode node) {
+		if (isRoundTrip) {
+			Object prompt = TraVarTUtils.getAttributeValue(feature, KconfigPrompts.PROMPT_ATTRIBUTE);
+			node.setPrompt(prompt == null ? feature.getFeatureName() : prompt.toString());
+		} else {
+			KconfigPrompts.addToNode(feature, node);
+		}
 	}
 
 	/** A number or text that is always there with its parent does not need a second symbol. */
@@ -188,7 +222,7 @@ public class KconfigModelOneWayGraphTransformer {
 	private KconfigBooleanNode processFeature(Feature current, KconfigMenuNode enclosing, KconfigGraph graph) {
 		FormulaFactory f = new FormulaFactory();
 		KconfigBooleanNode initial = new KconfigBooleanNode(current.getFeatureName(), enclosing);
-		KconfigPrompts.addToNode(current, initial);
+		addPrompt(current, initial);
 		if (current.getFeatureType() == null || current.getFeatureType() == FeatureType.BOOL) {
 			// A bool symbol cannot have the default value of a number or text
 			initial.setDefaults(KconfigDefaults.fromFeature(current));
@@ -199,13 +233,14 @@ public class KconfigModelOneWayGraphTransformer {
 				.filter(g -> KconfigChoiceGroups.isExactlyOne(g) || KconfigChoiceGroups.isAtMostOne(g)).toList();
 		for (int i = 0; i < choices.size(); i++) {
 			// Avoid tristate config symbols, use boolean choice block for alt groups
-			KconfigBooleanChoice node = new KconfigBooleanChoice("ALT_" + i + "_" + current.getFeatureName(), null);
+			KconfigBooleanChoice node = new KconfigBooleanChoice(createHelperName(i, current), null);
 			node.setOptional(KconfigChoiceGroups.isAtMostOne(choices.get(i)));
 			// A choice without a prompt is never visible
 			node.setPrompt(node.getName());
 			post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
 			post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
 			graph.nodes().put(node.getName(), node);
+			helperChoices.add(Pair.of(node, current.getFeatureName()));
 			graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
 			for (Feature feat : choices.get(i).getFeatures()) {
 				node.addContent(processFeature(feat, node, graph));
@@ -245,6 +280,15 @@ public class KconfigModelOneWayGraphTransformer {
 		return initial;
 	}
 	
+	/** The model can already have a feature with this name, for example after the way back from Kconfig. */
+	private String createHelperName(int index, Feature feature) {
+		String name = "ALT_" + index + "_" + feature.getFeatureName();
+		while (featureNames.contains(name)) {
+			name += "_";
+		}
+		return name;
+	}
+
 	/** The default value of a choice is one of its symbols, for example <code>A if X</code>. */
 	private static void moveDefaults(KconfigNode symbol, KconfigChoice choice) {
 		Set<String> members = choice.getContents().stream().map(KconfigNode::getName).collect(Collectors.toSet());
