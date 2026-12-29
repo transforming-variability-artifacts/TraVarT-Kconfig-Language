@@ -843,6 +843,8 @@ Lost without a message:
 
 Stops with an error:
 - Comparisons that rule 2.2.11 does not support
+- The macro language of Linux 4.18 and later, e.g., `$(cc-option,-m32)`, `$(shell,...)` or a variable such as `CC := gcc`. Kconfig runs these commands on the computer of the user, so their result is not part of the file. Therefore, complete Kconfig models of current Linux versions cannot be read
+- Variables and patterns in the path of a `source` line, `rsource` and `osource` (see [Included files](Parser.md#included-files))
 - A choice that is defined more than once, and a symbol that belongs to more than one choice (rule 2.1.9)
 
 Other known problems:

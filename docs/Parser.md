@@ -24,6 +24,13 @@ Possible file names are, e.g., `Kconfig`, `Kconfig.debug`, `Config.in` and `car.
 
 Variables in a path (e.g., `$ARCH`), patterns (e.g., `*/Kconfig`), `rsource` and `osource` are not supported.
 
+## Not supported
+The macro language of Linux 4.18 and later is a syntax error, with the line number in the message:
+- Macros and functions, e.g., `$(cc-option,-m32)` or `$(shell,echo 1)`
+- Variables, e.g., `CC := gcc` or `X = 1`
+
+`help` texts and `comment` are read, but not stored in the model, so they are lost.
+
 ## Conditions
 `KconfigExpressions` converts between Kconfig conditions and [LogicNG](https://github.com/logic-ng/LogicNG) formulas.
 
