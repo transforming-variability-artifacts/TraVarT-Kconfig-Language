@@ -795,6 +795,7 @@ The rules for the transformation are the following:
 > When a Kconfig file contains metadata ([rule 1.3.1](UVLToKconfig.md)), it was created from a model that was written in UVL. First, the rules 2.1.1 to 2.2.12 are applied. Then ROUNDTRIP restores the structure:
 > - `root`: the feature of the symbol becomes the root, and `Kconfig-Root` is removed. The attributes `hidden` and `default 'y'` of the root are removed too, because only Kconfig needs them
 > - `alternative p` and `[0..1] p`: the feature of the choice is removed, and its group becomes a group of $p$. The constraint for the choice (rule 2.2.5) is removed, the constraints of its symbols stay. The `default` lines of the choice become default values of $p$
+> - `or p` and `[l..u] p`: all symbols with the same comment become one group of $p$
 >
 > E.g., the Kconfig file of rule 1.3.1 is transformed to:
 > ```uvl
@@ -806,10 +807,24 @@ The rules for the transformation are the following:
 >                     Gas {prompt 'Gas'}
 >                     Electric {prompt 'Electric'}
 > ```
+> An or group with the symbols `DAB` and `FM` is transformed to:
+> ```uvl
+> features
+>     Radio
+>         or
+>             DAB {prompt 'DAB'}
+>             FM {default 'y', visible 'DAB', prompt 'FM'}
+> constraints
+>     !(DAB) => FM
+> ```
+> The constraint comes from the `default` line (rule 2.2.7). It only repeats the or group now, but it is not removed. Finding such constraints is an optimization of the feature model, and not part of the transformation, so that the transformation stays fast. It can be done afterwards with the `IModelOptimizer` of TraVarT core and its strategy `CONSTRAINT`, but `DefaultCoreModelOptimizer` does not find these constraints yet.
+>
 > The configurations never change. When the file was changed and the metadata does not fit anymore, it is ignored with a warning, and the element is transformed like any other one. This is the case when:
 > - There is not exactly one symbol with the metadata `root`, or not all other elements depend on it. Then all metadata is ignored
 > - The choice does not depend on $p$, or its group is not the one in the metadata, e.g., because of a new line `optional`
 > - The choice of an alternative group is not always there together with $p$, e.g., because of a new `depends on`. A solver checks this
+> - The symbols of an or group or of a group with a cardinality do not all depend on $p$ directly, or their conditions do not ensure the bounds of the group anymore, e.g., because the line `default y` was removed. For an or group, a single constraint is almost always enough to see this. Otherwise, a solver checks it. A symbol without the comment is not part of the group
+> - Some symbols of a group are always there with $p$, and others are not. Then the constraints of the UVL model already decide about the group
 > - The metadata is not valid, or not directly above a `config` or `choice` line. It is also not read in files that are included with `source`
 
 ## Not working

@@ -54,10 +54,15 @@ public final class FeatureDecisions {
 	private static final Logger LOGGER = LogManager.getLogger();
 
 	private final FormulaFactory f;
+	private final String root;
 	private final Map<String, Feature> features = new LinkedHashMap<>();
 	/** Knows everything that the feature tree ensures in Kconfig without any constraint. */
 	private final SATSolver tree;
 	private final SolverState onlyTree;
+	/** Knows the constraints too. It is only created if it is needed. */
+	private SATSolver complete;
+	private final Collection<Formula> constraints;
+	private final Collection<Formula> rules;
 	private final Set<String> alwaysSelected = new HashSet<>();
 	private final Set<String> neverSelected = new HashSet<>();
 	private final Set<String> selectedWithParent = new HashSet<>();
@@ -68,14 +73,15 @@ public final class FeatureDecisions {
 	 */
 	public FeatureDecisions(FeatureModel model, Collection<Formula> constraints, Collection<Formula> rules, FormulaFactory f) {
 		this.f = f;
+		this.constraints = constraints;
+		this.rules = rules;
 		this.tree = MiniSat.miniSat(f);
 		String root = model.getRootFeature().getFeatureName();
-		tree.add(f.variable(root));
-		addToTree(model.getRootFeature());
-		tree.add(rules);
+		this.root = root;
+		addFeatures(model.getRootFeature());
+		addTree(tree);
 		this.onlyTree = tree.saveState();
-		features.values().forEach(parent -> parent.getChildren().forEach(g -> addBounds(parent, g)));
-		tree.add(constraints);
+		addConstraints(tree);
 		alwaysSelected.add(root);
 		if (tree.sat() == Tristate.TRUE) {
 			decide();
@@ -85,25 +91,39 @@ public final class FeatureDecisions {
 		tree.loadState(onlyTree);
 	}
 
-	private void addToTree(Feature feature) {
+	private void addFeatures(Feature feature) {
 		features.put(feature.getFeatureName(), feature);
+		feature.getChildren().forEach(g -> g.getFeatures().forEach(this::addFeatures));
+	}
+
+	private void addTree(SATSolver solver) {
+		solver.add(f.variable(root));
+		features.values().forEach(feature -> addGroups(feature, solver));
+		solver.add(rules);
+	}
+
+	private void addConstraints(SATSolver solver) {
+		features.values().forEach(parent -> parent.getChildren().forEach(g -> addBounds(parent, g, solver)));
+		solver.add(constraints);
+	}
+
+	private void addGroups(Feature feature, SATSolver solver) {
 		Variable parent = f.variable(feature.getFeatureName());
 		for (Group group : feature.getChildren()) {
 			List<Variable> members = variables(group);
-			members.forEach(m -> tree.add(f.implication(m, parent)));
+			members.forEach(m -> solver.add(f.implication(m, parent)));
 			switch (group.GROUPTYPE) {
-			case MANDATORY -> members.forEach(m -> tree.add(f.implication(parent, m)));
+			case MANDATORY -> members.forEach(m -> solver.add(f.implication(parent, m)));
 			case ALTERNATIVE, GROUP_CARDINALITY -> {
 				// Only a choice ensures this, all other cardinalities are constraints
 				if (!KconfigChoiceGroups.isOtherCardinality(group)) {
-					tree.add(f.amo(members));
+					solver.add(f.amo(members));
 				}
 			}
 			default -> {
 				// Members of an optional group only need their parent, an or group is a constraint
 			}
 			}
-			group.getFeatures().forEach(this::addToTree);
 		}
 	}
 
@@ -112,11 +132,11 @@ public final class FeatureDecisions {
 	}
 
 	/** Adds how many features of the group are needed if its parent is selected, and how many are possible. */
-	private void addBounds(Feature parent, Group group) {
+	private void addBounds(Feature parent, Group group, SATSolver solver) {
 		Literal noParent = f.literal(parent.getFeatureName(), false);
 		List<Variable> members = variables(group);
 		if (group.GROUPTYPE == GroupType.OR || KconfigChoiceGroups.isExactlyOne(group)) {
-			tree.add(f.or(noParent, f.or(members)));
+			solver.add(f.or(noParent, f.or(members)));
 		} else if (KconfigChoiceGroups.isOtherCardinality(group)) {
 			int lower = group.getCardinality().lower;
 			List<Literal> literals = new ArrayList<>(members);
@@ -124,9 +144,33 @@ public final class FeatureDecisions {
 			// Without the parent, the lower bound is always met
 			literals.add(noParent);
 			weights.add(lower);
-			tree.add(f.pbc(CType.GE, lower, literals, weights));
-			tree.add(f.cc(CType.LE, group.getCardinality().upper, members));
+			solver.add(f.pbc(CType.GE, lower, literals, weights));
+			solver.add(f.cc(CType.LE, group.getCardinality().upper, members));
 		}
+	}
+
+	/**
+	 * Whether the model already ensures that at least and at most so many of these
+	 * features are selected together with the feature above them.
+	 */
+	public boolean isEnsured(Feature parent, Collection<Feature> members, int lower, int upper) {
+		if (complete == null) {
+			complete = MiniSat.miniSat(f);
+			addTree(complete);
+			addConstraints(complete);
+		}
+		List<Variable> variables = members.stream().map(m -> f.variable(m.getFeatureName())).toList();
+		boolean isLowerEnsured = lower == 0 || !isPossible(parent, f.cc(CType.LE, lower - 1, variables));
+		return isLowerEnsured && (upper >= members.size() || !isPossible(parent, f.cc(CType.GE, upper + 1, variables)));
+	}
+
+	private boolean isPossible(Feature parent, Formula formula) {
+		SolverState state = complete.saveState();
+		complete.add(f.variable(parent.getFeatureName()));
+		complete.add(formula);
+		boolean result = complete.sat() == Tristate.TRUE;
+		complete.loadState(state);
+		return result;
 	}
 
 	private void decide() {

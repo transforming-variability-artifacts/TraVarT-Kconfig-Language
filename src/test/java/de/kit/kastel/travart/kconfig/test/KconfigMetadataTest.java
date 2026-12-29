@@ -20,10 +20,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import at.jku.cps.travart.core.common.IModelTransformer;
@@ -146,6 +149,81 @@ class KconfigMetadataTest {
 	void severalGroupsOfOneFeature() throws Exception {
 		String uvl = "features\n\tR\n\t\talternative\n\t\t\tA\n\t\t\tB\n\t\talternative\n\t\t\tC\n\t\t\tD\n\t\t[0..1]\n\t\t\tE\n\t\t\tF\n";
 		assertEquals(tree(uvl), tree(read(write(uvl)).getRootFeature()));
+	}
+
+	private static String group(String cardinality, String constraints) {
+		return "features\n\tCar\n\t\toptional\n\t\t\tRadio\n\t\t\t\t" + cardinality + "\n\t\t\t\t\tDAB\n\t\t\t\t\tFM\n\t\t\t\t\tAM\n\t\t\tEco\n"
+				+ (constraints.isEmpty() ? "" : "constraints\n\t" + constraints + "\n");
+	}
+
+	/** Every symbol of the group has the comment. */
+	@Test
+	void symbolsOfAnOrGroup() throws Exception {
+		String kconfig = write(group("or", ""));
+		assertEquals(List.of("# travart: or Radio", "# travart: or Radio", "# travart: or Radio", "# travart: root"), metadata(kconfig));
+		assertTrue(kconfig.contains("# travart: or Radio\nconfig FM\n"), kconfig);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "or", "[1..2]", "[2..3]", "[2..2]", "[3..3]", "[0..2]", "[0..3]" })
+	void groupIsRestored(String cardinality) throws Exception {
+		for (String constraints : List.of("", "Eco => !FM", "DAB => Eco", "AM & Eco => FM", "Eco | FM")) {
+			String uvl = group(cardinality, constraints);
+			String kconfig = write(uvl);
+			assertEquals(tree(uvl), tree(read(kconfig).getRootFeature()), kconfig);
+			assertSameConfigurations(kconfig);
+			// Transforming it again keeps the configurations too
+			String again = new KconfigModelSerializer().serialize(new KconfigModelRoundtripTransformer().transform(read(kconfig)));
+			assertEquals(KconfigConfigurations.of(kconfig), KconfigConfigurations.of(again), again);
+		}
+	}
+
+	/** The constraint is not needed anymore. Removing it is the task of an optimizer. */
+	@Test
+	void constraintOfTheGroupStays() throws Exception {
+		assertEquals(1, read(write(group("or", ""))).getConstraints().size());
+	}
+
+	@Test
+	void severalOrGroupsHaveANumber() throws Exception {
+		String uvl = "features\n\tR\n\t\tor\n\t\t\tA\n\t\t\tB\n\t\tor\n\t\t\tC\n\t\t\tD\n\t\t[1..2]\n\t\t\tE\n\t\t\tF\n\t\t\tG\n";
+		String kconfig = write(uvl);
+		assertEquals(List.of("# travart: [1..2] R", "# travart: [1..2] R", "# travart: [1..2] R", "# travart: or R", "# travart: or R",
+				"# travart: or R 2", "# travart: or R 2", "# travart: root"), metadata(kconfig));
+		assertEquals(tree(uvl), tree(read(kconfig).getRootFeature()));
+	}
+
+	private static Stream<Arguments> changedGroups() {
+		String dab = "# travart: or Radio\nconfig DAB\n";
+		return Stream.of(
+				// No symbol is needed anymore
+				Arguments.of("\tdefault y\n\tdepends on Radio", "\tdepends on Radio"),
+				Arguments.of("bool \"AM\" if !Radio || DAB || FM", "bool \"AM\""),
+				// One symbol belongs to another feature, or not to the group anymore
+				Arguments.of("\tbool \"DAB\"\n\tdepends on Radio", "\tbool \"DAB\"\n\tdepends on Eco"),
+				Arguments.of(dab, "config DAB\n"), Arguments.of("# travart: or Radio\nconfig AM\n", "config AM\n"),
+				Arguments.of(dab, "# travart: [1..2] Radio\nconfig DAB\n"), Arguments.of(dab, "# travart: or Eco\nconfig DAB\n"),
+				Arguments.of(dab, "# travart: or Radio 2\nconfig DAB\n"),
+				// The comment is not valid
+				Arguments.of(dab, "# travart: alternative Radio\nconfig DAB\n"), Arguments.of(dab, "# travart: or Radio x\nconfig DAB\n"),
+				Arguments.of(dab, "# travart: [3..1] Radio\nconfig DAB\n"), Arguments.of(dab, "# travart: or\nconfig DAB\n"));
+	}
+
+	/** Kconfig decides if the group is still needed. */
+	@ParameterizedTest
+	@MethodSource("changedGroups")
+	void changedGroup(String before, String after) throws Exception {
+		String kconfig = write(group("or", ""));
+		assertTrue(kconfig.contains(before), kconfig);
+		assertSameConfigurations(kconfig.replace(before, after));
+	}
+
+	/** The other symbols are still a group, and the new one is optional. */
+	@Test
+	void newSymbolWithoutMetadata() throws Exception {
+		String kconfig = write(group("or", "")) + "config New\n\tbool \"New\"\n\tdepends on Radio\n";
+		assertEquals("Car(optional Eco, Radio(optional New; or AM, DAB, FM))", tree(read(kconfig).getRootFeature()));
+		assertSameConfigurations(kconfig);
 	}
 
 	@Test

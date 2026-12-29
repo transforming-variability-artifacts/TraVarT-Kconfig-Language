@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.transformation.oneway;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,6 @@ import at.jku.cps.travart.core.benchmarking.OneToNTransformationEvent;
 import at.jku.cps.travart.core.benchmarking.AdditionalConstraintEvent;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
-import de.kit.kastel.travart.kconfig.model.KconfigMetadata.Kind;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
@@ -59,6 +59,7 @@ import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPromptConditions;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
 
+import de.vill.model.Cardinality;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.FeatureType;
@@ -74,6 +75,8 @@ public class KconfigModelOneWayGraphTransformer {
 	private final String nameReplacement;
 	/** The choices that are created for a group, with the name of its feature. */
 	private final List<Pair<KconfigChoice, String>> helperChoices = new ArrayList<>();
+	/** The features of all groups that Kconfig cannot express, with the position of the group. */
+	private final List<Pair<Feature, Integer>> membersOfOtherGroups = new ArrayList<>();
 	private boolean isRoundTrip = false;
 	private Set<String> featureNames = Set.of();
 	
@@ -137,14 +140,28 @@ public class KconfigModelOneWayGraphTransformer {
 		names.rename(kmodel.getInnerGraph());
 		values.forEach((name, value) -> addValue(name, value, kmodel.getInnerGraph(), names, f));
 		if (isRoundTrip) {
-			kmodel.getInnerGraph().nodes().get(names.of(root.getFeatureName())).setMetadata(List.of(new KconfigMetadata(Kind.ROOT, null)));
-			helperChoices.forEach(c -> c.getLeft().setMetadata(List.of(new KconfigMetadata(
-					c.getLeft().isOptional() ? Kind.AT_MOST_ONE : Kind.ALTERNATIVE, names.of(c.getRight())))));
+			addMetadata(root, kmodel.getInnerGraph(), names);
 		}
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
 		}
 		return kmodel;
+	}
+
+	private void addMetadata(Feature root, KconfigGraph graph, KconfigNames names) {
+		graph.nodes().get(names.of(root.getFeatureName())).setMetadata(List.of(KconfigMetadata.root()));
+		helperChoices.forEach(c -> {
+			String parent = names.of(c.getRight());
+			c.getLeft().setMetadata(List.of(c.getLeft().isOptional() ? KconfigMetadata.cardinality(new Cardinality(0, 1), parent, 1)
+					: KconfigMetadata.alternative(parent)));
+		});
+		membersOfOtherGroups.forEach(m -> {
+			Group group = m.getLeft().getParentGroup();
+			String parent = names.of(m.getLeft().getParentFeature().getFeatureName());
+			graph.nodes().get(names.of(m.getLeft().getFeatureName()))
+					.setMetadata(List.of(group.GROUPTYPE == GroupType.OR ? KconfigMetadata.or(parent, m.getRight())
+							: KconfigMetadata.cardinality(group.getCardinality(), parent, m.getRight())));
+		});
 	}
 
 	/** Creates the symbols for the values of Integer and String features. */
@@ -247,10 +264,13 @@ public class KconfigModelOneWayGraphTransformer {
 			}
 			moveDefaults(initial, node);
 		}
+		Map<String, Integer> positions = new HashMap<>();
 		for (Group group : current.getChildren()) {
 			// KconfigConstraintPlacement adds how many features are needed or possible
 			if (group.GROUPTYPE == GroupType.OR || KconfigChoiceGroups.isOtherCardinality(group)) {
+				int position = positions.merge(group.GROUPTYPE == GroupType.OR ? "or" : group.getCardinality().toString(), 1, Integer::sum);
 				for (Feature feature : group.getFeatures()) {
+					membersOfOtherGroups.add(Pair.of(feature, position));
 					KconfigNode child = processFeature(feature, null, graph);
 					graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 				}

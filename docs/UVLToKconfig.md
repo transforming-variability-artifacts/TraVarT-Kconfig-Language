@@ -11,7 +11,7 @@ The rules for the transformation are the following. The strategy and the root of
 |ONEWAY|rules 1.1.1 to 1.2.8|rules 1.1.1 to 1.2.8|
 |ROUNDTRIP|rules 1.1.1 to 1.3.1, with metadata|way back, [rule 2.3.1](KconfigToUVL.md)|
 
-When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The metadata of ROUNDTRIP restores the root and the alternative groups. Other parts of the structure can be different, e.g., an or group becomes an optional group with a constraint.
+When the Kconfig file of a model that was written in UVL is transformed back, the new feature model has the same configurations. The metadata of ROUNDTRIP restores the root and the groups. When constraints already decide about some features of a group, its structure can be different.
 
 > ## Rule 1.1.1: Feature
 > Let $f$ be a feature.\
@@ -578,7 +578,10 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 > |`# travart: root`|`config`|The symbol is the root feature|
 > |`# travart: alternative p`|`choice`|The choice is only a helper for an alternative group (or `[1..1]`) of the feature with the symbol `p`|
 > |`# travart: [0..1] p`|`choice`|The choice is only a helper for a group with the cardinality `[0..1]` of the feature with the symbol `p`|
+> |`# travart: or p`|`config`|The symbol belongs to an or group of the feature with the symbol `p` (rule 1.1.5)|
+> |`# travart: [l..u] p`|`config`|The symbol belongs to a group with the cardinality `[l..u]` of the feature with the symbol `p` (rule 1.1.9)|
 >
+> When $p$ has several or groups, or several groups with the same cardinality, the comments of the second group end with `2`, and so on, e.g., `# travart: or p 2`.\
 > `p` is the name in Kconfig (rule 1.1.7). When the constraints already ensure that a group `[0..1]` is never empty, the comment is `alternative`.\
 > Only ROUNDTRIP writes metadata, and only for models that were written in UVL. ONEWAY does not write it and ignores it when it reads a file.\
 > E.g., the feature model:
@@ -615,6 +618,20 @@ Kconfig has no counterpart for some parts of a feature model, so the transformat
 >         bool "Electric"
 >
 > endchoice
+> ```
+>
+> For an or group, every symbol has a comment:
+> ```kconfig
+> # travart: or Radio
+> config DAB
+>     bool "DAB"
+>     depends on Radio
+>
+> # travart: or Radio
+> config FM
+>     bool "FM" if DAB
+>     default y
+>     depends on Radio
 > ```
 > The way back is [rule 2.3.2](KconfigToUVL.md).
 >
