@@ -15,7 +15,6 @@ package de.kit.kastel.travart.kconfig.transformation.roundtrip;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +28,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata.Kind;
@@ -37,7 +37,6 @@ import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigStringNode;
 import de.kit.kastel.travart.kconfig.transformation.KconfigDefaults;
-import de.kit.kastel.travart.kconfig.transformation.KconfigFeatureText;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.KconfigNumbersAndTexts;
 import de.kit.kastel.travart.kconfig.transformation.KconfigPrompts;
@@ -92,7 +91,7 @@ final class KconfigFeatures {
 				}
 			}
 		}
-		Map<String, Feature> originals = KconfigFeatureText.read(new HashSet<>(texts.values()));
+		Map<String, Feature> originals = UVLTexts.readFeatures(texts.values());
 		// When a symbol was copied by hand, both have the same name
 		Map<String, Long> uses = texts.values().stream().map(originals::get).filter(Objects::nonNull)
 				.collect(Collectors.groupingBy(Feature::getFeatureName, Collectors.counting()));

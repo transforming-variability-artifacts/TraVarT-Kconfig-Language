@@ -31,6 +31,7 @@ import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata.Kind;
@@ -120,7 +121,8 @@ final class KconfigStructure {
 		groups.forEach(structure::restoreGroup);
 		structure.restoreRoot(roots.getFirst());
 		new KconfigFeatures(model, structure.features, graph).restore(nodes);
-		return KconfigLostConstraints.restore(model, nodes);
+		return UVLTexts.addConstraints(model, nodes.stream().flatMap(n -> n.getMetadata().stream())
+				.filter(m -> m.kind() == Kind.CONSTRAINT).map(KconfigMetadata::feature).toList());
 	}
 
 	private boolean isOnlyChildOfRoot(KconfigNode node) {

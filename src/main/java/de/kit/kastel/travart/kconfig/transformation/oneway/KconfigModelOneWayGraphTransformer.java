@@ -40,6 +40,7 @@ import at.jku.cps.travart.core.benchmarking.NewFeatureEvent;
 import at.jku.cps.travart.core.benchmarking.OneToNTransformationEvent;
 import at.jku.cps.travart.core.benchmarking.AdditionalConstraintEvent;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.model.KconfigGraph;
@@ -145,7 +146,7 @@ public class KconfigModelOneWayGraphTransformer {
 		if (isRoundTrip) {
 			addMetadata(root, kmodel.getInnerGraph(), names);
 			KconfigNode rootSymbol = kmodel.getInnerGraph().nodes().get(names.of(root.getFeatureName()));
-			placement.notExpressed().forEach(c -> rootSymbol.addMetadata(KconfigMetadata.constraint(c.toString(true, ""))));
+			placement.notExpressed().forEach(c -> rootSymbol.addMetadata(KconfigMetadata.constraint(UVLTexts.writeConstraint(c))));
 		}
 		for (KconfigNode node : kmodel.getNodes()) {
 			node.close();
@@ -177,7 +178,7 @@ public class KconfigModelOneWayGraphTransformer {
 		List<String> defaults = helperChoices.stream().filter(c -> c.getRight().equals(name))
 				.flatMap(c -> c.getLeft().getDefaults().stream()).toList();
 		if (!KconfigFeatureText.isRestored(feature, symbol, defaults)) {
-			symbol.addMetadata(KconfigMetadata.feature(KconfigFeatureText.write(feature)));
+			symbol.addMetadata(KconfigMetadata.feature(UVLTexts.writeFeature(feature)));
 		}
 		if (!names.ofValue(name).equals(names.of(name))) {
 			graph.nodes().get(names.ofValue(name)).addMetadata(KconfigMetadata.value(symbol.getName()));
