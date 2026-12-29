@@ -132,7 +132,8 @@ final class KconfigConstraintPlacement {
 		this.values = values;
 		this.names = names;
 		this.f = f;
-		List<Formula> constraints = TraVarTUtils.getOwnConstraints(model).stream().filter(c -> !ignored.contains(c))
+		// Also the constraints that are attributes of a feature
+		List<Formula> constraints = model.getConstraints().stream().filter(c -> !ignored.contains(c))
 				.map(values::toFormula).flatMap(Optional::stream).filter(this::hasOnlySymbols).toList();
 		Set<Formula> ofValues = findOwnConstraints(constraints);
 		this.decisions = new FeatureDecisions(model, constraints, values.rules(), f);

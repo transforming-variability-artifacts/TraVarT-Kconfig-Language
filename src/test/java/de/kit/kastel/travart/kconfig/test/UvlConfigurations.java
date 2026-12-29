@@ -19,7 +19,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.vill.model.Feature;
 import de.vill.model.FeatureModel;
 import de.vill.model.Group;
@@ -43,7 +42,7 @@ final class UvlConfigurations {
 
 	static Set<Set<String>> of(FeatureModel model) {
 		return withFeature(model.getRootFeature()).stream()
-				.filter(c -> TraVarTUtils.getOwnConstraints(model).stream().allMatch(r -> isMet(r, c)))
+				.filter(c -> model.getConstraints().stream().allMatch(r -> isMet(r, c)))
 				.collect(Collectors.toSet());
 	}
 
@@ -51,7 +50,7 @@ final class UvlConfigurations {
 	static boolean isValid(FeatureModel model, Set<String> selected) {
 		return selected.contains(model.getRootFeature().getFeatureName())
 				&& model.getFeatureMap().values().stream().allMatch(f -> isGroupMet(f, selected))
-				&& TraVarTUtils.getOwnConstraints(model).stream().allMatch(r -> isMet(r, selected));
+				&& model.getConstraints().stream().allMatch(r -> isMet(r, selected));
 	}
 
 	private static boolean isGroupMet(Feature feature, Set<String> selected) {

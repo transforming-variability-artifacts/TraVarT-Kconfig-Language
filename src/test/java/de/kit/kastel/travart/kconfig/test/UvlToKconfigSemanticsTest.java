@@ -261,6 +261,12 @@ class UvlToKconfigSemanticsTest {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A => !B"));
 	}
 
+	/** They have the same meaning as the constraints in their own section. */
+	@Test
+	void constraintsAtFeatures() throws Exception {
+		assertSameConfigurations("features\n\tRoot\n\t\toptional\n\t\t\tA\n\t\t\tB\n\t\t\tC {constraint A => B}\n\t\t\tD {constraints [B => C, !A | C]}\n");
+	}
+
 	@Test
 	void implicationWithTwoConditions() throws Exception {
 		assertSameConfigurations(OPTIONAL_FEATURES.formatted("A & B => C"));

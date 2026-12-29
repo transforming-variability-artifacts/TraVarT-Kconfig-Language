@@ -299,7 +299,7 @@ When the Kconfig file of a model that was written in UVL is transformed back, th
 
 > ## Rule 1.2.1: Implication
 > Let $C$ be a constraint $a => Y$, where $a$ is a feature and $Y$ is any expression.\
-> Then the symbol of $a$ gets the line `depends on Y`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.8 describe all other cases.\
+> Then the symbol of $a$ gets the line `depends on Y`. It makes no difference if the constraint is in the section `constraints` or an attribute of a feature, e.g., `A {constraint B => C}`. When $Y$ consists of several parts that are combined with `&`, every part gets its own line. The rules 1.2.2 to 1.2.8 describe all other cases.\
 > E.g., the feature model:
 > ```uvl
 > features

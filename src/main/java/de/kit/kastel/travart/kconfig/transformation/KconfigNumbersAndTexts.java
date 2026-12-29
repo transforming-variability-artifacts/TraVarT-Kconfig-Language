@@ -224,7 +224,7 @@ public final class KconfigNumbersAndTexts {
 
 	/** Returns all constraints that do not come from the value of a number or text (see {@link #addConstraints}). */
 	public static List<Constraint> withoutValues(final FeatureModel fm, final KconfigGraph graph) {
-		return new ArrayList<>(TraVarTUtils.getOwnConstraints(fm).stream()
+		return new ArrayList<>(fm.getConstraints().stream()
 				.filter(c -> !containsComparison(c) || !isValue(c) && isSupported(c, graph)).toList());
 	}
 
