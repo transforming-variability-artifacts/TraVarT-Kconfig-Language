@@ -14,13 +14,11 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation.oneway;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -30,15 +28,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
-import org.slf4j.event.Level;
-
-import com.google.common.eventbus.EventBus;
 
 import at.jku.cps.travart.core.FeatureModelStatistics;
-import at.jku.cps.travart.core.benchmarking.IBenchmarkingEvent;
-import at.jku.cps.travart.core.benchmarking.NewFeatureEvent;
-import at.jku.cps.travart.core.benchmarking.OneToNTransformationEvent;
-import at.jku.cps.travart.core.benchmarking.AdditionalConstraintEvent;
+import at.jku.cps.travart.core.common.ITransformationObserver;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
@@ -73,8 +65,7 @@ import de.vill.model.constraint.Constraint;
 // TODO Break up individual transformation rules and move to TransformKCtoFMUtil
 public class KconfigModelOneWayGraphTransformer {
 	
-	private final EventBus emitTo;
-	private final Level verbosity;
+	private final ITransformationObserver observer;
 	private final String nameReplacement;
 	/** The choices that are created for a group, with the name of its feature. */
 	private final List<Pair<KconfigChoice, String>> helperChoices = new ArrayList<>();
@@ -85,18 +76,20 @@ public class KconfigModelOneWayGraphTransformer {
 	
 	private static final Logger LOGGER = LogManager.getLogger();
 
-	// FIXME Use some wrapper class with bus+verbosity instead of explicitly giving access to the bus?
-	protected KconfigModelOneWayGraphTransformer(EventBus bus, Level verbosity, String nameReplacement) {
-		emitTo = bus;
-		this.verbosity = verbosity;
+	/**
+	 * @param observer        is told about new nodes, split features and additional
+	 *                        constraints, or null
+	 * @param nameReplacement replaces every character of a UVL name that is not
+	 *                        allowed in Kconfig
+	 */
+	protected KconfigModelOneWayGraphTransformer(ITransformationObserver observer, String nameReplacement) {
+		this.observer = observer == null ? new ITransformationObserver() {
+		} : observer;
 		this.nameReplacement = nameReplacement;
 	}
 
-	// FIXME Maybe use some mock bus class?
-	// Because we use the wrapper method "post", it's not an issue if the bus is set to `null`
-	// This is required for the non-benchmarking KconfigOneWayTransformer
 	protected KconfigModelOneWayGraphTransformer(String nameReplacement) {
-		this(null, null, nameReplacement);
+		this(null, nameReplacement);
 	}
 
 	/***
@@ -249,8 +242,8 @@ public class KconfigModelOneWayGraphTransformer {
 		}
 		graph.nodes().put(value.getName(), value);
 		graph.dependencies().put(value, MutablePair.of(f.variable(names.of(name)), false));
-		post(new NewFeatureEvent(Instant.now(), names.of(name), this.hashCode()), Level.INFO);
-		post(new OneToNTransformationEvent(Instant.now(), value.getName(), this.hashCode()), Level.DEBUG);
+		observer.elementAdded(names.of(name));
+		observer.elementSplit(name);
 	}
 
 	/**
@@ -268,7 +261,7 @@ public class KconfigModelOneWayGraphTransformer {
 			// A bool symbol cannot have the default value of a number or text
 			initial.setDefaults(KconfigDefaults.fromFeature(current));
 		}
-		post(new NewFeatureEvent(Instant.now(), initial.getName(), this.hashCode()), Level.INFO);
+		observer.elementAdded(initial.getName());
 		// An alternative group and the group cardinalities [1..1] and [0..1] become a choice
 		List<Group> choices = current.getChildren().stream()
 				.filter(g -> KconfigChoiceGroups.isExactlyOne(g) || KconfigChoiceGroups.isAtMostOne(g)).toList();
@@ -278,8 +271,8 @@ public class KconfigModelOneWayGraphTransformer {
 			node.setOptional(KconfigChoiceGroups.isAtMostOne(choices.get(i)));
 			// A choice without a prompt is never visible
 			node.setPrompt(node.getName());
-			post(new NewFeatureEvent(Instant.now(), node.getName(), this.hashCode()), Level.INFO);
-			post(new OneToNTransformationEvent(Instant.now(), current.getFeatureName(), this.hashCode()), Level.DEBUG);
+			observer.elementAdded(node.getName());
+			observer.elementSplit(current.getFeatureName());
 			graph.nodes().put(node.getName(), node);
 			helperChoices.add(Pair.of(node, current.getFeatureName()));
 			graph.dependencies().put(node, MutablePair.of(f.variable(initial.getName()), false));
@@ -298,7 +291,7 @@ public class KconfigModelOneWayGraphTransformer {
 					KconfigNode child = processFeature(feature, null, graph);
 					graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
 				}
-				post(new AdditionalConstraintEvent(Instant.now(), current.getFeatureName(), this.hashCode(), 1), Level.DEBUG);
+				observer.constraintAdded(current.getFeatureName());
 			}
 		}
 		if (TraVarTUtils.hasGroup(current, GroupType.OPTIONAL)) {
@@ -313,7 +306,7 @@ public class KconfigModelOneWayGraphTransformer {
 				KconfigNode child = processFeature(feature, null, graph);
 				KconfigConstraintPlacement.setAlwaysSelected(child);
 				graph.dependencies().put(child, MutablePair.of(f.variable(initial.getName()), false));
-				post(new AdditionalConstraintEvent(Instant.now(), child.getName(), this.hashCode(), 1), Level.DEBUG);
+				observer.constraintAdded(child.getName());
 			}
 		}
 		graph.nodes().put(current.getFeatureName(), initial);
@@ -345,12 +338,5 @@ public class KconfigModelOneWayGraphTransformer {
 				.collect(Collectors.partitioningBy(d -> members.contains(d.split(" if ", 2)[0])));
 		choice.setDefaults(defaults.get(true));
 		symbol.setDefaults(defaults.get(false));
-	}
-
-	// FIXME How to move this to an abstract superclass?
-	private void post(IBenchmarkingEvent<?> event, Level visibility) {
-		if (Objects.nonNull(emitTo) && (this.verbosity.compareTo(visibility) >= 0)) {
-			emitTo.post(event);
-		}
 	}
 }

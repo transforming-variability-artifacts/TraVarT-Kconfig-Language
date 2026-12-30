@@ -14,28 +14,35 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation;
 
-import at.jku.cps.travart.core.transformation.*;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import at.jku.cps.travart.core.common.IStatistics;
+import at.jku.cps.travart.core.common.IModelTransformer;
+import at.jku.cps.travart.core.common.IObservableTransformer;
+import at.jku.cps.travart.core.common.ITransformationObserver;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
-import de.kit.kastel.travart.kconfig.KconfigModelStatistics;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
 
-public class KconfigModelTransformer extends AbstractBenchmarkingTransformer<KconfigModel> {
-	
+public class KconfigModelTransformer implements IModelTransformer<KconfigModel>, IObservableTransformer {
+
 	private static final Logger LOGGER = LogManager.getLogger(KconfigModelTransformer.class);
 
 	private final KconfigModelOneWayTransformer kconfigModelOneWayTransformer = new KconfigModelOneWayTransformer();
 	private final KconfigModelRoundtripTransformer kconfigModelRoundtripTransformer = new KconfigModelRoundtripTransformer();
 
+	/** Is only told about UVL to Kconfig with the strategy ONE_WAY. */
+	private ITransformationObserver observer;
+
 	@Override
-	public FeatureModel transformInner(final KconfigModel model, final String modelName, final STRATEGY strategy)
+	public void setObserver(final ITransformationObserver observer) {
+		this.observer = observer;
+	}
+
+	@Override
+	public FeatureModel transform(final KconfigModel model, final String modelName, final STRATEGY strategy, final boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
 		if (strategy == STRATEGY.ROUNDTRIP) {
 			LOGGER.debug("Invoking roundtrip transformer, Kconfig to UVL");
@@ -45,18 +52,12 @@ public class KconfigModelTransformer extends AbstractBenchmarkingTransformer<Kco
 	}
 
 	@Override
-	public KconfigModel transformInner(final FeatureModel model, final String modelName, final STRATEGY strategy)
+	public KconfigModel transform(final FeatureModel model, final String modelName, final STRATEGY strategy, final boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
 		if (strategy == STRATEGY.ROUNDTRIP) {
 			LOGGER.debug("Invoking roundtrip transformer, UVL to Kconfig");
 			return kconfigModelRoundtripTransformer.transform(model, modelName);
 		}
-		return kconfigModelOneWayTransformer.transform(model, modelName, bus, verbosity);
+		return kconfigModelOneWayTransformer.transform(model, observer);
 	}
-
-	@Override
-	public IStatistics<KconfigModel> getTargetStatistics() {
-		return KconfigModelStatistics.getInstance();
-	}
-	
 }

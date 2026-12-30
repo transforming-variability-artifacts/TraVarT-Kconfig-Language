@@ -14,11 +14,8 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation.oneway;
 
-import org.slf4j.event.Level;
-
-import com.google.common.eventbus.EventBus;
-
 import at.jku.cps.travart.core.common.IModelTransformer;
+import at.jku.cps.travart.core.common.ITransformationObserver;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
@@ -49,18 +46,16 @@ public class KconfigModelOneWayTransformer implements IModelTransformer<KconfigM
 	@Override
 	public KconfigModel transform(final FeatureModel model, final String modelName, final STRATEGY level, boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
-		var transformer = new KconfigModelOneWayGraphTransformer(nameReplacement);
-		return transformer.processToGraph(model);
+		return new KconfigModelOneWayGraphTransformer(nameReplacement).processToGraph(model);
 	}
-	
+
 	/** Uses the same rules and adds the metadata that ROUNDTRIP needs to restore the structure, see {@link KconfigMetadata}. */
 	public KconfigModel transformWithMetadata(final FeatureModel model) {
 		return new KconfigModelOneWayGraphTransformer(nameReplacement).processToGraph(model, true);
 	}
 
-	public KconfigModel transform(final FeatureModel model, final String modelName, EventBus emitTo, Level verbosity)
-			throws NotSupportedVariabilityTypeException {
-		var transformer = new KconfigModelOneWayGraphTransformer(emitTo, verbosity, nameReplacement);
-		return transformer.processToGraph(model);
+	/** @param observer is told what happens during the transformation, or null */
+	public KconfigModel transform(final FeatureModel model, final ITransformationObserver observer) {
+		return new KconfigModelOneWayGraphTransformer(observer, nameReplacement).processToGraph(model);
 	}
 }
