@@ -6,11 +6,17 @@ The transformation from Kconfig to UVL is a two-step process:
 
 A user selects symbols, but not menus and choices: they are there exactly if their conditions are met. Therefore, every configuration of the Kconfig file is one configuration of the feature model.
 
+There are two strategies. Both keep the same configurations, but they write different attributes:
+- ONEWAY only writes attributes that say something about the model, e.g., `prompt`, `default` or `visible`.
+- ROUNDTRIP also writes the attributes that only the way back needs: `name`, `sourceFile` and `factoryId` of the root, `active`, `optionalChoice`, `hasSelectDep`, `named`, `ifBlock`, `undefined`, `undefinedSelect`, `dependsOn` and `select`.
+
+The examples show the attributes of ONEWAY, unless ROUNDTRIP is named.
+
 The rules for the transformation are the following:
 
 > ## Rule 2.1.1: Root
 > A feature with the name `Kconfig-Root` is always created and used as the root of the feature model. No symbol can have this name, because Kconfig does not allow the character `-`. UVL needs quotes for it.\
-> Its attributes store the name and the file of the Kconfig model for the way back, and the title of the file: `mainmenu "Router"` becomes `mainmenu 'Router'`. When there are several titles, the last one is used, as in Kconfig. These attributes are left out in the following examples.
+> It is abstract, and its attribute `mainmenu` stores the title of the file: `mainmenu "Router"` becomes `mainmenu 'Router'`. When there are several titles, the last one is used, as in Kconfig. With ROUNDTRIP, the attributes `name`, `sourceFile` and `factoryId` also store the name and the file of the Kconfig model. All these attributes are left out in the following examples.
 
 > ## Rule 2.1.2: Bool Symbol
 > Let $s$ be a bool symbol.\
@@ -39,7 +45,7 @@ The rules for the transformation are the following:
 
 > ## Rule 2.1.3: Tristate Symbol
 > Let $s$ be a tristate symbol.\
-> Then rule 2.1.2 is applied, and the feature also gets the attribute `active`, so that the way back knows the type.\
+> Then rule 2.1.2 is applied, and with ROUNDTRIP, the feature also gets the attribute `active false`, so that the way back knows the type.\
 > Kconfig only allows the value `m` when the symbol `MODULES` is selected. A symbol with another name can have this meaning too, when it has the line `modules` (before Linux 5.14: `option modules`). The line is stored in the attribute `modules`. In all rules, `MODULES` stands for this symbol then. If the file defines `MODULES`, an optional feature `s_MODULE` with the attribute `module` is created below $s$. Linux uses the same name in its C code. The values are:
 >
 > |Value of $s$|Feature $s$|Feature `s_MODULE`|
@@ -63,7 +69,7 @@ The rules for the transformation are the following:
 >     "Kconfig-Root"
 >         optional
 >             MODULES {prompt 'Modules'}
->             T {active false, prompt 'T'}
+>             T {prompt 'T'}
 >                 optional
 >                     T_MODULE {module true}
 > constraints
@@ -144,11 +150,11 @@ The rules for the transformation are the following:
 > Let $c$ be a tristate choice. Without an own type, a choice has the type of its first symbol.\
 > In Kconfig, either one symbol has the value `y` and all others `n`, or any number of symbols has the value `m`, also none of them.
 >
-> If the file does not define `MODULES`, the value `m` is not possible, and rule 2.1.5 is applied. Otherwise, the group gets the cardinality `[0..n]`, where $n$ is the number of symbols, and the attribute `optionalChoice` stores whether $c$ has the line `optional`. Then the following constraints are added:
+> If the file does not define `MODULES`, the value `m` is not possible, and rule 2.1.5 is applied. Otherwise, the group gets the cardinality `[0..n]`, where $n$ is the number of symbols, and with ROUNDTRIP, the attribute `optionalChoice` stores whether $c$ has the line `optional`. Then the following constraints are added:
 > - $MODULES | !c | x_1 | ... | x_n$ if $c$ is not `optional`: without modules, one of the symbols is selected
 > - $!x | x\_MODULE | C_y \& !x_1 \& ... \& !x_n$ for every symbol $x$, with all other symbols: $x$ can only be `y` when all others are `n`, and when the conditions $C$ of the choice are `y` (rule 2.2.12). A bool symbol has no feature `x_MODULE`, because it is never `m`
 >
-> With both, the feature of $c$ gets the attribute `active`, so that the way back knows the type.\
+> With both, and only with ROUNDTRIP, the feature of $c$ gets the attribute `active false`, so that the way back knows the type.\
 > E.g., the Kconfig file:
 > ```kconfig
 > config MODULES
@@ -172,12 +178,12 @@ The rules for the transformation are the following:
 >         optional
 >             MODULES {prompt 'Modules'}
 >         mandatory
->             CH {active false, abstract true, prompt 'CH', optionalChoice false}
+>             CH {abstract true, prompt 'CH'}
 >                 [0..2]
->                     X {active false, prompt 'X'}
+>                     X {prompt 'X'}
 >                         optional
 >                             X_MODULE {module true}
->                     Y {active false, prompt 'Y'}
+>                     Y {prompt 'Y'}
 >                         optional
 >                             Y_MODULE {module true}
 > constraints
@@ -384,7 +390,7 @@ The rules for the transformation are the following:
 > - `select t` becomes $t$
 > - `select t if Y` becomes $Y => t$
 >
-> The attribute `hasSelectDep` stores the position of the constraint, so that it becomes a `select` again on the way back.\
+> With ROUNDTRIP, the attribute `hasSelectDep` stores the position of the constraint, so that it becomes a `select` again on the way back.\
 > E.g., the Kconfig file:
 > ```kconfig
 > config A
@@ -404,7 +410,7 @@ The rules for the transformation are the following:
 >     "Kconfig-Root"
 >         optional
 >             A {prompt 'A'}
->             B {hasSelectDep 0, prompt 'B'}
+>             B {prompt 'B'}
 >             C {prompt 'C'}
 > constraints
 >     B => A & (A => C)
@@ -483,7 +489,7 @@ The rules for the transformation are the following:
 > features
 >     "Kconfig-Root"
 >         optional
->             B {hasSelectDep 0, prompt 'B'}
+>             B {prompt 'B'}
 >             C {prompt 'C'}
 >             A {default 'y if C', hidden true}
 > constraints
@@ -729,10 +735,10 @@ The rules for the transformation are the following:
 >     "Kconfig-Root"
 >         optional
 >             MODULES {prompt 'Modules'}
->             A {active false, prompt 'A'}
+>             A {prompt 'A'}
 >                 optional
 >                     A_MODULE {module true}
->             B {active false, prompt 'B'}
+>             B {prompt 'B'}
 >                 optional
 >                     B_MODULE {module true}
 > constraints

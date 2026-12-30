@@ -104,6 +104,7 @@ public class KconfigModelTwoWayGraphTransformer {
 	 *
 	 * @param isRoundTrip whether the feature model stores everything that the way back
 	 *                    needs to write the same file again, for example the if blocks
+	 *                    or the type of a tristate symbol
 	 */
 	// Build a feature model using the data contained in a finalised TreeProcessor
 	public static FeatureModel processGraph(KconfigModel model, boolean isRoundTrip) {
@@ -121,16 +122,18 @@ public class KconfigModelTwoWayGraphTransformer {
 		FeatureModel fm = factory.create();
 		// Create the root node
 		Feature root = factory.createFeature(ROOT_NODE_NAME);
-		TraVarTUtils.addAttribute(root, MODEL_NAME_ATTRIBUTE, model.getName());
-		// These might be set to null if working with an in-place roundtrip transformation, etc.
-		// FIXME Find less smelly solution to prevent crashes due to null attributes
-		if (Objects.nonNull(model.getSourceFile())) {
-			LOGGER.log(Level.DEBUG, "Setting source file attribute for root feature...");
-			TraVarTUtils.addAttribute(root, "sourceFile", model.getSourceFile());
-		}
-		if (Objects.nonNull(model.getFactoryId())) {
-			LOGGER.log(Level.DEBUG, "Setting factory ID attribute for root feature...");
-			TraVarTUtils.addAttribute(root, "factoryId", model.getFactoryId());
+		if (isRoundTrip) {
+			TraVarTUtils.addAttribute(root, MODEL_NAME_ATTRIBUTE, model.getName());
+			// These might be set to null if working with an in-place roundtrip transformation, etc.
+			// FIXME Find less smelly solution to prevent crashes due to null attributes
+			if (Objects.nonNull(model.getSourceFile())) {
+				LOGGER.log(Level.DEBUG, "Setting source file attribute for root feature...");
+				TraVarTUtils.addAttribute(root, "sourceFile", model.getSourceFile());
+			}
+			if (Objects.nonNull(model.getFactoryId())) {
+				LOGGER.log(Level.DEBUG, "Setting factory ID attribute for root feature...");
+				TraVarTUtils.addAttribute(root, "factoryId", model.getFactoryId());
+			}
 		}
 		if (Objects.nonNull(model.getMainMenu())) {
 			TraVarTUtils.addAttribute(root, MAIN_MENU_ATTRIBUTE, KconfigPrompts.toUvlText(model.getMainMenu()));
@@ -141,7 +144,7 @@ public class KconfigModelTwoWayGraphTransformer {
 		// Process the internal nodes
 		// Add them directly to the root of the feature model
 		for (KconfigNode node : original.nodes().values()) {
-			processNode(node, fm, KconfigModules.isAllowed(graph));
+			processNode(node, fm, KconfigModules.isAllowed(graph), isRoundTrip);
 		}
 
 		// TODO Refactor to make process* methods to directly add the generated constraints instead of returning them
@@ -177,8 +180,7 @@ public class KconfigModelTwoWayGraphTransformer {
 						LOGGER.error("The condition {} of {} cannot be written in UVL", dependency.getLeft(), sourceNode.getName());
 						throw e;
 					}
-					if (dependency.getRight()) {
-						// When ran as partial two-way transformation (= one-way Kconfig -> FM), SELECT_MARKER attribute redundant
+					if (isRoundTrip && dependency.getRight()) {
 						// FIXME Probably breaks for nodes with multiple select dependencies
 						TraVarTUtils.addAttribute(TraVarTUtils.getFeature(fm, sourceNode.getName()), SELECT_MARKER,
 								fm.getOwnConstraints().indexOf(impl));
@@ -237,7 +239,7 @@ public class KconfigModelTwoWayGraphTransformer {
 	 * @param factory factory instance to use during the transformation
 	 * @return
 	 */
-	private static void processNode(KconfigNode node, FeatureModel root, boolean isModuleAllowed) {
+	private static void processNode(KconfigNode node, FeatureModel root, boolean isModuleAllowed, boolean isRoundTrip) {
 		CoreModelFactory factory = CoreModelFactory.getInstance();
 		if (TraVarTUtils.getFeature(root, node.getName()) != null) {
 			// This node was already processed (probably enclosing choice block)
@@ -256,14 +258,14 @@ public class KconfigModelTwoWayGraphTransformer {
 			// No ambiguity here: Abstract feature with optional group -> menu
 			TraVarTUtils.setAbstract(feature, true);
 		}
-		if (node instanceof KconfigTristateNode || node instanceof KconfigTristateChoice) {
+		if (isRoundTrip && (node instanceof KconfigTristateNode || node instanceof KconfigTristateChoice)) {
 			// Only stores the type, KconfigModules adds a feature for the value m
 			TraVarTUtils.addAttribute(feature, TRISTATE_ATTRIBUTE_NAME, false);
 		}
 		if (node instanceof KconfigBooleanNode symbol && symbol.getModulesOption() != null) {
 			TraVarTUtils.addAttribute(feature, KconfigModules.OPTION_ATTRIBUTE, symbol.getModulesOption());
 		}
-		if (isModuleAllowed && node instanceof KconfigTristateChoice choice) {
+		if (isRoundTrip && isModuleAllowed && node instanceof KconfigTristateChoice choice) {
 			// The group does not show this, because all symbols can be n
 			TraVarTUtils.addAttribute(feature, OPTIONAL_ATTRIBUTE, choice.isOptional());
 		}
@@ -274,7 +276,7 @@ public class KconfigModelTwoWayGraphTransformer {
 				if (immediateParent != null) {
 					break;
 				}
-				processNode(node.getEnclosingNode(), root, isModuleAllowed);
+				processNode(node.getEnclosingNode(), root, isModuleAllowed, isRoundTrip);
 			}
 			if (node.getEnclosingNode() instanceof KconfigChoice choice) {
 				addToChoice(feature, choice, immediateParent, root, isModuleAllowed);

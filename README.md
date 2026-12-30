@@ -38,14 +38,14 @@ In short:
 |Feature|`config` with `bool`. In its name, characters that Kconfig does not allow are replaced by `_`|
 |Attribute `prompt`|Text shown to the user, `bool "Text"`|
 |Attribute `hidden`|Symbol without a prompt|
-|Attribute `active`|`tristate`|
+|Attribute `active`|`tristate` (only with ROUNDTRIP)|
 |Feature `A_MODULE` with the attribute `module`|Value `m` of the `tristate` symbol `A` (from Kconfig)|
 |Integer and String feature|`int`, `hex` and `string`, with the attributes `range` and `hex` . A feature that can be left out also gets a bool symbol such as `NCheck`, which switches the value on (only with ONEWAY)|
 |Attribute `named`|Choice with a name (only with ROUNDTRIP). Without it, the feature has the prompt as name|
 |Attribute `ifBlock`|`if` block around the element (only with ROUNDTRIP, ONEWAY uses `depends on`)|
 |Attribute `undefined`|Symbol that is used but not defined, its value is always `n` (only with ROUNDTRIP, ONEWAY replaces it by `n`)|
 |Attribute `undefinedSelect`|`select` that has no effect, because the symbol is not defined or belongs to a `choice` (only with ROUNDTRIP, ONEWAY leaves it out)|
-|Group cardinality `[0..n]` with the attribute `optionalChoice`|`choice` with `tristate` in a file that defines `MODULES` (from Kconfig)|
+|Group cardinality `[0..n]`|`choice` with `tristate` in a file that defines `MODULES` (from Kconfig). With ROUNDTRIP, the attribute `optionalChoice` stores whether it is `optional`|
 |Attributes `dependsOn` and `select`|Conditions with the value `m` or a comparison with a `tristate` symbol, e.g., `depends on A!=y` (only with ROUNDTRIP)|
 |Constraint `A => N & N == 5`|`depends on N=5` at `A`|
 |Alternative group|`choice`|
