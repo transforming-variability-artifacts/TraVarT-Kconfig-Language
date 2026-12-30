@@ -84,3 +84,7 @@ Information about reading and writing Kconfig files can be found [here](docs/Par
 
 ## Tests
 Information about the tests and the known defects can be found [here](docs/Tests.md).
+
+## Contributors
+
+Information about the contributors can be found [here](CONTRIBUTORS.md).
