@@ -9,8 +9,7 @@
 	<description>Plugin based on Kfeature for TraVarT, work-in-progress</description>
 
 	<properties>
-		<maven.compiler.source>21</maven.compiler.source>
-		<maven.compiler.target>21</maven.compiler.target>
+		<maven.compiler.release>25</maven.compiler.release>
 		<plugin.id>travart-kconfig-plugin</plugin.id>
 		<plugin.class>de.kit.kastel.travart.kconfig.plugin.KconfigPlugin</plugin.class>
 		<plugin.version>${project.version}</plugin.version>

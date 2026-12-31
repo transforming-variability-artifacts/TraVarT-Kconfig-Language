@@ -6,7 +6,7 @@ This plugin for the [TraVarT](https://github.com/transforming-variability-artifa
 It started as an adaptation of [Kfeature](https://codeberg.org/6b6279/Kfeature). The grammar for Kconfig files is based on [kconfig-g](https://code.google.com/archive/p/kconfig-g/) by Steven She.
 
 ## Getting Started
-The project is built with Maven and uses JDK 21.\
+The project is built with Maven and uses JDK 25.\
 The plugin needs `travart-core` in the local Maven repository. If it is not there, clone [TraVarT](https://github.com/transforming-variability-artifacts/TraVarT) and run `mvn install` there first.\
 To check the installation, run `mvn verify` in the project root. Skipped tests are expected: they show known defects.
 
