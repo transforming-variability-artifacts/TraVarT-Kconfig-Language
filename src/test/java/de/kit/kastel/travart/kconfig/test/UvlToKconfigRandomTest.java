@@ -192,8 +192,9 @@ class UvlToKconfigRandomTest {
                     .append('\n');
         }
         FeatureModel model = new UVLDeserializer().deserialize(uvl.toString(), UVLSerializer.UVL_FORMAT);
-        String kconfig = assertTimeout(Duration.ofSeconds(30), () -> new KconfigModelSerializer()
-                .serialize(new KconfigModelOneWayTransformer().transform(model)));
+        String kconfig = assertTimeout(
+                Duration.ofSeconds(30),
+                () -> new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer().transform(model)));
         names.forEach(n -> assertTrue(kconfig.contains("config " + n + "\n")));
     }
 

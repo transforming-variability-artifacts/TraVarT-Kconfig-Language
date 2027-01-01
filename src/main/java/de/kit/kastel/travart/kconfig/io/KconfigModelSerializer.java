@@ -166,8 +166,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
             throws NotSupportedVariabilityTypeException {
         Map<String, List<KconfigNode>> blocks = new HashMap<>();
         for (KconfigNode node : nodes) {
-            findIfBlock(km, node, depth).ifPresent(b -> blocks.computeIfAbsent(b, x -> new ArrayList<>())
-                    .add(node));
+            findIfBlock(km, node, depth)
+                    .ifPresent(b ->
+                            blocks.computeIfAbsent(b, x -> new ArrayList<>()).add(node));
         }
         for (KconfigNode node : nodes) {
             if (node instanceof KconfigUnknownNode) {

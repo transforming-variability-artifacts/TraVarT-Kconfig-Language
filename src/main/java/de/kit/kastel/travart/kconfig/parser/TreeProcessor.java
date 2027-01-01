@@ -170,9 +170,11 @@ public class TreeProcessor {
 
     /** This is only possible at the end, when the types of all symbols are known. */
     private void resolveComparisons() {
-        graph.dependencies().keySet().forEach(node -> graph.dependencies()
-                .get(node)
-                .forEach(d -> d.setLeft(KconfigComparison.resolve(d.getLeft(), graph))));
+        graph.dependencies()
+                .keySet()
+                .forEach(node -> graph.dependencies()
+                        .get(node)
+                        .forEach(d -> d.setLeft(KconfigComparison.resolve(d.getLeft(), graph))));
         for (KconfigNode node : graph.nodes().values()) {
             // The blocks have to be the same as the dependencies
             node.setIfBlocks(node.getIfBlocks().stream()

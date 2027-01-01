@@ -641,20 +641,23 @@ public final class KconfigModules {
     }
 
     private static void addAll(FeatureModel fm, Feature feature) {
-        feature.getChildren().forEach(g -> g.getFeatures().forEach(child -> {
-            TraVarTUtils.addFeature(fm, child);
-            addAll(fm, child);
-        }));
+        feature.getChildren()
+                .forEach(g -> g.getFeatures().forEach(child -> {
+                    TraVarTUtils.addFeature(fm, child);
+                    addAll(fm, child);
+                }));
     }
 
     /** <code>A =&gt; A_MODULE | B</code> only decides between the values <code>m</code> and <code>y</code>. */
     private static boolean isLimitOfModule(Constraint constraint, FeatureModel fm, Set<String> modules) {
         return constraint instanceof ImplicationConstraint i
                 && i.getLeft() instanceof LiteralConstraint symbol
-                && alternatives(i.getRight()).filter(modules::contains).anyMatch(m -> TraVarTUtils.getFeature(fm, m)
-                        .getParentFeature()
-                        .getFeatureName()
-                        .equals(TraVarTUtils.getLiteralName(symbol)));
+                && alternatives(i.getRight())
+                        .filter(modules::contains)
+                        .anyMatch(m -> TraVarTUtils.getFeature(fm, m)
+                                .getParentFeature()
+                                .getFeatureName()
+                                .equals(TraVarTUtils.getLiteralName(symbol)));
     }
 
     private static Stream<String> alternatives(Constraint constraint) {
