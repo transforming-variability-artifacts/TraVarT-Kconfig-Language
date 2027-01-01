@@ -38,8 +38,9 @@ jobs:
     - name: Check format, names and Javadoc
       run: mvn -B spotless:check checkstyle:check
       working-directory: plugin
+    # The core checks its format, names and Javadoc in its own CI
     - name: Install TraVarT core
-      run: mvn -B install -DskipTests
+      run: mvn -B install -DskipTests -Dspotless.check.skip=true -Dcheckstyle.skip=true
       working-directory: core
     - name: Build and verify plugin
       run: mvn -B verify
