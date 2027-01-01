@@ -20,5 +20,12 @@ import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 
 // FIXME Try to use a less nested structure (use other representation of dependencies?)
+/**
+ * The nodes of a model and their dependencies.
+ *
+ * @param nodes        the nodes by their names
+ * @param dependencies the conditions of each node. The second value is true for <code>select</code>, and false for
+ *                     <code>depends on</code>
+ */
 public record KconfigGraph(
         Map<String, KconfigNode> nodes, ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies) {}

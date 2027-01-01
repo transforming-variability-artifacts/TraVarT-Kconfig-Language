@@ -17,6 +17,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.value;
 import de.kit.kastel.travart.kconfig.model.TristateLogic;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
+/** A symbol with the type <code>tristate</code>. */
 public class KconfigTristateNode extends KconfigValueNode<TristateLogic> {
 
     public KconfigTristateNode(String nodeName, KconfigMenuNode enclosingNode) {

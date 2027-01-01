@@ -30,6 +30,7 @@ import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 
+/** A menu with other nodes in it. */
 public class KconfigMenuNode extends KconfigNode {
 
     /** In the order of their definition. */
@@ -87,6 +88,7 @@ public class KconfigMenuNode extends KconfigNode {
         return Collections.unmodifiableSet(contents);
     }
 
+    /** Returns the nodes that are defined directly in this menu, and their dependencies. */
     public KconfigGraph getSubgraph(final KconfigModel model) {
         assert model.contains(this);
         ListValuedMap<KconfigNode, MutablePair<Formula, Boolean>> dependencies = new ArrayListValuedHashMap<>();

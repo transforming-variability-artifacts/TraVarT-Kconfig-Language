@@ -58,6 +58,7 @@ import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 
+/** Transforms models that were written in UVL to Kconfig. */
 // TODO Break up individual transformation rules and move to TransformKCtoFMUtil
 public class KconfigModelOneWayGraphTransformer {
 

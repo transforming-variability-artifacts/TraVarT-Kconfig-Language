@@ -25,6 +25,7 @@ import de.vill.model.FeatureModel;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+/** Transforms Kconfig models to UVL and back. */
 public class KconfigModelTransformer implements IModelTransformer<KconfigModel>, IObservableTransformer {
 
     private static final Logger LOGGER = LogManager.getLogger(KconfigModelTransformer.class);

@@ -19,6 +19,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import java.util.List;
 import java.util.stream.Stream;
 
+/** An element of a Kconfig model: a symbol, a choice or a menu. */
 public abstract class KconfigNode implements IConfigurable {
 
     // TODO Remove immutable attribute and close() method
@@ -139,6 +140,7 @@ public abstract class KconfigNode implements IConfigurable {
                 Stream.concat(this.metadata.stream(), Stream.of(metadata)).toList();
     }
 
+    /** Closes the node. Its name cannot be changed afterwards. */
     // TODO Move this method to an interface "Closable"
     public void close() {
         if (immutable) {
@@ -156,13 +158,13 @@ public abstract class KconfigNode implements IConfigurable {
         return name;
     }
 
+    /** Changes the name. This is not possible when the node is closed. */
     public void setName(String name) {
         if (immutable) {
             throw new UnsupportedOperationException("This instance has already been consummated!");
         }
         this.name = name;
     }
-    ;
 
     @Override
     public boolean equals(Object o) {

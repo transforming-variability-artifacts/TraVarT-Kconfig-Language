@@ -40,6 +40,7 @@ public final class KconfigPrompts {
 
     private KconfigPrompts() {}
 
+    /** Writes the prompt and its condition to a feature. */
     public static void addToFeature(final KconfigNode node, final Feature feature) {
         if (node instanceof KconfigMenuNode menu && !menu.getVisibleIf().isEmpty()) {
             TraVarTUtils.addAttribute(

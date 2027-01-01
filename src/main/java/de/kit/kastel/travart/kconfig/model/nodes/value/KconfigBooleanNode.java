@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.value;
 
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
+/** A symbol with the type <code>bool</code>. */
 public class KconfigBooleanNode extends KconfigValueNode<Boolean> {
 
     /** The line <code>modules</code>, or <code>option modules</code> before Linux 5.14. */

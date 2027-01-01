@@ -28,12 +28,14 @@ import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.Formula;
 
+/** Counts the symbols and the dependencies of a Kconfig model. */
 public final class KconfigModelStatistics implements IStatistics<KconfigModel> {
 
     private static KconfigModelStatistics instance;
 
     private KconfigModelStatistics() {}
 
+    /** Returns the only object of this class. */
     public static KconfigModelStatistics getInstance() {
         if (instance == null) {
             instance = new KconfigModelStatistics();

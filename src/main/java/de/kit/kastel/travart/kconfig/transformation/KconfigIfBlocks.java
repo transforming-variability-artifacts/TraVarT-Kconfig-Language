@@ -38,6 +38,7 @@ public final class KconfigIfBlocks {
 
     private KconfigIfBlocks() {}
 
+    /** Writes the <code>if</code> blocks around a node to its feature. */
     public static void addToFeature(final KconfigNode node, final Feature feature) {
         if (!node.getIfBlocks().isEmpty()) {
             TraVarTUtils.addAttribute(
@@ -47,6 +48,7 @@ public final class KconfigIfBlocks {
         }
     }
 
+    /** Reads the <code>if</code> blocks from a feature. */
     public static void addToNode(final Feature feature, final KconfigNode node) {
         if (TraVarTUtils.getAttributeValue(feature, ATTRIBUTE) instanceof String text) {
             node.setIfBlocks(KconfigDefaults.split(text));

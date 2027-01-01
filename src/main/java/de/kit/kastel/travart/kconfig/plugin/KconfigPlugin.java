@@ -17,6 +17,7 @@ package de.kit.kastel.travart.kconfig.plugin;
 import org.pf4j.Plugin;
 import org.pf4j.PluginWrapper;
 
+/** The entry point of the plugin, which is loaded by the plugin library PF4J. */
 public class KconfigPlugin extends Plugin {
     public KconfigPlugin(final PluginWrapper wrapper) {
         super(wrapper);

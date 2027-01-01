@@ -17,6 +17,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.value;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import java.util.Objects;
 
+/** A symbol with the type <code>string</code>. */
 public class KconfigStringNode extends KconfigValueNode<String> {
 
     public KconfigStringNode(String nodeName, KconfigMenuNode enclosingNode) {

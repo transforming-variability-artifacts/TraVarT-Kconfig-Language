@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.menu;
 
 import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
 
+/** A <code>menuconfig</code> symbol, which is a symbol and a menu. */
 public class KconfigMenuconfigNode extends KconfigMenuNode {
 
     private KconfigBooleanNode underlyingNode;

@@ -14,6 +14,7 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model;
 
+/** The values of a tristate symbol: <code>y</code>, <code>m</code> and <code>n</code>. */
 public enum TristateLogic {
     SELECTED,
     MODULE,

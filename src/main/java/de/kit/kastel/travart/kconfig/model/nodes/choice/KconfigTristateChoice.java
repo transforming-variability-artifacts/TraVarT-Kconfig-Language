@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.choice;
 
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
+/** A choice with the type <code>tristate</code>. */
 public class KconfigTristateChoice extends KconfigChoice {
 
     public KconfigTristateChoice(String nodeName, KconfigMenuNode enclosingNode) {

@@ -17,6 +17,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.value;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
+/** A symbol with a value. */
 public abstract class KconfigValueNode<T> extends KconfigNode {
 
     private T value;

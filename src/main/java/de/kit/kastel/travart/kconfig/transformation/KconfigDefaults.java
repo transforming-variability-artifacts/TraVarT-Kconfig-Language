@@ -43,6 +43,7 @@ public final class KconfigDefaults {
 
     private KconfigDefaults() {}
 
+    /** Writes the lines <code>default</code> and <code>imply</code> to a feature. */
     public static void addToFeature(final KconfigNode node, final Feature feature) {
         if (!node.getDefaults().isEmpty()) {
             TraVarTUtils.addAttribute(

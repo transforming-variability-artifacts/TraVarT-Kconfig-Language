@@ -66,6 +66,7 @@ import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Literal;
 import org.logicng.formulas.Variable;
 
+/** Transforms Kconfig models to UVL, and restores them from the UVL model of the strategy ROUNDTRIP. */
 // Break up individual transformation rules and move to TransformKCtoFMUtil
 public class KconfigModelTwoWayGraphTransformer {
 
@@ -250,8 +251,6 @@ public class KconfigModelTwoWayGraphTransformer {
      *
      * @param node    the KConfigNode instance to process, represents a config
      *                symbol
-     * @param factory factory instance to use during the transformation
-     * @return
      */
     private static void processNode(KconfigNode node, FeatureModel root, boolean isModuleAllowed, boolean isRoundTrip) {
         CoreModelFactory factory = CoreModelFactory.getInstance();

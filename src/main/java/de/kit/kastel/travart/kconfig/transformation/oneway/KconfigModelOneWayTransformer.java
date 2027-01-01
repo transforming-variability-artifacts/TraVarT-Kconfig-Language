@@ -23,6 +23,7 @@ import de.kit.kastel.travart.kconfig.transformation.KconfigNames;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWayGraphTransformer;
 import de.vill.model.FeatureModel;
 
+/** Transforms Kconfig models to UVL and back with the strategy ONE_WAY. */
 public class KconfigModelOneWayTransformer implements IModelTransformer<KconfigModel> {
 
     private final String nameReplacement;

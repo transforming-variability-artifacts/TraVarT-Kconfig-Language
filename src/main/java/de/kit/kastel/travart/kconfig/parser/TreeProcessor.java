@@ -51,6 +51,7 @@ import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 import org.logicng.formulas.Variable;
 
+/** Creates the nodes and the dependencies of a model from the syntax tree of a Kconfig file. */
 // TODO: Refactor into KconfigPostProcessor
 public class TreeProcessor {
 
@@ -73,6 +74,7 @@ public class TreeProcessor {
             new LinkedHashMap<String, KconfigNode>(),
             new ArrayListValuedHashMap<KconfigNode, MutablePair<Formula, Boolean>>());
 
+    /** Returns the nodes and dependencies that were found so far. */
     public KconfigGraph getGraph() {
         /*
          * if (graph.nodes().values().stream().anyMatch(e -> e.getType() ==
@@ -88,6 +90,7 @@ public class TreeProcessor {
         return mainMenu;
     }
 
+    /** Adds the elements of a syntax tree to the graph. At the root, the comparisons are resolved and all nodes are closed. */
     public void processAST(CommonTree ast, KconfigMenuNode enclosingNode, boolean immediateEnclosure) {
         if (namesFromTexts == null) {
             KconfigDefinitions.merge(ast);
@@ -138,6 +141,9 @@ public class TreeProcessor {
             case LKCParser.MAINMENU:
                 // As in Kconfig, the last one is used
                 mainMenu = readPrompt(ast);
+                break;
+            default:
+                // All other statements, such as comments, are not part of the model
                 break;
         }
     }
@@ -197,19 +203,23 @@ public class TreeProcessor {
         for (Formula depExp :
                 graph.dependencies().get(node).stream().map(e -> e.getLeft()).toList()) {
             List<KconfigNode> dependees = extractNodes(depExp, graph);
-            if (!Collections.disjoint(alreadyVisited, dependees))
+            if (!Collections.disjoint(alreadyVisited, dependees)) {
                 throw new IllegalStateException("Graph contains cyclic dependencies! Transformation halted.");
+            }
             int maxParentDepth = dependees.stream()
                     .mapToInt(e -> calculateNodeDepth(e, ListUtils.union(alreadyVisited, List.of(node))))
                     .max()
                     .getAsInt();
-            if (minimumParentDepth == 0 || maxParentDepth < minimumParentDepth) minimumParentDepth = maxParentDepth;
+            if (minimumParentDepth == 0 || maxParentDepth < minimumParentDepth) {
+                minimumParentDepth = maxParentDepth;
+            }
         }
         // TODO Re-implement handling of menuconfig symbols after model rewrite
         return 1 + minimumParentDepth;
         // Manipulate depth value to favour dependency paths with menuconfig symbols
     }
 
+    /** Returns the nodes that are used in a condition. Symbols that the graph does not have are left out. */
     public static List<KconfigNode> extractNodes(Formula exp, KconfigGraph graph) {
         List<KconfigNode> corrNodes = new ArrayList<>();
         for (Variable var : exp.variables()) {
@@ -243,10 +253,15 @@ public class TreeProcessor {
                         processAST((CommonTree) subtrees, cs, true);
                     }
                     break;
+                default:
+                    // The prompt and the "visible if" lines are already read
+                    break;
             }
         }
         ifBlocks = ifBlocksOutside;
-        if (immediateEnclosure) enclosingNode.addContent(cs);
+        if (immediateEnclosure) {
+            enclosingNode.addContent(cs);
+        }
         define(nodeName, cs);
     }
 
@@ -325,6 +340,9 @@ public class TreeProcessor {
                 case LKCParser.OPTIONAL:
                     cs.setOptional(true);
                     break;
+                default:
+                    // The name is already read, and everything else is not part of the model
+                    break;
             }
         }
         cs.setPrompt(prompt);
@@ -335,7 +353,9 @@ public class TreeProcessor {
         if (Objects.nonNull(placeholder)) {
             redirectDependencies(placeholder, cs);
         }
-        if (immediateEnclosure) enclosingNode.addContent(cs);
+        if (immediateEnclosure) {
+            enclosingNode.addContent(cs);
+        }
         define(nodeName, cs);
     }
 
@@ -480,6 +500,9 @@ public class TreeProcessor {
                 case LKCParser.RANGE:
                     ranges.add(KconfigExpressions.rangeToText(option));
                     break;
+                default:
+                    // The name is already read, and everything else is not part of the model
+                    break;
             }
         }
         if (Objects.nonNull(cs)) {
@@ -508,12 +531,6 @@ public class TreeProcessor {
         define(nodeName, Objects.nonNull(cs) ? cs : placeholder);
     }
 
-    /**
-     * Finds the type of a symbol or choice.
-     *
-     * @return the token of the last type option, or {@link Token#INVALID_TOKEN_TYPE}
-     *         if there is no supported type
-     */
     /** Without an own type, a choice has the type of its first symbol. */
     private static int findTypeOfChoice(CommonTree choice) {
         int type = findType(choice);
@@ -553,6 +570,12 @@ public class TreeProcessor {
         return prompt;
     }
 
+    /**
+     * Finds the type of a symbol or choice.
+     *
+     * @return the token of the last type option, or {@link Token#INVALID_TOKEN_TYPE}
+     *         if there is no supported type
+     */
     static int findType(CommonTree ast) {
         int type = Token.INVALID_TOKEN_TYPE;
         for (Object child : ast.getChildren()) {

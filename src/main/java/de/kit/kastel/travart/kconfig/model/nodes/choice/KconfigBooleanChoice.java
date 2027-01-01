@@ -16,6 +16,7 @@ package de.kit.kastel.travart.kconfig.model.nodes.choice;
 
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
+/** A choice with the type <code>bool</code>. Only one of its symbols can be <code>y</code>. */
 public class KconfigBooleanChoice extends KconfigChoice {
 
     public KconfigBooleanChoice(String nodeName, KconfigMenuNode enclosingNode) {

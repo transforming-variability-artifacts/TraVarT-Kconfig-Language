@@ -28,6 +28,7 @@ import de.kit.kastel.travart.kconfig.transformation.KconfigModelTransformer;
 import java.util.List;
 import org.pf4j.Extension;
 
+/** Gives TraVarT access to the transformations, the reader, the writer and the statistics for Kconfig. */
 @Extension
 public class KconfigPluginImpl implements IPlugin<KconfigModel> {
 

@@ -18,6 +18,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import java.util.List;
 import java.util.Objects;
 
+/** A symbol with the type <code>int</code>. */
 public class KconfigIntNode extends KconfigValueNode<Integer> {
 
     private List<String> ranges = List.of();

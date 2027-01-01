@@ -16,10 +16,12 @@ package de.kit.kastel.travart.kconfig.io;
 
 import at.jku.cps.travart.core.common.Format;
 
+/** The name and the file format of Kconfig. */
 public final class KconfigFormat extends Format {
 
     private static KconfigFormat kconfigFormat;
 
+    /** Returns the only object of this class. */
     public static KconfigFormat getInstance() {
         if (kconfigFormat == null) {
             kconfigFormat = new KconfigFormat();

@@ -17,13 +17,22 @@ package de.kit.kastel.travart.kconfig.io;
 import at.jku.cps.travart.core.common.Format;
 import at.jku.cps.travart.core.common.ISerializer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
-import de.kit.kastel.travart.kconfig.model.*;
+import de.kit.kastel.travart.kconfig.model.KconfigGraph;
+import de.kit.kastel.travart.kconfig.model.KconfigMetadata;
+import de.kit.kastel.travart.kconfig.model.KconfigModel;
+import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import de.kit.kastel.travart.kconfig.model.KconfigUnknownNode;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigBooleanChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.choice.KconfigTristateChoice;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuconfigNode;
-import de.kit.kastel.travart.kconfig.model.nodes.value.*;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigBooleanNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigHexNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigIntNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigStringNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
+import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.kit.kastel.travart.kconfig.parser.TreeProcessor;
 import de.kit.kastel.travart.kconfig.transformation.KconfigIfBlocks;
@@ -41,6 +50,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.logicng.formulas.Formula;
 
+/** Writes Kconfig files. */
 public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 
     private static final Logger LOGGER = LogManager.getLogger();
@@ -236,9 +246,13 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
         for (KconfigNode node : graph.nodes().values()) {
             LOGGER.debug("Currently " + order.size() + " node(s) in order!");
             // If already processed, skip
-            if (order.contains(node)) continue;
+            if (order.contains(node)) {
+                continue;
+            }
             // Ignore children nodes, these are aggregated when the parent node is being processed
-            if (node.getEnclosingNode() != null) continue;
+            if (node.getEnclosingNode() != null) {
+                continue;
+            }
             if (order.size() > graph.nodes().size()) {
                 throw new IllegalStateException(
                         "Order contains more nodes than there are nodes in the KconfigGraph instance! Stuck in loop?");
@@ -254,7 +268,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
         // Start with random node
         for (KconfigNode node : graph.nodes().values()) {
             // If already processed, skip
-            if (order.contains(node)) continue;
+            if (order.contains(node)) {
+                continue;
+            }
             // Ignore children nodes, these are aggregated when the parent node is being processed
             order = calculateDefinitionOrder(graph, node, order, new ArrayList<KconfigNode>());
         }
@@ -263,8 +279,9 @@ public class KconfigModelSerializer implements ISerializer<KconfigModel> {
 
     private List<KconfigNode> calculateDefinitionOrder(
             KconfigGraph graph, KconfigNode current, List<KconfigNode> order, Collection<KconfigNode> visited) {
-        if (current.getEnclosingNode() != null)
+        if (current.getEnclosingNode() != null) {
             LOGGER.debug("Current node (" + current.getName() + ") has enclosing node, is this expected?");
+        }
         // Are there any nodes that these nodes depend on that we need to process?
         Stream<MutablePair<Formula, Boolean>> containedDependencies = Stream.empty();
         if (current instanceof KconfigMenuNode menu) {

@@ -247,6 +247,7 @@ public final class KconfigExpressions {
                 + (condition == null ? "" : " if " + condition);
     }
 
+    /** Reads <code>range</code> lines, for example <code>1 100 if A</code>. */
     public static List<Range> readRanges(final List<String> ranges, final FormulaFactory factory) {
         return ranges.stream()
                 .map(r -> parseOption("range " + r))

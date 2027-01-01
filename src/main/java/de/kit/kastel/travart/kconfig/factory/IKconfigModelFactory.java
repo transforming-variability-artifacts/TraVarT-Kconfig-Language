@@ -17,4 +17,5 @@ package de.kit.kastel.travart.kconfig.factory;
 import at.jku.cps.travart.core.common.IFactory;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
 
+/** Creates empty Kconfig models. */
 public interface IKconfigModelFactory extends IFactory<KconfigModelImpl> {}

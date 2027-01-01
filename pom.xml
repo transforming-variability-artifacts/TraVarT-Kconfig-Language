@@ -144,6 +144,7 @@
 				</dependencies>
 				<configuration>
 					<configLocation>${project.basedir}/checkstyle.xml</configLocation>
+					<violationSeverity>warning</violationSeverity>
 					<!-- Without the generated parser in src-gen -->
 					<sourceDirectories>
 						<sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>

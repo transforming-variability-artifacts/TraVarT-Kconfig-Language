@@ -78,6 +78,7 @@ public final class KconfigNumbersAndTexts {
 
     private KconfigNumbersAndTexts() {}
 
+    /** Gives the feature of a number or string symbol the right type, and writes the properties of the symbol to it. */
     public static void addToFeature(final KconfigNode node, final Feature feature) {
         if (node instanceof KconfigStringNode) {
             feature.setFeatureType(FeatureType.STRING);

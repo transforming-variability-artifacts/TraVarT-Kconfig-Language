@@ -24,6 +24,7 @@ import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 import org.logicng.formulas.FormulaFactory;
 
+/** Stores a Kconfig model as a graph. */
 public final class KconfigModelImpl implements KconfigModel {
 
     public static final String DEFAULT_NAME = "Kconfig";
@@ -35,6 +36,7 @@ public final class KconfigModelImpl implements KconfigModel {
     private final KconfigGraph graph;
 
     // FIXME Perhaps we should initialize KconfigGraphs exclusively over models?
+    /** Creates a model with an existing graph. */
     public KconfigModelImpl(final String factoryId, final String name, final KconfigGraph existingGraph) {
         this.factoryId = Objects.requireNonNull(factoryId);
         this.name = Objects.requireNonNull(name);
@@ -45,6 +47,7 @@ public final class KconfigModelImpl implements KconfigModel {
         this(factoryId, DEFAULT_NAME);
     }
 
+    /** Creates an empty model. */
     public KconfigModelImpl(final String factoryId, final String name) {
         this.factoryId = Objects.requireNonNull(factoryId);
         this.name = Objects.requireNonNull(name);

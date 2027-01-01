@@ -21,6 +21,7 @@ import java.util.Map;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.logicng.formulas.Formula;
 
+/** A model with all symbols, choices and menus of a Kconfig file. */
 public interface KconfigModel extends IValidate, IConfigurable {
 
     /**

@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.antlr.runtime.tree.CommonTree;
 
+/** Reads Kconfig files. */
 public class KconfigModelDeserializer implements IDeserializer<KconfigModel> {
 
     /** For example <code>car.Kconfig</code>, <code>Kconfig</code>, <code>Kconfig.debug</code> or <code>Config.in</code>. */

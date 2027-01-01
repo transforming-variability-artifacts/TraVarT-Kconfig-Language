@@ -17,6 +17,7 @@ package de.kit.kastel.travart.kconfig.factory.impl;
 import de.kit.kastel.travart.kconfig.factory.IKconfigModelFactory;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
 
+/** Creates empty Kconfig models that are stored as a graph. */
 public class KconfigModelFactory implements IKconfigModelFactory {
 
     public static final String ID = "de.kit.kastel.travart.kconfig.factory.impl.KconfigModelFactory";
@@ -25,7 +26,7 @@ public class KconfigModelFactory implements IKconfigModelFactory {
 
     private static KconfigModelFactory factory;
 
-    // Factory as singleton object
+    /** Returns the only object of this class. */
     public static KconfigModelFactory getInstance() {
         if (factory == null) {
             factory = new KconfigModelFactory();
