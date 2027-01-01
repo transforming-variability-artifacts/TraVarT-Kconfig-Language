@@ -13,13 +13,11 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.parser;
 
+import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWayGraphTransformer;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
-
 import org.antlr.runtime.tree.Tree;
-
-import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWayGraphTransformer;
 
 /**
  * Menus have no name in Kconfig, and most choices do not have one either. They
@@ -27,44 +25,49 @@ import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelTwoWay
  */
 final class NamesFromTexts {
 
-	/** UVL does not allow these characters in a name. */
-	private static final Pattern INVALID_CHARACTER = Pattern.compile("[\".\r\n]");
-	private static final String REPLACEMENT = "_";
+    /** UVL does not allow these characters in a name. */
+    private static final Pattern INVALID_CHARACTER = Pattern.compile("[\".\r\n]");
 
-	private final Set<String> used = new HashSet<>(Set.of(KconfigModelTwoWayGraphTransformer.ROOT_NODE_NAME));
+    private static final String REPLACEMENT = "_";
 
-	/** @param file the syntax tree of the file, because a symbol can be defined after the menu or choice */
-	NamesFromTexts(final Tree file) {
-		addSymbols(file);
-	}
+    private final Set<String> used = new HashSet<>(Set.of(KconfigModelTwoWayGraphTransformer.ROOT_NODE_NAME));
 
-	private void addSymbols(Tree tree) {
-		for (int i = 0; i < tree.getChildCount(); i++) {
-			Tree child = tree.getChild(i);
-			if (child.getType() == LKCParser.WORD && !isText(tree)) {
-				used.add(child.getText());
-			}
-			addSymbols(child);
-		}
-	}
+    /** @param file the syntax tree of the file, because a symbol can be defined after the menu or choice */
+    NamesFromTexts(final Tree file) {
+        addSymbols(file);
+    }
 
-	/** A text can be written without quotes. */
-	private static boolean isText(Tree option) {
-		return switch (option.getType()) {
-		case LKCParser.MAINMENU, LKCParser.MENU, LKCParser.COMMENT, LKCParser.PROMPT, LKCParser.BOOL, LKCParser.BOOLEAN,
-				LKCParser.TRISTATE ->
-			true;
-		default -> false;
-		};
-	}
+    private void addSymbols(Tree tree) {
+        for (int i = 0; i < tree.getChildCount(); i++) {
+            Tree child = tree.getChild(i);
+            if (child.getType() == LKCParser.WORD && !isText(tree)) {
+                used.add(child.getText());
+            }
+            addSymbols(child);
+        }
+    }
 
-	/** Returns the text if it can be used as a name, otherwise a similar name. No name is returned twice. */
-	String create(final String text) {
-		String base = INVALID_CHARACTER.matcher(text).replaceAll(REPLACEMENT);
-		String result = base;
-		for (int i = 2; !used.add(result); i++) {
-			result = base + REPLACEMENT + i;
-		}
-		return result;
-	}
+    /** A text can be written without quotes. */
+    private static boolean isText(Tree option) {
+        return switch (option.getType()) {
+            case LKCParser.MAINMENU,
+                    LKCParser.MENU,
+                    LKCParser.COMMENT,
+                    LKCParser.PROMPT,
+                    LKCParser.BOOL,
+                    LKCParser.BOOLEAN,
+                    LKCParser.TRISTATE -> true;
+            default -> false;
+        };
+    }
+
+    /** Returns the text if it can be used as a name, otherwise a similar name. No name is returned twice. */
+    String create(final String text) {
+        String base = INVALID_CHARACTER.matcher(text).replaceAll(REPLACEMENT);
+        String result = base;
+        for (int i = 2; !used.add(result); i++) {
+            result = base + REPLACEMENT + i;
+        }
+        return result;
+    }
 }

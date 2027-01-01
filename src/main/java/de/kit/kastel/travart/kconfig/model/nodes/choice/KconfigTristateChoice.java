@@ -18,7 +18,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 public class KconfigTristateChoice extends KconfigChoice {
 
-	public KconfigTristateChoice(String nodeName, KconfigMenuNode enclosingNode) {
-		super(nodeName, enclosingNode);
-	}
+    public KconfigTristateChoice(String nodeName, KconfigMenuNode enclosingNode) {
+        super(nodeName, enclosingNode);
+    }
 }

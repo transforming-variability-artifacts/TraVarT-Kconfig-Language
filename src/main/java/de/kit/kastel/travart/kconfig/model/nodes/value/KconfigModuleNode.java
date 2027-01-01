@@ -19,14 +19,14 @@ package de.kit.kastel.travart.kconfig.model.nodes.value;
  */
 public final class KconfigModuleNode extends KconfigBooleanNode {
 
-	private final KconfigTristateNode symbol;
+    private final KconfigTristateNode symbol;
 
-	public KconfigModuleNode(final String name, final KconfigTristateNode symbol) {
-		super(name, null);
-		this.symbol = symbol;
-	}
+    public KconfigModuleNode(final String name, final KconfigTristateNode symbol) {
+        super(name, null);
+        this.symbol = symbol;
+    }
 
-	public KconfigTristateNode getSymbol() {
-		return symbol;
-	}
+    public KconfigTristateNode getSymbol() {
+        return symbol;
+    }
 }

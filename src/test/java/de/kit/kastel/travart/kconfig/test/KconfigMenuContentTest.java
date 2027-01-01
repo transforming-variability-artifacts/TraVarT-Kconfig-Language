@@ -18,13 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
@@ -39,6 +32,11 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigTristateNode;
 import de.kit.kastel.travart.kconfig.plugin.KconfigPluginImpl;
 import de.kit.kastel.travart.kconfig.transformation.roundtrip.KconfigModelRoundtripTransformer;
 import de.vill.model.FeatureModel;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Checks what menus and choices can contain. A model that does not fit must stop
@@ -46,44 +44,49 @@ import de.vill.model.FeatureModel;
  */
 class KconfigMenuContentTest {
 
-	private static KconfigModel read(String kconfig) throws Exception {
-		return new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
-	}
+    private static KconfigModel read(String kconfig) throws Exception {
+        return new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
+    }
 
-	private static KconfigModel roundTripFromUvl(String uvl) throws Exception {
-		FeatureModel model = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
-		return new KconfigModelRoundtripTransformer().transform(model);
-	}
+    private static KconfigModel roundTripFromUvl(String uvl) throws Exception {
+        FeatureModel model = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
+        return new KconfigModelRoundtripTransformer().transform(model);
+    }
 
-	/** For example "KconfigBooleanNode A in CH". */
-	private static List<String> describe(KconfigModel model) {
-		return model.getNodes().stream().map(n -> n.getClass().getSimpleName() + " " + n.getName()
-				+ (n.getEnclosingNode() == null ? "" : " in " + n.getEnclosingNode().getName())).sorted().toList();
-	}
+    /** For example "KconfigBooleanNode A in CH". */
+    private static List<String> describe(KconfigModel model) {
+        return model.getNodes().stream()
+                .map(n -> n.getClass().getSimpleName() + " " + n.getName()
+                        + (n.getEnclosingNode() == null
+                                ? ""
+                                : " in " + n.getEnclosingNode().getName()))
+                .sorted()
+                .toList();
+    }
 
-	@Test
-	void menuContainsEveryNode() {
-		KconfigMenuNode menu = new KconfigMenuNode("M", null);
-		menu.addContent(new KconfigBooleanNode("A", menu));
-		menu.addContent(new KconfigBooleanChoice("CH", menu));
-		menu.addContent(new KconfigMenuNode("N", menu));
-		assertEquals(3, menu.getContents().size());
-	}
+    @Test
+    void menuContainsEveryNode() {
+        KconfigMenuNode menu = new KconfigMenuNode("M", null);
+        menu.addContent(new KconfigBooleanNode("A", menu));
+        menu.addContent(new KconfigBooleanChoice("CH", menu));
+        menu.addContent(new KconfigMenuNode("N", menu));
+        assertEquals(3, menu.getContents().size());
+    }
 
-	@Test
-	void choiceContainsOnlySymbols() {
-		KconfigBooleanChoice choice = new KconfigBooleanChoice("CH", null);
-		choice.addContent(new KconfigBooleanNode("A", choice));
-		choice.addContent(new KconfigTristateNode("B", choice));
-		KconfigBooleanChoice inner = new KconfigBooleanChoice("INNER", choice);
-		assertThrows(IllegalArgumentException.class, () -> choice.addContent(inner));
-		assertEquals(2, choice.getContents().size());
-	}
+    @Test
+    void choiceContainsOnlySymbols() {
+        KconfigBooleanChoice choice = new KconfigBooleanChoice("CH", null);
+        choice.addContent(new KconfigBooleanNode("A", choice));
+        choice.addContent(new KconfigTristateNode("B", choice));
+        KconfigBooleanChoice inner = new KconfigBooleanChoice("INNER", choice);
+        assertThrows(IllegalArgumentException.class, () -> choice.addContent(inner));
+        assertEquals(2, choice.getContents().size());
+    }
 
-	@ParameterizedTest
-	@ValueSource(strings = { "bool", "tristate" })
-	void choiceWithBoolAndTristateSymbolSurvivesRoundTrip(String type) throws Exception {
-		String kconfig = """
+    @ParameterizedTest
+    @ValueSource(strings = {"bool", "tristate"})
+    void choiceWithBoolAndTristateSymbolSurvivesRoundTrip(String type) throws Exception {
+        String kconfig = """
 				choice CH
 					%s "CH"
 
@@ -95,15 +98,15 @@ class KconfigMenuContentTest {
 
 				endchoice
 				""".formatted(type);
-		FeatureModel uvl = new KconfigModelRoundtripTransformer().transform(read(kconfig));
-		KconfigModel back = roundTripFromUvl(new UVLSerializer().serialize(uvl));
-		assertEquals(describe(read(kconfig)), describe(back));
-		assertEquals(describe(read(kconfig)), describe(read(new KconfigModelSerializer().serialize(back))));
-	}
+        FeatureModel uvl = new KconfigModelRoundtripTransformer().transform(read(kconfig));
+        KconfigModel back = roundTripFromUvl(new UVLSerializer().serialize(uvl));
+        assertEquals(describe(read(kconfig)), describe(back));
+        assertEquals(describe(read(kconfig)), describe(read(new KconfigModelSerializer().serialize(back))));
+    }
 
-	@Test
-	void unsupportedSymbolInMenuCanBeSkipped() throws Exception {
-		KconfigModel model = read("""
+    @Test
+    void unsupportedSymbolInMenuCanBeSkipped() throws Exception {
+        KconfigModel model = read("""
 				menu "M"
 
 				config A
@@ -114,13 +117,13 @@ class KconfigMenuContentTest {
 
 				endmenu
 				""");
-		String written = new KconfigModelSerializer().serialize(model);
-		assertTrue(written.contains("config A"), written);
-	}
+        String written = new KconfigModelSerializer().serialize(model);
+        assertTrue(written.contains("config A"), written);
+    }
 
-	@Test
-	void orGroupWithoutTristateFeatureIsNotSupported() {
-		assertMessageNames("P", """
+    @Test
+    void orGroupWithoutTristateFeatureIsNotSupported() {
+        assertMessageNames("P", """
 				features
 				    "Kconfig-Root"
 				        optional
@@ -129,12 +132,12 @@ class KconfigMenuContentTest {
 				                    A
 				                    B
 				""");
-	}
+    }
 
-	@ParameterizedTest
-	@CsvSource({ "alternative, alternative", "alternative, or", "or, alternative", "or, or" })
-	void groupBelowMemberOfChoiceIsNotSupported(String outer, String inner) {
-		assertMessageNames("A", """
+    @ParameterizedTest
+    @CsvSource({"alternative, alternative", "alternative, or", "or, alternative", "or, or"})
+    void groupBelowMemberOfChoiceIsNotSupported(String outer, String inner) {
+        assertMessageNames("A", """
 				features
 				    "Kconfig-Root"
 				        optional
@@ -146,11 +149,11 @@ class KconfigMenuContentTest {
 				                            A2 {active false}
 				                    B {active false}
 				""".formatted(outer, inner));
-	}
+    }
 
-	@Test
-	void choiceWithAnotherGroupIsNotSupported() {
-		assertMessageNames("P", """
+    @Test
+    void choiceWithAnotherGroupIsNotSupported() {
+        assertMessageNames("P", """
 				features
 				    "Kconfig-Root"
 				        optional
@@ -161,15 +164,16 @@ class KconfigMenuContentTest {
 				                optional
 				                    C
 				""");
-	}
+    }
 
-	private static void assertMessageNames(String feature, String uvl) {
-		String message = assertThrows(NotSupportedVariabilityTypeException.class, () -> roundTripFromUvl(uvl)).getMessage();
-		assertTrue(message.matches(".*\\b" + feature + "\\b.*"), message);
-	}
+    private static void assertMessageNames(String feature, String uvl) {
+        String message = assertThrows(NotSupportedVariabilityTypeException.class, () -> roundTripFromUvl(uvl))
+                .getMessage();
+        assertTrue(message.matches(".*\\b" + feature + "\\b.*"), message);
+    }
 
-	@Test
-	void pluginReturnsStatistics() {
-		assertNotNull(new KconfigPluginImpl().getStatistics());
-	}
+    @Test
+    void pluginReturnsStatistics() {
+        assertNotNull(new KconfigPluginImpl().getStatistics());
+    }
 }

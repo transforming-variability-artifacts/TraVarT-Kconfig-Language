@@ -15,20 +15,18 @@ package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.regex.MatchResult;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import org.junit.jupiter.api.Test;
-
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.io.KconfigFormat;
 import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
 import de.vill.model.FeatureModel;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
 
 /**
  * Checks that a transformed Kconfig file still allows exactly the same
@@ -37,40 +35,44 @@ import de.vill.model.FeatureModel;
  */
 class KconfigToUvlSemanticsTest {
 
-	private static final Pattern SYMBOL = Pattern.compile("(?m)^\\s*config (\\w+)");
+    private static final Pattern SYMBOL = Pattern.compile("(?m)^\\s*config (\\w+)");
 
-	private static void assertSameConfigurations(String kconfig) throws Exception {
-		var model = new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
-		FeatureModel transformed = new KconfigModelOneWayTransformer().transform(model);
-		String uvl = new UVLSerializer().serialize(transformed);
-		FeatureModel reread = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
+    private static void assertSameConfigurations(String kconfig) throws Exception {
+        var model = new KconfigModelDeserializer().deserialize(kconfig, KconfigFormat.getInstance());
+        FeatureModel transformed = new KconfigModelOneWayTransformer().transform(model);
+        String uvl = new UVLSerializer().serialize(transformed);
+        FeatureModel reread = new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT);
 
-		Set<String> symbols = SYMBOL.matcher(kconfig).results().map((MatchResult r) -> r.group(1))
-				.collect(Collectors.toSet());
-		Set<Set<String>> actual = UvlConfigurations.of(reread).stream().map(c -> {
-			Set<String> onlySymbols = new TreeSet<>(c);
-			onlySymbols.retainAll(symbols);
-			return onlySymbols;
-		}).collect(Collectors.toSet());
-		assertEquals(sorted(KconfigConfigurations.of(kconfig)), sorted(actual), () -> kconfig + "\n" + uvl);
-	}
+        Set<String> symbols = SYMBOL.matcher(kconfig)
+                .results()
+                .map((MatchResult r) -> r.group(1))
+                .collect(Collectors.toSet());
+        Set<Set<String>> actual = UvlConfigurations.of(reread).stream()
+                .map(c -> {
+                    Set<String> onlySymbols = new TreeSet<>(c);
+                    onlySymbols.retainAll(symbols);
+                    return onlySymbols;
+                })
+                .collect(Collectors.toSet());
+        assertEquals(sorted(KconfigConfigurations.of(kconfig)), sorted(actual), () -> kconfig + "\n" + uvl);
+    }
 
-	private static String sorted(Set<Set<String>> configurations) {
-		return configurations.stream().map(Object::toString).sorted().collect(Collectors.joining("\n"));
-	}
+    private static String sorted(Set<Set<String>> configurations) {
+        return configurations.stream().map(Object::toString).sorted().collect(Collectors.joining("\n"));
+    }
 
-	@Test
-	void onlyOneSymbolInTheFile() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void onlyOneSymbolInTheFile() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool "A"
 
 				""");
-	}
+    }
 
-	@Test
-	void onlyOneMenuInTheFile() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void onlyOneMenuInTheFile() throws Exception {
+        assertSameConfigurations("""
 				menu "M"
 
 				config A
@@ -79,11 +81,11 @@ class KconfigToUvlSemanticsTest {
 				endmenu
 
 				""");
-	}
+    }
 
-	@Test
-	void independentSymbols() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void independentSymbols() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool "A"
 
@@ -91,11 +93,11 @@ class KconfigToUvlSemanticsTest {
 					bool "B"
 
 				""");
-	}
+    }
 
-	@Test
-	void select() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void select() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool "A"
 
@@ -104,11 +106,11 @@ class KconfigToUvlSemanticsTest {
 					select A
 
 				""");
-	}
+    }
 
-	@Test
-	void choiceWithDependsOn() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void choiceWithDependsOn() throws Exception {
+        assertSameConfigurations("""
 				config P
 					bool "P"
 
@@ -125,11 +127,11 @@ class KconfigToUvlSemanticsTest {
 				endchoice
 
 				""");
-	}
+    }
 
-	@Test
-	void symbolWithoutPromptIsOnlySelected() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void symbolWithoutPromptIsOnlySelected() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool
 
@@ -138,11 +140,11 @@ class KconfigToUvlSemanticsTest {
 					select A
 
 				""");
-	}
+    }
 
-	@Test
-	void symbolWithoutPromptUsesDefault() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void symbolWithoutPromptUsesDefault() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool
 					default y
@@ -151,11 +153,11 @@ class KconfigToUvlSemanticsTest {
 					bool "B"
 
 				""");
-	}
+    }
 
-	@Test
-	void dependsOnChain() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void dependsOnChain() throws Exception {
+        assertSameConfigurations("""
 				config C
 					bool "C"
 					depends on B
@@ -168,11 +170,11 @@ class KconfigToUvlSemanticsTest {
 					bool "A"
 
 				""");
-	}
+    }
 
-	@Test
-	void symbolAndChoiceDependOnTheSameSymbol() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void symbolAndChoiceDependOnTheSameSymbol() throws Exception {
+        assertSameConfigurations("""
 				config P
 					bool "P"
 
@@ -193,11 +195,11 @@ class KconfigToUvlSemanticsTest {
 				endchoice
 
 				""");
-	}
+    }
 
-	@Test
-	void symbolAndMenuDependOnTheSameSymbol() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void symbolAndMenuDependOnTheSameSymbol() throws Exception {
+        assertSameConfigurations("""
 				config P
 					bool "P"
 
@@ -214,11 +216,11 @@ class KconfigToUvlSemanticsTest {
 				endmenu
 
 				""");
-	}
+    }
 
-	@Test
-	void dependsOn() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void dependsOn() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -227,11 +229,11 @@ class KconfigToUvlSemanticsTest {
 					depends on B
 
 				""");
-	}
+    }
 
-	@Test
-	void severalDependsOn() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void severalDependsOn() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -244,11 +246,11 @@ class KconfigToUvlSemanticsTest {
 					depends on C
 
 				""");
-	}
+    }
 
-	@Test
-	void choiceAndMenuWithSeveralDependsOn() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void choiceAndMenuWithSeveralDependsOn() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -279,11 +281,11 @@ class KconfigToUvlSemanticsTest {
 				endmenu
 
 				""");
-	}
+    }
 
-	@Test
-	void ifBlock() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void ifBlock() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -295,11 +297,11 @@ class KconfigToUvlSemanticsTest {
 				endif
 
 				""");
-	}
+    }
 
-	@Test
-	void selectWithCondition() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void selectWithCondition() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool "A"
 
@@ -311,12 +313,12 @@ class KconfigToUvlSemanticsTest {
 					select A if C
 
 				""");
-	}
+    }
 
-	/** The other formulas must not change which symbol is selected. */
-	@Test
-	void selectOfHiddenSymbolWithCondition() throws Exception {
-		assertSameConfigurations("""
+    /** The other formulas must not change which symbol is selected. */
+    @Test
+    void selectOfHiddenSymbolWithCondition() throws Exception {
+        assertSameConfigurations("""
 				config A
 					bool
 
@@ -332,11 +334,11 @@ class KconfigToUvlSemanticsTest {
 					select A if !C
 
 				""");
-	}
+    }
 
-	@Test
-	void promptWithCondition() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void promptWithCondition() throws Exception {
+        assertSameConfigurations("""
 				config C
 					bool "C"
 
@@ -344,11 +346,11 @@ class KconfigToUvlSemanticsTest {
 					bool "A" if C
 
 				""");
-	}
+    }
 
-	@Test
-	void optionalChoice() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void optionalChoice() throws Exception {
+        assertSameConfigurations("""
 				config P
 					bool "P"
 
@@ -366,11 +368,11 @@ class KconfigToUvlSemanticsTest {
 				endchoice
 
 				""");
-	}
+    }
 
-	@Test
-	void not() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void not() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -379,11 +381,11 @@ class KconfigToUvlSemanticsTest {
 					depends on !B
 
 				""");
-	}
+    }
 
-	@Test
-	void and() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void and() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -395,11 +397,11 @@ class KconfigToUvlSemanticsTest {
 					depends on B && C
 
 				""");
-	}
+    }
 
-	@Test
-	void or() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void or() throws Exception {
+        assertSameConfigurations("""
 				config B
 					bool "B"
 
@@ -411,11 +413,11 @@ class KconfigToUvlSemanticsTest {
 					depends on B || C
 
 				""");
-	}
+    }
 
-	@Test
-	void choiceNeedsOneSelection() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void choiceNeedsOneSelection() throws Exception {
+        assertSameConfigurations("""
 				choice CH
 					bool "CH"
 
@@ -428,11 +430,11 @@ class KconfigToUvlSemanticsTest {
 				endchoice
 
 				""");
-	}
+    }
 
-	@Test
-	void menuWithoutDependsOn() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void menuWithoutDependsOn() throws Exception {
+        assertSameConfigurations("""
 				menu "M"
 
 				config A
@@ -444,11 +446,11 @@ class KconfigToUvlSemanticsTest {
 					bool "B"
 
 				""");
-	}
+    }
 
-	@Test
-	void menuWithDependsOn() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void menuWithDependsOn() throws Exception {
+        assertSameConfigurations("""
 				config P
 					bool "P"
 
@@ -461,11 +463,11 @@ class KconfigToUvlSemanticsTest {
 				endmenu
 
 				""");
-	}
+    }
 
-	@Test
-	void typeWithDefault() throws Exception {
-		assertSameConfigurations("""
+    @Test
+    void typeWithDefault() throws Exception {
+        assertSameConfigurations("""
 				config A
 					def_bool y
 
@@ -473,5 +475,5 @@ class KconfigToUvlSemanticsTest {
 					bool "B"
 
 				""");
-	}
+    }
 }

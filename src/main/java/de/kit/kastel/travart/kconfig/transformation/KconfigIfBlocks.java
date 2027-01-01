@@ -13,18 +13,16 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.transformation;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.apache.commons.lang3.tuple.MutablePair;
-import org.logicng.formulas.Formula;
-import org.logicng.formulas.FormulaFactory;
-
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
 import de.kit.kastel.travart.kconfig.parser.KconfigExpressions;
 import de.vill.model.Feature;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.apache.commons.lang3.tuple.MutablePair;
+import org.logicng.formulas.Formula;
+import org.logicng.formulas.FormulaFactory;
 
 /**
  * Stores the conditions of the <code>if</code> blocks around a Kconfig element in
@@ -36,44 +34,46 @@ import de.vill.model.Feature;
  */
 public final class KconfigIfBlocks {
 
-	public static final String ATTRIBUTE = "ifBlock";
+    public static final String ATTRIBUTE = "ifBlock";
 
-	private KconfigIfBlocks() {
-	}
+    private KconfigIfBlocks() {}
 
-	public static void addToFeature(final KconfigNode node, final Feature feature) {
-		if (!node.getIfBlocks().isEmpty()) {
-			TraVarTUtils.addAttribute(feature, ATTRIBUTE,
-					KconfigPrompts.toUvlText(String.join(KconfigDefaults.SEPARATOR, node.getIfBlocks())));
-		}
-	}
+    public static void addToFeature(final KconfigNode node, final Feature feature) {
+        if (!node.getIfBlocks().isEmpty()) {
+            TraVarTUtils.addAttribute(
+                    feature,
+                    ATTRIBUTE,
+                    KconfigPrompts.toUvlText(String.join(KconfigDefaults.SEPARATOR, node.getIfBlocks())));
+        }
+    }
 
-	public static void addToNode(final Feature feature, final KconfigNode node) {
-		if (TraVarTUtils.getAttributeValue(feature, ATTRIBUTE) instanceof String text) {
-			node.setIfBlocks(KconfigDefaults.split(text));
-		}
-	}
+    public static void addToNode(final Feature feature, final KconfigNode node) {
+        if (TraVarTUtils.getAttributeValue(feature, ATTRIBUTE) instanceof String text) {
+            node.setIfBlocks(KconfigDefaults.split(text));
+        }
+    }
 
-	/**
-	 * Finds the dependencies that the <code>if</code> blocks do not express.
-	 *
-	 * @return the other dependencies, or empty if a condition is not a dependency of
-	 *         the node, for example because the feature model was changed. Then the
-	 *         blocks must not be written.
-	 */
-	public static Optional<List<MutablePair<Formula, Boolean>>> otherDependencies(final KconfigNode node,
-			final List<MutablePair<Formula, Boolean>> dependencies) {
-		List<MutablePair<Formula, Boolean>> others = new ArrayList<>(dependencies);
-		FormulaFactory f = KconfigExpressions.createFactory();
-		for (String block : node.getIfBlocks()) {
-			Formula condition = KconfigExpressions.readCondition(block, f);
-			Optional<MutablePair<Formula, Boolean>> dependency = others.stream()
-					.filter(d -> !d.getRight() && f.importFormula(d.getLeft()).equals(condition)).findFirst();
-			if (dependency.isEmpty()) {
-				return Optional.empty();
-			}
-			others.remove(dependency.get());
-		}
-		return Optional.of(others);
-	}
+    /**
+     * Finds the dependencies that the <code>if</code> blocks do not express.
+     *
+     * @return the other dependencies, or empty if a condition is not a dependency of
+     *         the node, for example because the feature model was changed. Then the
+     *         blocks must not be written.
+     */
+    public static Optional<List<MutablePair<Formula, Boolean>>> otherDependencies(
+            final KconfigNode node, final List<MutablePair<Formula, Boolean>> dependencies) {
+        List<MutablePair<Formula, Boolean>> others = new ArrayList<>(dependencies);
+        FormulaFactory f = KconfigExpressions.createFactory();
+        for (String block : node.getIfBlocks()) {
+            Formula condition = KconfigExpressions.readCondition(block, f);
+            Optional<MutablePair<Formula, Boolean>> dependency = others.stream()
+                    .filter(d -> !d.getRight() && f.importFormula(d.getLeft()).equals(condition))
+                    .findFirst();
+            if (dependency.isEmpty()) {
+                return Optional.empty();
+            }
+            others.remove(dependency.get());
+        }
+        return Optional.of(others);
+    }
 }

@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -18,19 +18,19 @@ import at.jku.cps.travart.core.common.Format;
 
 public final class KconfigFormat extends Format {
 
-	private static KconfigFormat kconfigFormat;
+    private static KconfigFormat kconfigFormat;
 
-	public static KconfigFormat getInstance() {
-		if (kconfigFormat == null) {
-			kconfigFormat = new KconfigFormat();
-		}
-		return kconfigFormat;
-	}
+    public static KconfigFormat getInstance() {
+        if (kconfigFormat == null) {
+            kconfigFormat = new KconfigFormat();
+        }
+        return kconfigFormat;
+    }
 
-	public static final String LANGUAGE_NAME = "Kconfig";
-	public static final String FILE_EXTENSION = ".Kconfig";
+    public static final String LANGUAGE_NAME = "Kconfig";
+    public static final String FILE_EXTENSION = ".Kconfig";
 
-	private KconfigFormat() {
-		super(LANGUAGE_NAME, FILE_EXTENSION, true, true);
-	}
+    private KconfigFormat() {
+        super(LANGUAGE_NAME, FILE_EXTENSION, true, true);
+    }
 }

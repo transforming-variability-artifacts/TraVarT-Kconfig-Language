@@ -19,22 +19,21 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 
 public class KconfigTristateNode extends KconfigValueNode<TristateLogic> {
 
-	public KconfigTristateNode(String nodeName, KconfigMenuNode enclosingNode) {
-		super(nodeName, enclosingNode);
-	}
+    public KconfigTristateNode(String nodeName, KconfigMenuNode enclosingNode) {
+        super(nodeName, enclosingNode);
+    }
 
-	@Override
-	public boolean isConfigured() {
-		return getValue() != TristateLogic.FALSE;
-	}
+    @Override
+    public boolean isConfigured() {
+        return getValue() != TristateLogic.FALSE;
+    }
 
-	@Override
-	public void setConfigured(boolean selected) {
-		if (selected) {
-			setValue(TristateLogic.SELECTED);
-		} else {
-			setValue(TristateLogic.FALSE);
-		}
-	}
-
+    @Override
+    public void setConfigured(boolean selected) {
+        if (selected) {
+            setValue(TristateLogic.SELECTED);
+        } else {
+            setValue(TristateLogic.FALSE);
+        }
+    }
 }

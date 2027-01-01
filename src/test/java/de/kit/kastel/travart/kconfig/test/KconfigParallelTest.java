@@ -15,16 +15,14 @@ package de.kit.kastel.travart.kconfig.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.List;
-import java.util.stream.IntStream;
-
-import org.junit.jupiter.api.Test;
-
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTransformer;
+import java.util.List;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
 
 /**
  * Several transformations at the same time must not change each other, for
@@ -32,11 +30,11 @@ import de.kit.kastel.travart.kconfig.transformation.oneway.KconfigModelOneWayTra
  */
 class KconfigParallelTest {
 
-	private static final int NUMBER_OF_MODELS = 2000;
+    private static final int NUMBER_OF_MODELS = 2000;
 
-	/** The names are the same in all models, only the groups differ. */
-	private static String model(int number) {
-		return """
+    /** The names are the same in all models, only the groups differ. */
+    private static String model(int number) {
+        return """
 				features
 				    Root
 				        %s
@@ -47,24 +45,27 @@ class KconfigParallelTest {
 				constraints
 				    C => A
 				""".formatted(number % 2 == 0 ? "or" : "optional");
-	}
+    }
 
-	private static String toKconfig(int number) {
-		try {
-			return new KconfigModelSerializer().serialize(new KconfigModelOneWayTransformer()
-					.transform(new UVLDeserializer().deserialize(model(number), UVLSerializer.UVL_FORMAT)));
-		} catch (NotSupportedVariabilityTypeException e) {
-			throw new IllegalStateException(e);
-		}
-	}
+    private static String toKconfig(int number) {
+        try {
+            return new KconfigModelSerializer()
+                    .serialize(new KconfigModelOneWayTransformer()
+                            .transform(new UVLDeserializer().deserialize(model(number), UVLSerializer.UVL_FORMAT)));
+        } catch (NotSupportedVariabilityTypeException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
-	@Test
-	void parallelTransformationsGiveTheSameResults() {
-		List<String> expected = List.of(toKconfig(0), toKconfig(1));
-		List<String> results = IntStream.range(0, NUMBER_OF_MODELS).parallel()
-				.mapToObj(KconfigParallelTest::toKconfig).toList();
-		for (int i = 0; i < NUMBER_OF_MODELS; i++) {
-			assertEquals(expected.get(i % 2), results.get(i));
-		}
-	}
+    @Test
+    void parallelTransformationsGiveTheSameResults() {
+        List<String> expected = List.of(toKconfig(0), toKconfig(1));
+        List<String> results = IntStream.range(0, NUMBER_OF_MODELS)
+                .parallel()
+                .mapToObj(KconfigParallelTest::toKconfig)
+                .toList();
+        for (int i = 0; i < NUMBER_OF_MODELS; i++) {
+            assertEquals(expected.get(i % 2), results.get(i));
+        }
+    }
 }

@@ -18,7 +18,7 @@ import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 /** An integer whose value is written with the base 16. */
 public class KconfigHexNode extends KconfigIntNode {
 
-	public KconfigHexNode(String nodeName, KconfigMenuNode enclosingNode) {
-		super(nodeName, enclosingNode);
-	}
+    public KconfigHexNode(String nodeName, KconfigMenuNode enclosingNode) {
+        super(nodeName, enclosingNode);
+    }
 }

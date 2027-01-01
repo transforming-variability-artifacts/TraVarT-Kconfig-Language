@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -18,7 +18,7 @@ import org.pf4j.Plugin;
 import org.pf4j.PluginWrapper;
 
 public class KconfigPlugin extends Plugin {
-	public KconfigPlugin(final PluginWrapper wrapper) {
-		super(wrapper);
-	}
+    public KconfigPlugin(final PluginWrapper wrapper) {
+        super(wrapper);
+    }
 }

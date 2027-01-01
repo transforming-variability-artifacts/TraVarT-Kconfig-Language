@@ -27,72 +27,72 @@ import java.util.regex.Pattern;
  */
 final class KconfigExpression {
 
-	private static final Pattern TOKEN = Pattern.compile("\\s*(\\|\\||&&|[()!]|\\w+)");
+    private static final Pattern TOKEN = Pattern.compile("\\s*(\\|\\||&&|[()!]|\\w+)");
 
-	private final List<String> tokens = new ArrayList<>();
-	private int position;
+    private final List<String> tokens = new ArrayList<>();
+    private int position;
 
-	private KconfigExpression(String expression) {
-		Matcher matcher = TOKEN.matcher(expression.strip());
-		int end = 0;
-		while (matcher.lookingAt()) {
-			tokens.add(matcher.group(1));
-			end = matcher.end();
-			matcher.region(end, matcher.regionEnd());
-		}
-		if (end != expression.strip().length()) {
-			throw new IllegalArgumentException("Invalid Kconfig expression: " + expression);
-		}
-	}
+    private KconfigExpression(String expression) {
+        Matcher matcher = TOKEN.matcher(expression.strip());
+        int end = 0;
+        while (matcher.lookingAt()) {
+            tokens.add(matcher.group(1));
+            end = matcher.end();
+            matcher.region(end, matcher.regionEnd());
+        }
+        if (end != expression.strip().length()) {
+            throw new IllegalArgumentException("Invalid Kconfig expression: " + expression);
+        }
+    }
 
-	static Predicate<Set<String>> parse(String expression) {
-		KconfigExpression reader = new KconfigExpression(expression);
-		Predicate<Set<String>> result = reader.or();
-		if (reader.position != reader.tokens.size()) {
-			throw new IllegalArgumentException("Invalid Kconfig expression: " + expression);
-		}
-		return result;
-	}
+    static Predicate<Set<String>> parse(String expression) {
+        KconfigExpression reader = new KconfigExpression(expression);
+        Predicate<Set<String>> result = reader.or();
+        if (reader.position != reader.tokens.size()) {
+            throw new IllegalArgumentException("Invalid Kconfig expression: " + expression);
+        }
+        return result;
+    }
 
-	private Predicate<Set<String>> or() {
-		Predicate<Set<String>> result = and();
-		while (accept("||")) {
-			result = result.or(and());
-		}
-		return result;
-	}
+    private Predicate<Set<String>> or() {
+        Predicate<Set<String>> result = and();
+        while (accept("||")) {
+            result = result.or(and());
+        }
+        return result;
+    }
 
-	private Predicate<Set<String>> and() {
-		Predicate<Set<String>> result = not();
-		while (accept("&&")) {
-			result = result.and(not());
-		}
-		return result;
-	}
+    private Predicate<Set<String>> and() {
+        Predicate<Set<String>> result = not();
+        while (accept("&&")) {
+            result = result.and(not());
+        }
+        return result;
+    }
 
-	private Predicate<Set<String>> not() {
-		if (accept("!")) {
-			return not().negate();
-		}
-		if (accept("(")) {
-			Predicate<Set<String>> result = or();
-			if (!accept(")")) {
-				throw new IllegalArgumentException("Missing bracket in " + tokens);
-			}
-			return result;
-		}
-		if (position == tokens.size() || !tokens.get(position).matches("\\w+")) {
-			throw new IllegalArgumentException("Missing symbol in " + tokens);
-		}
-		String symbol = tokens.get(position++);
-		return symbol.equals("y") ? selected -> true : selected -> selected.contains(symbol);
-	}
+    private Predicate<Set<String>> not() {
+        if (accept("!")) {
+            return not().negate();
+        }
+        if (accept("(")) {
+            Predicate<Set<String>> result = or();
+            if (!accept(")")) {
+                throw new IllegalArgumentException("Missing bracket in " + tokens);
+            }
+            return result;
+        }
+        if (position == tokens.size() || !tokens.get(position).matches("\\w+")) {
+            throw new IllegalArgumentException("Missing symbol in " + tokens);
+        }
+        String symbol = tokens.get(position++);
+        return symbol.equals("y") ? selected -> true : selected -> selected.contains(symbol);
+    }
 
-	private boolean accept(String token) {
-		if (position < tokens.size() && tokens.get(position).equals(token)) {
-			position++;
-			return true;
-		}
-		return false;
-	}
+    private boolean accept(String token) {
+        if (position < tokens.size() && tokens.get(position).equals(token)) {
+            position++;
+            return true;
+        }
+        return false;
+    }
 }

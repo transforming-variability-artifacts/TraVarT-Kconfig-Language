@@ -16,11 +16,6 @@ package de.kit.kastel.travart.kconfig.test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-
 import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.common.IModelTransformer.STRATEGY;
 import at.jku.cps.travart.core.common.IObservableTransformer;
@@ -31,11 +26,14 @@ import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.plugin.KconfigPluginImpl;
 import de.vill.model.FeatureModel;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
 
 /** The transformer of the plugin tells its observer about UVL to Kconfig. */
 class KconfigObserverTest {
 
-	private static final String UVL = """
+    private static final String UVL = """
 			features
 			    Root
 			        mandatory
@@ -50,51 +48,65 @@ class KconfigObserverTest {
 			            Integer N
 			""";
 
-	private final List<String> events = new ArrayList<>();
+    private final List<String> events = new ArrayList<>();
 
-	private final ITransformationObserver observer = new ITransformationObserver() {
-		@Override
-		public void elementAdded(String name) {
-			events.add("added " + name);
-		}
+    private final ITransformationObserver observer = new ITransformationObserver() {
+        @Override
+        public void elementAdded(String name) {
+            events.add("added " + name);
+        }
 
-		@Override
-		public void elementSplit(String name) {
-			events.add("split " + name);
-		}
+        @Override
+        public void elementSplit(String name) {
+            events.add("split " + name);
+        }
 
-		@Override
-		public void constraintAdded(String name) {
-			events.add("constraint " + name);
-		}
-	};
+        @Override
+        public void constraintAdded(String name) {
+            events.add("constraint " + name);
+        }
+    };
 
-	private final IModelTransformer<KconfigModel> transformer = new KconfigPluginImpl().getTransformer();
+    private final IModelTransformer<KconfigModel> transformer = new KconfigPluginImpl().getTransformer();
 
-	private void setObserver(ITransformationObserver newObserver) {
-		assertInstanceOf(IObservableTransformer.class, transformer).setObserver(newObserver);
-	}
+    private void setObserver(ITransformationObserver newObserver) {
+        assertInstanceOf(IObservableTransformer.class, transformer).setObserver(newObserver);
+    }
 
-	private void transform(STRATEGY strategy) throws NotSupportedVariabilityTypeException {
-		FeatureModel model = new UVLDeserializer().deserialize(UVL, UVLSerializer.UVL_FORMAT);
-		transformer.transform(model, "m", strategy, false);
-	}
+    private void transform(STRATEGY strategy) throws NotSupportedVariabilityTypeException {
+        FeatureModel model = new UVLDeserializer().deserialize(UVL, UVLSerializer.UVL_FORMAT);
+        transformer.transform(model, "m", strategy, false);
+    }
 
-	@Test
-	void observerIsToldAboutOneWay() throws NotSupportedVariabilityTypeException {
-		setObserver(observer);
-		transform(STRATEGY.ONE_WAY);
-		assertEquals(List.of("added Root", "added ALT_0_Root", "split Root", "added C", "added D", "added A", "added B",
-				"constraint Root", "added N", "added M", "constraint M", "added NCheck", "split N"), events);
-	}
+    @Test
+    void observerIsToldAboutOneWay() throws NotSupportedVariabilityTypeException {
+        setObserver(observer);
+        transform(STRATEGY.ONE_WAY);
+        assertEquals(
+                List.of(
+                        "added Root",
+                        "added ALT_0_Root",
+                        "split Root",
+                        "added C",
+                        "added D",
+                        "added A",
+                        "added B",
+                        "constraint Root",
+                        "added N",
+                        "added M",
+                        "constraint M",
+                        "added NCheck",
+                        "split N"),
+                events);
+    }
 
-	@Test
-	void roundtripAndNoObserverTellNothing() throws NotSupportedVariabilityTypeException {
-		transform(STRATEGY.ONE_WAY);
-		setObserver(observer);
-		transform(STRATEGY.ROUNDTRIP);
-		setObserver(null);
-		transform(STRATEGY.ONE_WAY);
-		assertEquals(List.of(), events);
-	}
+    @Test
+    void roundtripAndNoObserverTellNothing() throws NotSupportedVariabilityTypeException {
+        transform(STRATEGY.ONE_WAY);
+        setObserver(observer);
+        transform(STRATEGY.ROUNDTRIP);
+        setObserver(null);
+        transform(STRATEGY.ONE_WAY);
+        assertEquals(List.of(), events);
+    }
 }

@@ -13,11 +13,9 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model.nodes.value;
 
-import java.util.List;
-
-import org.logicng.formulas.Formula;
-
 import de.kit.kastel.travart.kconfig.model.KconfigNode;
+import java.util.List;
+import org.logicng.formulas.Formula;
 
 /**
  * Not a symbol of the file. It stores the value that Kconfig uses for a number
@@ -26,28 +24,27 @@ import de.kit.kastel.travart.kconfig.model.KconfigNode;
  */
 public final class KconfigEmptyNumberNode extends KconfigNode {
 
-	/** One value, and when it is used. */
-	public record Value(Formula condition, int number) {
-	}
+    /** One value, and when it is used. */
+    public record Value(Formula condition, int number) {}
 
-	private final List<Value> values;
+    private final List<Value> values;
 
-	public KconfigEmptyNumberNode(final String name, final List<Value> values) {
-		super(name);
-		this.values = List.copyOf(values);
-	}
+    public KconfigEmptyNumberNode(final String name, final List<Value> values) {
+        super(name);
+        this.values = List.copyOf(values);
+    }
 
-	public List<Value> getValues() {
-		return values;
-	}
+    public List<Value> getValues() {
+        return values;
+    }
 
-	@Override
-	public boolean isConfigured() {
-		throw new UnsupportedOperationException("This is not a symbol of the file");
-	}
+    @Override
+    public boolean isConfigured() {
+        throw new UnsupportedOperationException("This is not a symbol of the file");
+    }
 
-	@Override
-	public void setConfigured(final boolean configured) {
-		throw new UnsupportedOperationException("This is not a symbol of the file");
-	}
+    @Override
+    public void setConfigured(final boolean configured) {
+        throw new UnsupportedOperationException("This is not a symbol of the file");
+    }
 }

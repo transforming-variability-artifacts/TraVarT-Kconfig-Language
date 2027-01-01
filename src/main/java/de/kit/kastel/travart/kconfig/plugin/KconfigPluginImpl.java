@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -13,10 +13,6 @@
  * All rights reserved
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.plugin;
-
-import java.util.List;
-
-import org.pf4j.Extension;
 
 import at.jku.cps.travart.core.common.IDeserializer;
 import at.jku.cps.travart.core.common.IModelTransformer;
@@ -29,54 +25,56 @@ import de.kit.kastel.travart.kconfig.io.KconfigModelDeserializer;
 import de.kit.kastel.travart.kconfig.io.KconfigModelSerializer;
 import de.kit.kastel.travart.kconfig.model.KconfigModel;
 import de.kit.kastel.travart.kconfig.transformation.KconfigModelTransformer;
+import java.util.List;
+import org.pf4j.Extension;
 
 @Extension
 public class KconfigPluginImpl implements IPlugin<KconfigModel> {
 
-	public static final String ID = "kconfig-plugin";
+    public static final String ID = "kconfig-plugin";
 
-	@Override
-	public IModelTransformer<KconfigModel> getTransformer() {
-		return new KconfigModelTransformer();
-	}
+    @Override
+    public IModelTransformer<KconfigModel> getTransformer() {
+        return new KconfigModelTransformer();
+    }
 
-	@Override
-	public IDeserializer<KconfigModel> getDeserializer() {
-		return new KconfigModelDeserializer();
-	}
+    @Override
+    public IDeserializer<KconfigModel> getDeserializer() {
+        return new KconfigModelDeserializer();
+    }
 
-	@Override
-	public IStatistics<KconfigModel> getStatistics() {
-		return KconfigModelStatistics.getInstance();
-	}
+    @Override
+    public IStatistics<KconfigModel> getStatistics() {
+        return KconfigModelStatistics.getInstance();
+    }
 
-	@Override
-	public ISerializer<KconfigModel> getSerializer() {
-		return new KconfigModelSerializer();
-	}
+    @Override
+    public ISerializer<KconfigModel> getSerializer() {
+        return new KconfigModelSerializer();
+    }
 
-	@Override
-	public String getName() {
-		return "Kconfig";
-	}
+    @Override
+    public String getName() {
+        return "Kconfig";
+    }
 
-	@Override
-	public String getVersion() {
-		return "0.1.0-SNAPSHOT";
-	}
+    @Override
+    public String getVersion() {
+        return "0.1.0-SNAPSHOT";
+    }
 
-	@Override
-	public String getId() {
-		return ID;
-	}
+    @Override
+    public String getId() {
+        return ID;
+    }
 
-	@Override
-	public List<String> getSupportedFileExtensions() {
-		return List.of(KconfigFormat.FILE_EXTENSION);
-	}
+    @Override
+    public List<String> getSupportedFileExtensions() {
+        return List.of(KconfigFormat.FILE_EXTENSION);
+    }
 
-	@Override
-	public String getAbbreviation() {
-		return KconfigFormat.LANGUAGE_NAME;
-	}
+    @Override
+    public String getAbbreviation() {
+        return KconfigFormat.LANGUAGE_NAME;
+    }
 }

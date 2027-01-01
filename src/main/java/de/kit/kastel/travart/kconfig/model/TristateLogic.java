@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -15,7 +15,7 @@
 package de.kit.kastel.travart.kconfig.model;
 
 public enum TristateLogic {
-	SELECTED,
-	MODULE,
-	FALSE,
+    SELECTED,
+    MODULE,
+    FALSE,
 }

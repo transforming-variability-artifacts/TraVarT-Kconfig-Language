@@ -24,47 +24,47 @@ import de.kit.kastel.travart.kconfig.model.nodes.value.KconfigValueNode;
  */
 public abstract class KconfigChoice extends KconfigMenuNode {
 
-	private boolean optional = false;
-	private boolean named = false;
+    private boolean optional = false;
+    private boolean named = false;
 
-	protected KconfigChoice(String nodeName, KconfigMenuNode enclosingNode) {
-		super(nodeName, enclosingNode);
-	}
+    protected KconfigChoice(String nodeName, KconfigMenuNode enclosingNode) {
+        super(nodeName, enclosingNode);
+    }
 
-	/**
-	 * Returns whether the user can leave this choice empty. Otherwise one of the
-	 * symbols is always selected.
-	 */
-	public boolean isOptional() {
-		return optional;
-	}
+    /**
+     * Returns whether the user can leave this choice empty. Otherwise one of the
+     * symbols is always selected.
+     */
+    public boolean isOptional() {
+        return optional;
+    }
 
-	public void setOptional(boolean optional) {
-		this.optional = optional;
-	}
+    public void setOptional(boolean optional) {
+        this.optional = optional;
+    }
 
-	/**
-	 * Returns whether the name is written in the Kconfig file. Most choices do not
-	 * have one, and Linux does not allow it anymore. Then {@link #getName()} is only
-	 * used in the model.
-	 */
-	public boolean isNamed() {
-		return named;
-	}
+    /**
+     * Returns whether the name is written in the Kconfig file. Most choices do not
+     * have one, and Linux does not allow it anymore. Then {@link #getName()} is only
+     * used in the model.
+     */
+    public boolean isNamed() {
+        return named;
+    }
 
-	public void setNamed(boolean named) {
-		this.named = named;
-	}
+    public void setNamed(boolean named) {
+        this.named = named;
+    }
 
-	/**
-	 * @throws IllegalArgumentException if the node is not a symbol
-	 */
-	@Override
-	public void addContent(KconfigNode node) {
-		if (!KconfigValueNode.canBeSelected(node)) {
-			throw new IllegalArgumentException("The choice " + getName() + " can only contain symbols: " + node);
-		}
-		super.addContent(node);
-	}
-	// TODO Should we override isSelected/setSelected?
+    /**
+     * @throws IllegalArgumentException if the node is not a symbol
+     */
+    @Override
+    public void addContent(KconfigNode node) {
+        if (!KconfigValueNode.canBeSelected(node)) {
+            throw new IllegalArgumentException("The choice " + getName() + " can only contain symbols: " + node);
+        }
+        super.addContent(node);
+    }
+    // TODO Should we override isSelected/setSelected?
 }

@@ -29,30 +29,30 @@ import de.vill.model.FeatureModel;
  */
 public class KconfigModelRoundtripTransformer implements IModelTransformer<KconfigModel> {
 
-	private final String nameReplacement;
+    private final String nameReplacement;
 
-	public KconfigModelRoundtripTransformer() {
-		this(KconfigNames.DEFAULT_REPLACEMENT);
-	}
+    public KconfigModelRoundtripTransformer() {
+        this(KconfigNames.DEFAULT_REPLACEMENT);
+    }
 
-	/** @param nameReplacement replaces every character of a UVL name that is not allowed in Kconfig */
-	public KconfigModelRoundtripTransformer(final String nameReplacement) {
-		this.nameReplacement = KconfigNames.checkReplacement(nameReplacement);
-	}
+    /** @param nameReplacement replaces every character of a UVL name that is not allowed in Kconfig */
+    public KconfigModelRoundtripTransformer(final String nameReplacement) {
+        this.nameReplacement = KconfigNames.checkReplacement(nameReplacement);
+    }
 
-	@Override
-	public FeatureModel transform(KconfigModel model, String modelName, STRATEGY level, boolean intermediate)
-			throws NotSupportedVariabilityTypeException {
-		return KconfigModelTwoWayGraphTransformer.processGraph(model, true);
-	}
+    @Override
+    public FeatureModel transform(KconfigModel model, String modelName, STRATEGY level, boolean intermediate)
+            throws NotSupportedVariabilityTypeException {
+        return KconfigModelTwoWayGraphTransformer.processGraph(model, true);
+    }
 
-	@Override
-	public KconfigModel transform(FeatureModel model, String modelName, STRATEGY level, boolean intermediate)
-			throws NotSupportedVariabilityTypeException {
-		if (KconfigModelTwoWayGraphTransformer.isFromKconfig(model)) {
-			return KconfigModelTwoWayGraphTransformer.processToGraph(model, nameReplacement);
-		}
-		// The rules of the way back only fit to features that were created from Kconfig
-		return new KconfigModelOneWayTransformer(nameReplacement).transformWithMetadata(model);
-	}
+    @Override
+    public KconfigModel transform(FeatureModel model, String modelName, STRATEGY level, boolean intermediate)
+            throws NotSupportedVariabilityTypeException {
+        if (KconfigModelTwoWayGraphTransformer.isFromKconfig(model)) {
+            return KconfigModelTwoWayGraphTransformer.processToGraph(model, nameReplacement);
+        }
+        // The rules of the way back only fit to features that were created from Kconfig
+        return new KconfigModelOneWayTransformer(nameReplacement).transformWithMetadata(model);
+    }
 }

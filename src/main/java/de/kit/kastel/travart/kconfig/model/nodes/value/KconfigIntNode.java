@@ -14,42 +14,40 @@
  *******************************************************************************/
 package de.kit.kastel.travart.kconfig.model.nodes.value;
 
+import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
 import java.util.List;
 import java.util.Objects;
 
-import de.kit.kastel.travart.kconfig.model.nodes.menu.KconfigMenuNode;
-
 public class KconfigIntNode extends KconfigValueNode<Integer> {
 
-	private List<String> ranges = List.of();
+    private List<String> ranges = List.of();
 
-	public KconfigIntNode(String nodeName, KconfigMenuNode enclosingNode) {
-		super(nodeName, enclosingNode);
-	}
+    public KconfigIntNode(String nodeName, KconfigMenuNode enclosingNode) {
+        super(nodeName, enclosingNode);
+    }
 
-	/** The <code>range</code> lines, for example <code>1 100 if A</code>. */
-	public List<String> getRanges() {
-		return ranges;
-	}
+    /** The <code>range</code> lines, for example <code>1 100 if A</code>. */
+    public List<String> getRanges() {
+        return ranges;
+    }
 
-	public void setRanges(final List<String> ranges) {
-		this.ranges = List.copyOf(ranges);
-	}
+    public void setRanges(final List<String> ranges) {
+        this.ranges = List.copyOf(ranges);
+    }
 
-	@Override
-	public boolean isConfigured() {
-		return Objects.nonNull(getValue());
-	}
+    @Override
+    public boolean isConfigured() {
+        return Objects.nonNull(getValue());
+    }
 
-	@Override
-	public void setConfigured(boolean selected) {
-		if (selected) {
-			if (!this.isConfigured()) {
-				setValue(0);
-			}
-		} else {
-			setValue(null);
-		}
-	}
-
+    @Override
+    public void setConfigured(boolean selected) {
+        if (selected) {
+            if (!this.isConfigured()) {
+                setValue(0);
+            }
+        } else {
+            setValue(null);
+        }
+    }
 }

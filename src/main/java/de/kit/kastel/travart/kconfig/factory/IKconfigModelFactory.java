@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -17,6 +17,4 @@ package de.kit.kastel.travart.kconfig.factory;
 import at.jku.cps.travart.core.common.IFactory;
 import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
 
-public interface IKconfigModelFactory extends IFactory<KconfigModelImpl> {
-
-}
+public interface IKconfigModelFactory extends IFactory<KconfigModelImpl> {}

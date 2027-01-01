@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -19,27 +19,27 @@ import de.kit.kastel.travart.kconfig.model.KconfigModelImpl;
 
 public class KconfigModelFactory implements IKconfigModelFactory {
 
-	public static final String ID = "de.kit.kastel.travart.kconfig.factory.impl.KconfigModelFactory"; 
+    public static final String ID = "de.kit.kastel.travart.kconfig.factory.impl.KconfigModelFactory";
 
-	private KconfigModelFactory() {}
+    private KconfigModelFactory() {}
 
-	private static KconfigModelFactory factory;
+    private static KconfigModelFactory factory;
 
-	// Factory as singleton object
-	public static KconfigModelFactory getInstance() {
-		if (factory == null) {
-			factory = new KconfigModelFactory();
-		}
-		return factory;
-	}
+    // Factory as singleton object
+    public static KconfigModelFactory getInstance() {
+        if (factory == null) {
+            factory = new KconfigModelFactory();
+        }
+        return factory;
+    }
 
-	@Override
-	public String getId() {
-		return ID;
-	}
+    @Override
+    public String getId() {
+        return ID;
+    }
 
-	@Override
-	public KconfigModelImpl create() {
-		return new KconfigModelImpl(ID);
-	}
+    @Override
+    public KconfigModelImpl create() {
+        return new KconfigModelImpl(ID);
+    }
 }
