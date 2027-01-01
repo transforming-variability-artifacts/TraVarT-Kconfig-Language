@@ -419,15 +419,14 @@ public class TreeProcessor {
                 continue;
             }
             Tree last = option.getChild(option.getChildCount() - 1);
-            boolean isRequired =
-                    switch (option.getType()) {
-                        case LKCParser.DEPENDS -> KconfigExpressions.requires(option.getChild(0), name);
-                        case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.PROMPT ->
-                            readPrompt(option) != null
-                                    && last.getType() == LKCParser.IF
-                                    && KconfigExpressions.requires(last.getChild(0), name);
-                        default -> false;
-                    };
+            boolean isRequired = switch (option.getType()) {
+                case LKCParser.DEPENDS -> KconfigExpressions.requires(option.getChild(0), name);
+                case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.PROMPT ->
+                    readPrompt(option) != null
+                            && last.getType() == LKCParser.IF
+                            && KconfigExpressions.requires(last.getChild(0), name);
+                default -> false;
+            };
             if (isRequired) {
                 return true;
             }
@@ -444,15 +443,14 @@ public class TreeProcessor {
         List<String> implied = new ArrayList<>();
         KconfigUnknownNode placeholder = findPlaceholder(nodeName);
         // The other options need the node, but the type does not have to be the first option
-        KconfigNode cs =
-                switch (findType(ast)) {
-                    case LKCParser.BOOL, LKCParser.BOOLEAN -> new KconfigBooleanNode(nodeName, enclosingNode);
-                    case LKCParser.TRISTATE -> new KconfigTristateNode(nodeName, enclosingNode);
-                    case LKCParser.INT -> new KconfigIntNode(nodeName, enclosingNode);
-                    case LKCParser.HEX -> new KconfigHexNode(nodeName, enclosingNode);
-                    case LKCParser.STRING -> new KconfigStringNode(nodeName, enclosingNode);
-                    default -> null;
-                };
+        KconfigNode cs = switch (findType(ast)) {
+            case LKCParser.BOOL, LKCParser.BOOLEAN -> new KconfigBooleanNode(nodeName, enclosingNode);
+            case LKCParser.TRISTATE -> new KconfigTristateNode(nodeName, enclosingNode);
+            case LKCParser.INT -> new KconfigIntNode(nodeName, enclosingNode);
+            case LKCParser.HEX -> new KconfigHexNode(nodeName, enclosingNode);
+            case LKCParser.STRING -> new KconfigStringNode(nodeName, enclosingNode);
+            default -> null;
+        };
         addIfBlocks(cs);
         for (Object child : ast.getChildren()) {
             /*
@@ -540,12 +538,11 @@ public class TreeProcessor {
     private static int findTypeOfFirstSymbol(List<?> statements) {
         for (Object child : statements) {
             CommonTree statement = (CommonTree) child;
-            int type =
-                    switch (statement.getType()) {
-                        case LKCParser.CONFIG -> findType(statement);
-                        case LKCParser.IF -> findTypeOfFirstSymbol(contentOfIf(statement));
-                        default -> Token.INVALID_TOKEN_TYPE;
-                    };
+            int type = switch (statement.getType()) {
+                case LKCParser.CONFIG -> findType(statement);
+                case LKCParser.IF -> findTypeOfFirstSymbol(contentOfIf(statement));
+                default -> Token.INVALID_TOKEN_TYPE;
+            };
             if (type != Token.INVALID_TOKEN_TYPE) {
                 return type;
             }
@@ -558,11 +555,10 @@ public class TreeProcessor {
         String prompt = null;
         for (Object child : ast.getChildren()) {
             CommonTree option = (CommonTree) child;
-            boolean canHavePrompt =
-                    switch (option.getType()) {
-                        case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.PROMPT -> true;
-                        default -> false;
-                    };
+            boolean canHavePrompt = switch (option.getType()) {
+                case LKCParser.BOOL, LKCParser.BOOLEAN, LKCParser.TRISTATE, LKCParser.PROMPT -> true;
+                default -> false;
+            };
             if (canHavePrompt && readPrompt(option) != null) {
                 prompt = readPrompt(option);
             }

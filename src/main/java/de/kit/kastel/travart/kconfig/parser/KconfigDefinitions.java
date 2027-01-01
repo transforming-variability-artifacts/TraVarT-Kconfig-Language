@@ -308,14 +308,13 @@ final class KconfigDefinitions {
     private static String conditionOf(Definition definition, int numberOfCommon) {
         String result = NO_CONDITION;
         for (CommonTree around : definition.aroundWithout(numberOfCommon)) {
-            String condition =
-                    switch (around.getType()) {
-                        case LKCParser.IF -> KconfigExpressions.conditionToText(around.getChild(0));
-                        // The symbol depends on another one of the choice, this already contains the conditions of the
-                        // choice
-                        case LKCParser.CHOICE -> NO_CONDITION;
-                        default -> dependsOn(around);
-                    };
+            String condition = switch (around.getType()) {
+                case LKCParser.IF -> KconfigExpressions.conditionToText(around.getChild(0));
+                // The symbol depends on another one of the choice, this already contains the conditions of the
+                // choice
+                case LKCParser.CHOICE -> NO_CONDITION;
+                default -> dependsOn(around);
+            };
             result = and(result, condition);
         }
         return and(result, dependsOn(definition.symbol));

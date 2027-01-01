@@ -134,16 +134,15 @@ public record KconfigMetadata(Kind kind, int lower, int upper, String feature, i
     /** Returns the text after {@link #PREFIX}. */
     @Override
     public String toString() {
-        String group =
-                switch (kind) {
-                    case ROOT -> ROOT;
-                    case ALTERNATIVE -> "alternative " + feature;
-                    case OR -> "or " + feature;
-                    case VALUE -> "value " + feature;
-                    case FEATURE -> FEATURE + feature;
-                    case CONSTRAINT -> CONSTRAINT + feature;
-                    case CARDINALITY -> new Cardinality(lower, upper) + " " + feature;
-                };
+        String group = switch (kind) {
+            case ROOT -> ROOT;
+            case ALTERNATIVE -> "alternative " + feature;
+            case OR -> "or " + feature;
+            case VALUE -> "value " + feature;
+            case FEATURE -> FEATURE + feature;
+            case CONSTRAINT -> CONSTRAINT + feature;
+            case CARDINALITY -> new Cardinality(lower, upper) + " " + feature;
+        };
         return number == 1 ? group : group + " " + number;
     }
 }

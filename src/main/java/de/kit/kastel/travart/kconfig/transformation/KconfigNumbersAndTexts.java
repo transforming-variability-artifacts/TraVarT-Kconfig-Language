@@ -382,14 +382,13 @@ public final class KconfigNumbersAndTexts {
                     : Optional.empty();
         }
         String name = left.getContent().getIdentifier();
-        String operator =
-                switch (constraint) {
-                    case LowerEquationConstraint c -> "<";
-                    case LowerEqualsEquationConstraint c -> "<=";
-                    case GreaterEquationConstraint c -> ">";
-                    case GreaterEqualsEquationConstraint c -> ">=";
-                    default -> KconfigComparison.EQUAL;
-                };
+        String operator = switch (constraint) {
+            case LowerEquationConstraint c -> "<";
+            case LowerEqualsEquationConstraint c -> "<=";
+            case GreaterEquationConstraint c -> ">";
+            case GreaterEqualsEquationConstraint c -> ">=";
+            default -> KconfigComparison.EQUAL;
+        };
         return Optional.ofNullable(
                 switch (constraint.getRight()) {
                     case NumberExpression number ->

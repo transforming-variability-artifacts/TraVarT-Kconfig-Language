@@ -148,16 +148,15 @@ final class FeatureValues {
     private Optional<Formula> toFormula(ExpressionConstraint constraint) {
         Expression left = constraint.getLeft();
         Expression right = constraint.getRight();
-        Optional<Formula> values =
-                switch (constraint) {
-                    case LowerEqualsEquationConstraint c -> atMost(left, right);
-                    case GreaterEqualsEquationConstraint c -> atMost(right, left);
-                    case LowerEquationConstraint c -> atMost(right, left).map(Formula::negate);
-                    case GreaterEquationConstraint c -> atMost(left, right).map(Formula::negate);
-                    case EqualEquationConstraint c -> equal(left, right);
-                    case NotEqualsEquationConstraint c -> equal(left, right);
-                    default -> Optional.empty();
-                };
+        Optional<Formula> values = switch (constraint) {
+            case LowerEqualsEquationConstraint c -> atMost(left, right);
+            case GreaterEqualsEquationConstraint c -> atMost(right, left);
+            case LowerEquationConstraint c -> atMost(right, left).map(Formula::negate);
+            case GreaterEquationConstraint c -> atMost(left, right).map(Formula::negate);
+            case EqualEquationConstraint c -> equal(left, right);
+            case NotEqualsEquationConstraint c -> equal(left, right);
+            default -> Optional.empty();
+        };
         return values.map(v -> {
             Formula result = f.and(
                     v,
